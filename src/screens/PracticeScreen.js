@@ -34,7 +34,8 @@ import { ClassTabs, ComingSoon } from '../components/ClassPicker';
 import { S } from '../theme/studentUI';
 import { COLORS } from '../theme/designSystem';
 import { FONT } from '../constants/fonts';
-import { ListChecks, Star, Timer, ClipboardList, History, ChevronRight, ChevronLeft } from 'lucide-react-native';
+import { ListChecks, Star, Timer, ClipboardList, History, ChevronRight, ChevronLeft, NotebookPen } from 'lucide-react-native';
+import HomeworkScreen from './HomeworkScreen';
 
 // The `mcq-question-dark` canvas, shared with McqQuizScreen so the loading state
 // that precedes it doesn't flash a light screen. Same value as COLORS.background.
@@ -698,6 +699,7 @@ const PracticeScreen = () => {
 
   // Important Questions navigation (mirrors the PYQ flow)
   const [impReader, setImpReader]   = useState(false);   // chapter screen -> question reader
+  const [hwOpen, setHwOpen]         = useState(false);   // showing the student's homework list
   const [impOpen, setImpOpen]       = useState(false);   // showing the Important Q subject list
   const [impSubject, setImpSubject] = useState(null);    // chosen subject (object)
   const [impChapter, setImpChapter] = useState(null);    // chosen chapter (string)
@@ -914,6 +916,10 @@ const PracticeScreen = () => {
   // from GET /api/resources/progress/... Opening any question hands off to the
   // reader below, which is the same MathJax WebView as before — the chapter view
   // changed, how a question is read did not.
+  if (hwOpen) {
+    return <HomeworkScreen onBack={() => setHwOpen(false)} />;
+  }
+
   if (impOpen && impSubject && impChapter && !impReader) {
     return (
       <ChapterPracticeScreen
@@ -1207,9 +1213,13 @@ const PracticeScreen = () => {
 
   // Real, working practice types — grouped by intent (practise vs assess). No fake data.
   const PRACTICE_GROUP = [
+    // Set by a teacher, so it leads: everything else on this tab is what the student
+    // chooses to do, this is what somebody is waiting on. No content flag — homework
+    // exists because a teacher set it, not because this class has a question bank.
+    { Icon: NotebookPen, tint: D.purple, soft: D.purpleSoft, label: 'Homework', sub: 'Work set by your teacher', flag: null, onPress: () => setHwOpen(true) },
     { Icon: ListChecks, tint: D.indigo, soft: D.indigoSoft, label: 'Chapter practice',    sub: 'Multiple-choice questions, chapter by chapter', flag: 'practice',           onPress: () => setMcqOpen(true) },
     { Icon: Star,       tint: D.cyan,   soft: D.cyanSoft,   label: 'Important questions', sub: 'Hand-picked must-do questions',                 flag: 'importantQuestions', onPress: () => setImpOpen(true) },
-  ].filter((t) => hasContent(t.flag));
+  ].filter((t) => t.flag === null || hasContent(t.flag));
   const TEST_GROUP = [
     // Online tests clears any finished attempt on the way in: chSel now outlives a
     // submitted test so Retake can re-open it, and without this the entry point

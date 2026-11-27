@@ -55,6 +55,12 @@ router.use('/books',        authenticate, require('./books'))
 // student is paid, and it returns no lesson content — only a name and asset URLs.
 router.use('/teacher',    require('./teacherIdentity'))
 
+// Teacher ⇄ student homework: rosters, setting work, and a student's own list.
+// Not under /teacher — that prefix is the AI teacher's identity above. Not paid
+// either: homework is set BY a school, so gating it behind the student's own
+// subscription would let a lapsed plan hide work their teacher assigned.
+router.use('/classroom',  require('./classroom'))
+
 // Paid.
 router.use('/ai',           paid(require('./ai')))
 router.use('/textbooks', paid(require('./textbooks')))   // textbook browsing for the AI Teacher

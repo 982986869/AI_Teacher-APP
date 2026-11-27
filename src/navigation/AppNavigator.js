@@ -117,13 +117,14 @@ const AppNavigator = () => {
     // and Parent) — same design system, real /api/admin data. No WebView, no web portal.
     screen = <Stack.Screen name="AdminApp" getComponent={SCREENS.AdminApp} />;
   } else if (scope.role === 'teacher') {
-    // Teacher dashboard isn't built yet — a role-ready placeholder (never leaks into the
-    // student app). Kept separate from the admin path above.
+    // The teacher workspace: roster, homework, and who has handed it in. Replaces the
+    // RoleHomeScreen placeholder, which promised exactly these three things. Still kept
+    // separate from the admin path above, and it never leaks into the student app.
     screen = (
-      <Stack.Screen name="RoleApp">
+      <Stack.Screen name="TeacherApp">
         {props => {
-          const RoleHomeScreen = require('../screens/RoleHomeScreen').default;
-          return <RoleHomeScreen {...props} role="teacher" />;
+          const TeacherHomeScreen = require('../screens/teacher/TeacherHomeScreen').default;
+          return <TeacherHomeScreen {...props} />;
         }}
       </Stack.Screen>
     );
