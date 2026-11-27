@@ -123,10 +123,14 @@ router.delete('/cms/nodes/:id', requirePermission('content.edit'), cmsCtrl.remov
 
 // ── Sessions ────────────────────────────────────────────────────────────────────
 router.get('/sessions', requirePermission('content.view'), sessionsCtrl.list)
+// BEFORE /sessions/:id — a literal path declared after a parameterised one is never
+// reached, because ':id' happily matches the word "meeting-provider".
+router.get('/sessions/meeting-provider', requirePermission('content.view'), sessionsCtrl.provider)
 router.get('/sessions/:id', requirePermission('content.view'), sessionsCtrl.get)
 router.post('/sessions', requirePermission('content.edit'), sessionsCtrl.create)
 router.patch('/sessions/:id', requirePermission('content.edit'), sessionsCtrl.update)
 router.post('/sessions/:id/status', requirePermission('content.edit'), sessionsCtrl.transition)
+router.post('/sessions/:id/meeting-link', requirePermission('content.edit'), sessionsCtrl.regenerateLink)
 router.delete('/sessions/:id', requirePermission('content.edit'), sessionsCtrl.remove)
 
 // ── Tests (Mock Tests) ──────────────────────────────────────────────────────────

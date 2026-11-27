@@ -119,7 +119,18 @@ export interface Session {
   mode: 'online' | 'offline'; meetingLink: string | null; recordingUrl: string | null
   location: string | null; capacity: number | null; description: string
   status: 'scheduled' | 'completed' | 'cancelled' | 'archived'
+  // Which system minted meetingLink: 'jitsi' | 'google' | 'static' | 'manual' (pasted by
+  // hand), or null for an online session still waiting for one. meetingProviderRef is
+  // that system's own id for the room — a Jitsi room name, a Meet "spaces/xxx".
+  meetingProvider: string | null; meetingProviderRef: string | null
   createdByName: string | null; createdAt: string; updatedAt: string
+}
+
+// GET /sessions/meeting-provider — what will mint the NEXT link, so an operator can see
+// it before creating a session rather than inferring it from the URL afterwards.
+export interface MeetingProviderInfo {
+  provider: { key: string; known: boolean; fallback: string | null }
+  known: string[]
 }
 
 export interface Setting {

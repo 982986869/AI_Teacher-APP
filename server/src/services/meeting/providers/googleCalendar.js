@@ -1,0 +1,198 @@
+'use strict'
+
+// Google Calendar as the room provider: create a calendar event, let Google attach the
+// Meet conference, hand back its link.
+//
+// WHY THIS AND NOT THE MEET REST API
+// The Meet REST API accepts only user authentication, which unattended means a service
+// account with domain-wide delegation, which means a PAID Google Workspace domain. The
+// Calendar API reached through a stored refresh token has no such requirement, so this
+// runs on an ordinary free @gmail.com account.
+//
+// The piece that makes that safe is Google Cloud's "Personal" user type: such a project
+// "limit[s] authorization requests exclusively to the single Google Account that created
+// the application" and is explicitly "not subject to the OAuth user cap or 7-day test
+// user token expiration" and does "not require OAuth app verification". A Testing-mode
+// project would expire this refresh token every 7 days and silently stop minting rooms.
+//
+// Two further things come free with an event that do NOT come with a bare Meet space:
+//   1. Google sends the reminder mail itself (reminders.overrides below), so the
+//      10-minutes-before mail needs no cron of ours.
+//   2. The class appears in a real calendar a human can look at.
+//
+// No new dependency: google-auth-library is already here for Google sign-in.
+
+const crypto = require('crypto')
+const { OAuth2Client } = require('google-auth-library')
+const { config } = require('../../../config/env')
+
+const name = 'gcal'
+const API = 'https://www.googleapis.com/calendar/v3'
+
+// Google may answer the insert before the conference exists; the guide says the status
+// "changes to success after the conference information is populated". These bound the
+// wait rather than leaving a session linkless because we gave up on the first read.
+const POLL_TRIES = 3
+const POLL_DELAY_MS = 700
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
+
+let client = null
+function authClient() {
+  if (client) return client
+  const g = config.meetings.gcal
+  const missing = ['clientId', 'clientSecret', 'refreshToken'].filter((k) => !g[k])
+  if (missing.length) {
+    const e = new Error(
+      'MEET_PROVIDER=gcal needs ' +
+      missing.map((k) => 'GOOGLE_CALENDAR_' + k.replace(/[A-Z]/g, (c) => '_' + c).toUpperCase()).join(', '))
+    e.code = 'MEETING_PROVIDER_UNCONFIGURED'
+    throw e
+  }
+  client = new OAuth2Client(g.clientId, g.clientSecret)
+  // The refresh token is the whole credential: google-auth-library trades it for a fresh
+  // access token on demand and caches that, so this is set once per process.
+  client.setCredentials({ refresh_token: g.refreshToken })
+  return client
+}
+
+async function token() {
+  try {
+    const { token: t } = await authClient().getAccessToken()
+    if (!t) throw new Error('empty token')
+    return t
+  } catch (err) {
+    // "Not set up yet" is not an auth failure, and the admin screen shows them
+    // differently — so let the config error through with its own code rather than
+    // relabelling it as a rejected credential.
+    if (err && err.code === 'MEETING_PROVIDER_UNCONFIGURED') throw err
+    // invalid_grant is the one failure worth naming precisely: it means the refresh token
+    // is dead (revoked, or the project is still in Testing mode and 7 days have passed),
+    // and no amount of retrying will fix it.
+    const msg = String((err && err.message) || err)
+    const e = new Error(
+      /invalid_grant/i.test(msg)
+        ? 'Google refused the refresh token (invalid_grant). It was revoked, or the Cloud project is in Testing mode where tokens expire after 7 days — set the project to Personal user type and re-authorise.'
+        : 'Could not get a Google access token: ' + msg)
+    e.code = 'MEETING_PROVIDER_UNAUTHORIZED'
+    throw e
+  }
+}
+
+async function call(path, { method = 'GET', query = {}, body } = {}) {
+  const qs = new URLSearchParams(query).toString()
+  const res = await fetch(API + path + (qs ? '?' + qs : ''), {
+    method,
+    headers: { Authorization: 'Bearer ' + (await token()), 'Content-Type': 'application/json' },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  })
+  const text = await res.text()
+  if (!res.ok) {
+    const e = new Error('Google Calendar ' + method + ' ' + path + ' failed (' + res.status + '): ' + text.slice(0, 400))
+    e.code = res.status === 429 || res.status === 403 ? 'MEETING_PROVIDER_RATE_LIMITED'
+      : res.status === 401 ? 'MEETING_PROVIDER_UNAUTHORIZED'
+        : 'MEETING_PROVIDER_FAILED'
+    e.retryable = res.status === 429 || res.status >= 500
+    e.status = res.status
+    throw e
+  }
+  try { return JSON.parse(text) } catch (_) { return {} }
+}
+
+// hangoutLink is the convenient field; entryPoints is the documented one. Read both,
+// because an event created with a non-Meet conference type has entry points and no
+// hangoutLink, and we would rather hand back a working link than insist on one field.
+function meetLink(ev) {
+  if (ev && ev.hangoutLink) return ev.hangoutLink
+  const eps = (ev && ev.conferenceData && ev.conferenceData.entryPoints) || []
+  const video = eps.find((p) => p && p.entryPointType === 'video' && p.uri)
+  return video ? video.uri : null
+}
+
+function pending(ev) {
+  const st = ev && ev.conferenceData && ev.conferenceData.createRequest &&
+             ev.conferenceData.createRequest.status
+  return !!st && st.statusCode === 'pending'
+}
+
+async function createRoom({ title, startsAt, durationMin, sessionId } = {}) {
+  const g = config.meetings.gcal
+  const calendarId = g.calendarId || 'primary'
+
+  const start = startsAt ? new Date(startsAt) : new Date()
+  if (Number.isNaN(start.getTime())) {
+    const e = new Error('googleCalendar needs a valid startsAt')
+    e.code = 'MEETING_PROVIDER_FAILED'
+    throw e
+  }
+  const mins = Number(durationMin) > 0 ? Number(durationMin) : 60
+  const end = new Date(start.getTime() + mins * 60000)
+
+  const body = {
+    summary: title || 'Ailernova class',
+    description: sessionId ? 'Ailernova session ' + sessionId : undefined,
+    start: { dateTime: start.toISOString(), timeZone: g.timezone || 'Asia/Kolkata' },
+    end: { dateTime: end.toISOString(), timeZone: g.timezone || 'Asia/Kolkata' },
+    // Google's own words: "always generate a unique conference for each event by using
+    // the createRequest field". Reusing one would leak a class into another class.
+    conferenceData: {
+      createRequest: {
+        requestId: crypto.randomUUID(),
+        conferenceSolutionKey: { type: 'hangoutsMeet' },
+      },
+    },
+    // This is what removes the reminder cron from the critical path: Google mails the
+    // attendees itself. Our own session_notifications queue stays for in-app and push,
+    // and as the fallback if we ever move off Calendar.
+    reminders: {
+      useDefault: false,
+      overrides: [
+        { method: 'email', minutes: g.reminderMin || 10 },
+        { method: 'popup', minutes: g.reminderMin || 10 },
+      ],
+    },
+  }
+
+  // Without conferenceDataVersion=1 the insert SUCCEEDS and silently creates no
+  // conference — the documented pitfall, and the reason a link would come back null.
+  let ev = await call('/calendars/' + encodeURIComponent(calendarId) + '/events', {
+    method: 'POST', query: { conferenceDataVersion: '1' }, body,
+  })
+
+  for (let i = 0; i < POLL_TRIES && !meetLink(ev) && pending(ev); i += 1) {
+    await sleep(POLL_DELAY_MS)
+    ev = await call('/calendars/' + encodeURIComponent(calendarId) + '/events/' + encodeURIComponent(ev.id), {
+      query: { conferenceDataVersion: '1' },
+    })
+  }
+
+  const link = meetLink(ev)
+  if (!link) {
+    // Most likely cause is an account whose calendar cannot create Meet conferences.
+    // Say so, and say how to check, rather than returning a session with no room.
+    const e = new Error(
+      'Google created the event but attached no Meet link. Check that this calendar allows it: ' +
+      'GET /calendars/' + calendarId + ' and look for "hangoutsMeet" in conferenceProperties.allowedConferenceSolutionTypes.')
+    e.code = 'MEETING_PROVIDER_FAILED'
+    throw e
+  }
+
+  // providerRef is the calendar event id, which is what lets a later job move or cancel
+  // the real event when the class is rescheduled.
+  return { provider: name, joinUrl: link, providerRef: ev.id || null, htmlLink: ev.htmlLink || null }
+}
+
+// Does this account's calendar actually offer Meet? Runtime-checkable, and Google
+// documents no other way to know, so the admin screen can ask instead of guessing.
+async function canCreateMeet() {
+  const calendarId = (config.meetings.gcal.calendarId) || 'primary'
+  const cal = await call('/calendars/' + encodeURIComponent(calendarId))
+  const types = (cal && cal.conferenceProperties && cal.conferenceProperties.allowedConferenceSolutionTypes) || []
+  return { calendarId, allowed: types, ok: types.includes('hangoutsMeet') }
+}
+
+function configured() {
+  try { authClient(); return true } catch (_) { return false }
+}
+
+module.exports = { name, createRoom, canCreateMeet, configured }

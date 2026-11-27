@@ -74,6 +74,74 @@ const config = {
     notifyEmail: (process.env.TRIAL_NOTIFY_EMAIL || 'kids@ailernova.com').trim(),
   },
 
+  // Live-class meeting rooms (services/meeting). ONE switch picks who mints them, so
+  // moving from the free path to paid Google Workspace is a config change at deploy time
+  // and NOT a code change — which is the whole requirement this block exists to satisfy.
+  //
+  //   static — one standing room for everything. No account. This is the pre-existing
+  //            behaviour and stays the default, so an existing deploy that sets nothing
+  //            behaves exactly as it did before this block was added.
+  //   jitsi  — a fresh room per session on meet.jit.si. FREE: no account, no API call,
+  //            no credentials, no quota, no per-seat licence. No recording, though.
+  //   google — Google Meet via the Meet REST API. Needs a PAID Workspace domain and a
+  //            service account with domain-wide delegation. 10 rooms/min per identity,
+  //            100/min per project, no daily cap. Recording needs Business Standard.
+  //
+  // MEET_FALLBACK is the safety valve for "the limit was reached": if `google` is
+  // throttled (HTTP 429) or its key is wrong, mint the room with this provider instead so
+  // the class still happens. Unset means fail loudly rather than silently downgrade —
+  // which is the right default, because a fallback room is NOT recorded.
+  //
+  // Upgrade day is four lines, no migration and no deploy of code:
+  //   MEET_PROVIDER=google
+  //   GOOGLE_MEET_SA_KEY=<base64 service-account json>
+  //   GOOGLE_MEET_IMPERSONATE=classes@ailernova.in
+  //   MEET_FALLBACK=jitsi
+  meetings: {
+    provider: (process.env.MEET_PROVIDER || 'static').trim(),
+    fallback: (process.env.MEET_FALLBACK || '').trim(),
+    // Only read by the `static` provider; falls back to the trial room above so there is
+    // exactly one place a standing link can come from.
+    staticLink: (process.env.MEET_STATIC_LINK || '').trim(),
+    // Swap for a self-hosted Jitsi (e.g. meet.ailernova.in) to drop the public instance's
+    // branding and get recording back without a per-seat licence.
+    jitsiHost: (process.env.JITSI_HOST || 'meet.jit.si').trim(),
+    google: {
+      // Service-account JSON: base64 (preferred — survives env-var newline mangling) or
+      // raw JSON. NOT an "API key"; the Meet API only accepts user authentication, which
+      // a service account reaches via domain-wide delegation.
+      key: (process.env.GOOGLE_MEET_SA_KEY || '').trim(),
+      // The Workspace user the service account impersonates. It owns every room it
+      // creates, and every recording lands in ITS Drive — so this is also the account
+      // whose storage pool to watch.
+      impersonate: (process.env.GOOGLE_MEET_IMPERSONATE || '').trim(),
+    },
+    // MEET_PROVIDER=gcal. A Google Calendar event per class, with the Meet link Google
+    // attaches to it. Needs NO paid Workspace: a refresh token for one ordinary Google
+    // account is the whole credential.
+    //
+    // Set the Cloud project's user type to PERSONAL, not Testing. Google's own wording:
+    // Personal projects are "not subject to the OAuth user cap or 7-day test user token
+    // expiration" and "do not require OAuth app verification". A Testing-mode project
+    // expires this refresh token every 7 days, and rooms then stop appearing with no
+    // obvious cause. Personal is also a ONE-WAY choice — a project set to Personal
+    // "cannot be changed to External or Internal" — so if teachers ever need to connect
+    // their OWN Google accounts, that needs a second Cloud project.
+    gcal: {
+      clientId: (process.env.GOOGLE_CALENDAR_CLIENT_ID || '').trim(),
+      clientSecret: (process.env.GOOGLE_CALENDAR_CLIENT_SECRET || '').trim(),
+      // Obtained once, by hand, from the consent flow. This is the credential — treat it
+      // like a password; it does not expire on a Personal-type project.
+      refreshToken: (process.env.GOOGLE_CALENDAR_REFRESH_TOKEN || '').trim(),
+      // Which calendar the classes land in. 'primary' is the signed-in account's own.
+      calendarId: (process.env.GOOGLE_CALENDAR_ID || 'primary').trim(),
+      timezone: (process.env.GOOGLE_CALENDAR_TZ || 'Asia/Kolkata').trim(),
+      // Minutes before the class that Google mails the attendees. This is what makes the
+      // reminder cron optional rather than required.
+      reminderMin: parseInt(process.env.GOOGLE_CALENDAR_REMINDER_MIN || '10', 10) || 10,
+    },
+  },
+
   auth: {
     jwtSecret: process.env.JWT_SECRET,
     jwtExpiresIn: process.env.JWT_EXPIRES_IN || '7d',
