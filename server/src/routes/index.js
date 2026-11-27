@@ -75,6 +75,11 @@ router.use('/my-classes', require('./myClasses'))
 // Files, links and notes an admin gave this one student (routes/myContent.js).
 router.use('/my-content', require('./myContent'))
 
+// Free. Figure images for the lesson board, fetched by a plain <Image> URL. They are
+// NCERT's own published figures; the paid part is the lesson that shows them, and the
+// ids only ever reach a client inside a lesson (routes/textbookFigures.js).
+router.use('/textbook-figures', require('./textbookFigures'))
+
 // Paid.
 router.use('/ai',           paid(require('./ai')))
 router.use('/textbooks', paid(require('./textbooks')))   // textbook browsing for the AI Teacher

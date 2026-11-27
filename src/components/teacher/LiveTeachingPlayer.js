@@ -16,6 +16,7 @@ import { useVideoPlayer, VideoView } from 'expo-video';
 import { useEventListener } from 'expo';
 import VoicePicker from './VoicePicker';
 import { directLesson } from './teachingDirector';
+import { figureUri } from '../../api/textbooksApi';
 import { focusTarget } from './cameraDirector';
 import { freshLearner, observe, assess } from './emotionEngine';
 import { ACTIONS, freshPedagogy, observePedagogy, decideNextAction, personalizedRecap, continuationHint, openingBridge } from './pedagogyEngine';
@@ -713,6 +714,15 @@ export default function LiveTeachingPlayer({ lesson, subject, ttsOk = true, star
   // The Teaching Director choreographs the lesson into scenes-of-beats. The player
   // just executes that timeline (speak this line ↔ draw this board step ↔ this face).
   const scenes = useMemo(() => directLesson(lesson || {}), [lesson]);
+  // Download the lesson's textbook figures up front, so each is already on the phone
+  // when its slide comes up. Best-effort: a failed prefetch just loads on demand (and
+  // a figure that cannot load at all falls back to the slide's ordinary board).
+  useEffect(() => {
+    scenes.forEach((sc) => {
+      const uri = sc && sc.figure ? figureUri(sc.figure.id) : null;
+      if (uri) Image.prefetch(uri).catch(() => {});
+    });
+  }, [scenes]);
   // Fallback highlight set — the lesson's key terms. When a beat carries no explicit
   // `highlight` (no backend metadata), any key term she speaks still pops in the
   // caption + on the board, so "important words highlight when spoken" works today.

@@ -1,0 +1,622 @@
+{
+ "code": "leph1",
+ "chapterNumber": 1,
+ "bodySize": 10.5,
+ "reviewed": true,
+ "figures": [
+  {
+   "number": "1.1",
+   "panel": null,
+   "caption": "FIGURE 1.1 Rods: like charges repel and unlike charges attract each other.",
+   "page": 1,
+   "file": "leph1/ch01/fig_1-1_p1_0.png",
+   "clip": [
+    203.5,
+    97.1,
+    539.6,
+    228.9
+   ],
+   "width": 934,
+   "height": 367,
+   "bytes": 50532,
+   "status": "approved"
+  },
+  {
+   "number": "1.2",
+   "panel": null,
+   "caption": "FIGURE 1.2 Electroscopes: (a) The gold leaf electroscope, (b) Schematics of a simple electroscope.",
+   "page": 3,
+   "file": "leph1/ch01/fig_1-2_p3_0.png",
+   "clip": [
+    72.9,
+    97.2,
+    261.6,
+    348.3
+   ],
+   "width": 525,
+   "height": 698,
+   "bytes": 33490,
+   "status": "approved"
+  },
+  {
+   "number": "1.3",
+   "panel": "(a)",
+   "caption": "FIGURE 1.3 (a) Geometry and (b) Forces between charges.",
+   "page": 7,
+   "file": "leph1/ch01/fig_1-3_p7_0.png",
+   "clip": [
+    72.9,
+    209.6,
+    267.3,
+    330.9
+   ],
+   "width": 541,
+   "height": 338,
+   "bytes": 17099,
+   "status": "approved"
+  },
+  {
+   "number": "1.5",
+   "panel": null,
+   "caption": "FIGURE 1.5 A system of",
+   "page": 10,
+   "file": "leph1/ch01/fig_1-5_p10_0.png",
+   "clip": [
+    61.3,
+    95.4,
+    539.9,
+    699.6
+   ],
+   "width": 459,
+   "height": 731,
+   "bytes": 41748,
+   "masked": 1,
+   "handClip": [
+    374.8,
+    436.8,
+    539.9,
+    699.6
+   ],
+   "status": "approved"
+  },
+  {
+   "number": "1.6",
+   "panel": null,
+   "caption": "FIGURE 1.6",
+   "page": 11,
+   "file": "leph1/ch01/fig_1-6_p11_0.png",
+   "clip": [
+    61.3,
+    185.1,
+    558.0,
+    737.2
+   ],
+   "width": 539,
+   "height": 462,
+   "bytes": 24152,
+   "masked": 2,
+   "handClip": [
+    279.8,
+    510.8,
+    473.6,
+    676.5
+   ],
+   "status": "approved"
+  },
+  {
+   "number": "1.7",
+   "panel": null,
+   "caption": "FIGURE 1.7",
+   "page": 12,
+   "file": "leph1/ch01/fig_1-7_p12_0.png",
+   "clip": [
+    72.0,
+    375.6,
+    364.7,
+    562.4
+   ],
+   "width": 814,
+   "height": 484,
+   "bytes": 27812,
+   "handClip": [
+    72,
+    388.7,
+    364.7,
+    562.4
+   ],
+   "status": "approved"
+  },
+  {
+   "number": "1.8",
+   "panel": null,
+   "caption": "FIGURE 1.8 Electric field (a) due to a charge Q, (b) due to a charge –Q.",
+   "page": 13,
+   "file": "leph1/ch01/fig_1-8_p13_0.png",
+   "clip": [
+    61.3,
+    95.4,
+    535.1,
+    667.1
+   ],
+   "width": 363,
+   "height": 664,
+   "bytes": 16612,
+   "handClip": [
+    61.3,
+    421.3,
+    191.6,
+    660.2
+   ],
+   "status": "approved"
+  },
+  {
+   "number": "1.9",
+   "panel": null,
+   "caption": "FIGURE 1.9 Electric field at a point due to a system of charges is the vector sum of the electric fields at the point due to individual charges.",
+   "page": 15,
+   "file": "leph1/ch01/fig_1-9_p15_0.png",
+   "clip": [
+    73.2,
+    109.5,
+    370.0,
+    265.8
+   ],
+   "width": 529,
+   "height": 435,
+   "bytes": 26821,
+   "masked": 1,
+   "handClip": [
+    73.2,
+    109.5,
+    263.2,
+    265.8
+   ],
+   "status": "approved"
+  },
+  {
+   "number": "1.10",
+   "panel": null,
+   "caption": "FIGURE 1.10",
+   "page": 16,
+   "file": "leph1/ch01/fig_1-10_p16_0.png",
+   "clip": [
+    72.0,
+    363.6,
+    357.2,
+    469.0
+   ],
+   "width": 793,
+   "height": 244,
+   "bytes": 8098,
+   "handClip": [
+    72,
+    381.5,
+    357.2,
+    469
+   ],
+   "status": "approved"
+  },
+  {
+   "number": "1.11",
+   "panel": null,
+   "caption": "FIGURE 1.11",
+   "page": 17,
+   "file": "leph1/ch01/fig_1-11_p17_0.png",
+   "clip": [
+    266.9,
+    422.7,
+    473.7,
+    578.0
+   ],
+   "width": 575,
+   "height": 432,
+   "bytes": 22141,
+   "status": "approved"
+  },
+  {
+   "number": "1.12",
+   "panel": null,
+   "caption": "FIGURE 1.12 Field of a point charge.",
+   "page": 18,
+   "file": "leph1/ch01/fig_1-12_p18_0.png",
+   "clip": [
+    61.3,
+    95.2,
+    537.6,
+    670.8
+   ],
+   "width": 530,
+   "height": 537,
+   "bytes": 13650,
+   "handClip": [
+    347.1,
+    478,
+    537.6,
+    670.8
+   ],
+   "status": "approved"
+  },
+  {
+   "number": "1.13",
+   "panel": null,
+   "caption": "FIGURE 1.13 Dependence of electric field strength on the",
+   "page": 19,
+   "file": "leph1/ch01/fig_1-13_p19_0.png",
+   "clip": [
+    73.4,
+    95.7,
+    244.6,
+    256.0
+   ],
+   "width": 477,
+   "height": 447,
+   "bytes": 49599,
+   "status": "approved"
+  },
+  {
+   "number": "1.14",
+   "panel": null,
+   "caption": "FIGURE 1.14 Field lines due to",
+   "page": 20,
+   "file": "leph1/ch01/fig_1-14_p20_0.png",
+   "clip": [
+    61.3,
+    94.4,
+    549.5,
+    681.0
+   ],
+   "width": 550,
+   "height": 1601,
+   "bytes": 90740,
+   "handClip": [
+    351.8,
+    105,
+    549.5,
+    681
+   ],
+   "status": "approved"
+  },
+  {
+   "number": "1.15",
+   "panel": null,
+   "caption": "FIGURE 1.15 Dependence of flux on the inclination q between E and ˆn .",
+   "page": 21,
+   "file": "leph1/ch01/fig_1-15_p21_0.png",
+   "clip": [
+    72.4,
+    212.7,
+    312.8,
+    310.4
+   ],
+   "width": 668,
+   "height": 273,
+   "bytes": 14669,
+   "status": "approved"
+  },
+  {
+   "number": "1.16",
+   "panel": null,
+   "caption": "FIGURE 1.16",
+   "page": 21,
+   "file": "leph1/ch01/fig_1-16_p21_1.png",
+   "clip": [
+    70.0,
+    391.6,
+    191.0,
+    651.0
+   ],
+   "width": 337,
+   "height": 722,
+   "bytes": 161361,
+   "status": "approved"
+  },
+  {
+   "number": "1.17",
+   "panel": null,
+   "caption": "FIGURE 1.17 Electric field of a dipole at (a) a point on the axis, (b) a point on the equatorial plane of the dipole. p is the dipole moment vector of magnitude p = q × 2a and directed from –q to q.",
+   "page": 23,
+   "file": "leph1/ch01/fig_1-17_p23_0.png",
+   "clip": [
+    72.5,
+    96.0,
+    429.8,
+    356.1
+   ],
+   "width": 527,
+   "height": 724,
+   "bytes": 33149,
+   "handClip": [
+    72.5,
+    96,
+    261.9,
+    356.1
+   ],
+   "status": "approved"
+  },
+  {
+   "number": "1.18",
+   "panel": null,
+   "caption": "FIGURE 1.18",
+   "page": 24,
+   "file": "leph1/ch01/fig_1-18_p24_0.png",
+   "clip": [
+    295.0,
+    439.4,
+    385.6,
+    647.1
+   ],
+   "width": 253,
+   "height": 578,
+   "bytes": 14508,
+   "status": "rejected"
+  },
+  {
+   "number": "1.19",
+   "panel": null,
+   "caption": "FIGURE 1.19 Dipole in a uniform electric field.",
+   "page": 26,
+   "file": "leph1/ch01/fig_1-19_p26_0.png",
+   "clip": [
+    401.2,
+    258.4,
+    539.1,
+    348.1
+   ],
+   "width": 384,
+   "height": 250,
+   "bytes": 10772,
+   "status": "approved"
+  },
+  {
+   "number": "1.20",
+   "panel": null,
+   "caption": "FIGURE 1.20 Electric force on a dipole: (a) E parallel to p, (b) E",
+   "page": 26,
+   "file": "leph1/ch01/fig_1-20_p26_1.png",
+   "clip": [
+    352.7,
+    427.4,
+    538.7,
+    683.6
+   ],
+   "width": 518,
+   "height": 712,
+   "bytes": 37795,
+   "status": "approved"
+  },
+  {
+   "number": "1.21",
+   "panel": null,
+   "caption": "FIGURE 1.21",
+   "page": 27,
+   "file": "leph1/ch01/fig_1-21_p27_0.png",
+   "clip": [
+    72.3,
+    216.9,
+    254.2,
+    472.5
+   ],
+   "width": 335,
+   "height": 711,
+   "bytes": 41364,
+   "masked": 17,
+   "handClip": [
+    72.3,
+    216.9,
+    192.4,
+    472.5
+   ],
+   "status": "approved"
+  },
+  {
+   "number": "1.22",
+   "panel": null,
+   "caption": "FIGURE 1.22 Flux through a sphere enclosing a point",
+   "page": 28,
+   "file": "leph1/ch01/fig_1-22_p28_0.png",
+   "clip": [
+    61.3,
+    185.1,
+    557.2,
+    667.1
+   ],
+   "width": 385,
+   "height": 349,
+   "bytes": 37387,
+   "masked": 5,
+   "handClip": [
+    418.8,
+    524.9,
+    557.2,
+    650.2
+   ],
+   "status": "approved"
+  },
+  {
+   "number": "1.23",
+   "panel": null,
+   "caption": "FIGURE 1.23 Calculation of the flux of uniform electric field through the surface of a cylinder.",
+   "page": 29,
+   "file": "leph1/ch01/fig_1-23_p29_0.png",
+   "clip": [
+    72.4,
+    96.5,
+    397.4,
+    185.3
+   ],
+   "width": 542,
+   "height": 210,
+   "bytes": 10427,
+   "masked": 1,
+   "handClip": [
+    72.4,
+    96.5,
+    267.4,
+    172
+   ],
+   "status": "approved"
+  },
+  {
+   "number": "1.24",
+   "panel": null,
+   "caption": "FIGURE 1.24",
+   "page": 30,
+   "file": "leph1/ch01/fig_1-24_p30_0.png",
+   "clip": [
+    129.7,
+    355.1,
+    357.8,
+    507.4
+   ],
+   "width": 634,
+   "height": 424,
+   "bytes": 23580,
+   "status": "approved"
+  },
+  {
+   "number": "1.25",
+   "panel": null,
+   "caption": "FIGURE 1.25",
+   "page": 31,
+   "file": "leph1/ch01/fig_1-25_p31_0.png",
+   "clip": [
+    271.7,
+    524.7,
+    470.6,
+    644.2
+   ],
+   "width": 554,
+   "height": 333,
+   "bytes": 18611,
+   "status": "approved"
+  },
+  {
+   "number": "1.26",
+   "panel": "(a)",
+   "caption": "FIGURE 1.26 (a) Electric field due to an",
+   "page": 32,
+   "file": "leph1/ch01/fig_1-26_p32_0.png",
+   "clip": [
+    61.3,
+    176.9,
+    538.9,
+    662.6
+   ],
+   "width": 677,
+   "height": 999,
+   "bytes": 46180,
+   "masked": 1,
+   "handClip": [
+    295.3,
+    303.2,
+    538.9,
+    662.6
+   ],
+   "status": "approved"
+  },
+  {
+   "number": "1.27",
+   "panel": null,
+   "caption": "FIGURE 1.27 Gaussian surface for a",
+   "page": 33,
+   "file": "leph1/ch01/fig_1-27_p33_0.png",
+   "clip": [
+    61.3,
+    185.1,
+    535.1,
+    695.1
+   ],
+   "width": 652,
+   "height": 381,
+   "bytes": 54832,
+   "handClip": [
+    61.3,
+    548.2,
+    295.8,
+    684.9
+   ],
+   "status": "approved"
+  },
+  {
+   "number": "1.28",
+   "panel": null,
+   "caption": "FIGURE 1.28 Gaussian surfaces for a point with (a) r > R, (b) r < R.",
+   "page": 34,
+   "file": "leph1/ch01/fig_1-28_p34_0.png",
+   "clip": [
+    381.2,
+    341.1,
+    539.5,
+    602.3
+   ],
+   "width": 441,
+   "height": 727,
+   "bytes": 51831,
+   "status": "approved"
+  },
+  {
+   "number": "1.29",
+   "panel": null,
+   "caption": "FIGURE 1.29",
+   "page": 35,
+   "file": "leph1/ch01/fig_1-29_p35_0.png",
+   "clip": [
+    309.3,
+    297.9,
+    426.3,
+    418.9
+   ],
+   "width": 326,
+   "height": 337,
+   "bytes": 94286,
+   "status": "approved"
+  },
+  {
+   "number": "1.30",
+   "panel": null,
+   "caption": "Figure 1.30 shows tracks of three charged particles in a uniform",
+   "page": 41,
+   "file": "leph1/ch01/fig_1-30_p41_0.png",
+   "clip": null,
+   "captionOnly": true,
+   "width": 0,
+   "height": 0,
+   "bytes": 0,
+   "status": "rejected"
+  },
+  {
+   "number": "1.30",
+   "panel": null,
+   "caption": "FIGURE 1.30",
+   "page": 42,
+   "file": "leph1/ch01/fig_1-30_p42_0.png",
+   "clip": [
+    112.4,
+    100.0,
+    337.1,
+    181.4
+   ],
+   "width": 625,
+   "height": 227,
+   "bytes": 13997,
+   "status": "skipped"
+  },
+  {
+   "number": "1.31",
+   "panel": null,
+   "caption": "FIGURE 1.31",
+   "page": 42,
+   "file": "leph1/ch01/fig_1-31_p42_1.png",
+   "clip": [
+    138.2,
+    398.4,
+    341.3,
+    569.6
+   ],
+   "width": 566,
+   "height": 477,
+   "bytes": 21326,
+   "status": "skipped"
+  }
+ ]
+}

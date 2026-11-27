@@ -1,0 +1,708 @@
+{
+ "code": "iesc1",
+ "chapterNumber": 4,
+ "bodySize": 11.0,
+ "reviewed": true,
+ "figures": [
+  {
+   "number": "4.1",
+   "panel": null,
+   "caption": "Fig. 4.1: Objects in a straight line motion",
+   "page": 1,
+   "file": "iesc1/ch04/fig_4-1_p1_0.png",
+   "clip": [
+    66.0,
+    217.3,
+    567.1,
+    509.2
+   ],
+   "width": 1393,
+   "height": 812,
+   "bytes": 989942,
+   "status": "skipped"
+  },
+  {
+   "number": "4.2",
+   "panel": null,
+   "caption": "Fig. 4.2: An athlete running on a straight track",
+   "page": 2,
+   "file": "iesc1/ch04/fig_4-2_p2_0.png",
+   "clip": [
+    18.3,
+    58.1,
+    281.4,
+    175.1
+   ],
+   "width": 732,
+   "height": 326,
+   "bytes": 183093,
+   "status": "skipped"
+  },
+  {
+   "number": "4.3",
+   "panel": null,
+   "caption": "Fig. 4.3: Reference point and positions of the athlete at different instants",
+   "page": 2,
+   "file": "iesc1/ch04/fig_4-3_p2_1.png",
+   "clip": [
+    59.7,
+    192.1,
+    537.0,
+    237.7
+   ],
+   "width": 1327,
+   "height": 128,
+   "bytes": 7920,
+   "status": "approved"
+  },
+  {
+   "number": "4.4",
+   "panel": null,
+   "caption": "Fig. 4.4: Reference point and positions of athlete at different instants of time",
+   "page": 2,
+   "file": "iesc1/ch04/fig_4-4_p2_2.png",
+   "clip": [
+    29.2,
+    436.5,
+    502.8,
+    563.1
+   ],
+   "width": 987,
+   "height": 353,
+   "bytes": 19279,
+   "masked": 2,
+   "handClip": [
+    147.6,
+    436.5,
+    502.8,
+    563.1
+   ],
+   "status": "approved"
+  },
+  {
+   "number": "4.5",
+   "panel": null,
+   "caption": "Fig. 4.5: A ball",
+   "page": 3,
+   "file": "iesc1/ch04/fig_4-5_p3_0.png",
+   "clip": [
+    461.8,
+    83.0,
+    575.3,
+    434.9
+   ],
+   "width": 317,
+   "height": 529,
+   "bytes": 17348,
+   "handClip": [
+    461.8,
+    244.9,
+    575.3,
+    434.9
+   ],
+   "status": "approved"
+  },
+  {
+   "number": "4.6",
+   "panel": null,
+   "caption": "Fig. 4.6: A ball rolling down an inclined track",
+   "page": 3,
+   "file": "iesc1/ch04/fig_4-6_p3_1.png",
+   "clip": [
+    92.6,
+    517.7,
+    545.0,
+    722.7
+   ],
+   "width": 629,
+   "height": 172,
+   "bytes": 20255,
+   "masked": 4,
+   "handClip": [
+    300.7,
+    593.6,
+    526.9,
+    655.1
+   ],
+   "status": "approved"
+  },
+  {
+   "number": "4.7",
+   "panel": null,
+   "caption": "Fig. 4.7: Swimming pool",
+   "page": 5,
+   "file": "iesc1/ch04/fig_4-7_p5_0.png",
+   "clip": [
+    169.2,
+    464.1,
+    577.9,
+    571.6
+   ],
+   "width": 1136,
+   "height": 299,
+   "bytes": 126594,
+   "masked": 9,
+   "status": "skipped"
+  },
+  {
+   "number": "4.8",
+   "panel": null,
+   "caption": "Fig. 4.8: Direction of average acceleration when magnitude of velocity is",
+   "page": 6,
+   "file": "iesc1/ch04/fig_4-8_p6_0.png",
+   "clip": [
+    189.5,
+    607.7,
+    494.7,
+    706.8
+   ],
+   "width": 849,
+   "height": 276,
+   "bytes": 58341,
+   "status": "approved"
+  },
+  {
+   "number": "4.9",
+   "panel": null,
+   "caption": "Fig. 4.9: A bus moving on a long straight highway",
+   "page": 7,
+   "file": "iesc1/ch04/fig_4-9_p7_0.png",
+   "clip": [
+    474.8,
+    451.5,
+    553.1,
+    500.2
+   ],
+   "width": 219,
+   "height": 136,
+   "bytes": 8510,
+   "masked": 1,
+   "status": "skipped"
+  },
+  {
+   "number": "4.10",
+   "panel": null,
+   "caption": "Fig. 4.10: An object",
+   "page": 8,
+   "file": "iesc1/ch04/fig_4-10_p8_0.png",
+   "clip": [
+    18.5,
+    216.0,
+    163.4,
+    427.8
+   ],
+   "width": 403,
+   "height": 589,
+   "bytes": 31257,
+   "status": "approved"
+  },
+  {
+   "number": "4.11",
+   "panel": "(a)",
+   "caption": "Fig. 4.11(a): Marking origin, X and Y",
+   "page": 9,
+   "file": "iesc1/ch04/fig_4-11_p9_0.png",
+   "clip": [
+    400.6,
+    337.6,
+    559.9,
+    487.5
+   ],
+   "width": 444,
+   "height": 418,
+   "bytes": 19825,
+   "status": "approved"
+  },
+  {
+   "number": "4.11",
+   "panel": "(b)",
+   "caption": "Fig. 4.11(b): Plotting points on the",
+   "page": 9,
+   "file": "iesc1/ch04/fig_4-11_p9_1.png",
+   "clip": [
+    391.4,
+    540.9,
+    555.7,
+    691.2
+   ],
+   "width": 457,
+   "height": 418,
+   "bytes": 32059,
+   "status": "approved"
+  },
+  {
+   "number": "4.11",
+   "panel": "(c)",
+   "caption": "Fig. 4.11(c): Making a graph",
+   "page": 10,
+   "file": "iesc1/ch04/fig_4-11_p10_0.png",
+   "clip": [
+    21.3,
+    65.3,
+    191.6,
+    219.9
+   ],
+   "width": 474,
+   "height": 430,
+   "bytes": 32508,
+   "status": "approved"
+  },
+  {
+   "number": "4.12",
+   "panel": null,
+   "caption": "Fig. 4.12: Position-time graph",
+   "page": 10,
+   "file": "iesc1/ch04/fig_4-12_p10_1.png",
+   "clip": [
+    21.3,
+    468.3,
+    191.6,
+    653.2
+   ],
+   "width": 474,
+   "height": 515,
+   "bytes": 34243,
+   "status": "approved"
+  },
+  {
+   "number": "4.13",
+   "panel": null,
+   "caption": "Fig. 4.13: Position-time graph of a moving object",
+   "page": 11,
+   "file": "iesc1/ch04/fig_4-13_p11_0.png",
+   "clip": [
+    74.2,
+    165.9,
+    449.7,
+    446.3
+   ],
+   "width": 1044,
+   "height": 578,
+   "bytes": 70524,
+   "handClip": [
+    74.2,
+    233.2,
+    449.7,
+    440.7
+   ],
+   "status": "approved"
+  },
+  {
+   "number": "4.15",
+   "panel": null,
+   "caption": "Fig. 4.15: Position-time",
+   "page": 12,
+   "file": "iesc1/ch04/fig_4-15_p12_0.png",
+   "clip": [
+    21.3,
+    347.0,
+    139.2,
+    444.4
+   ],
+   "width": 328,
+   "height": 272,
+   "bytes": 12158,
+   "status": "approved"
+  },
+  {
+   "number": "4.16",
+   "panel": "(a)",
+   "caption": "Fig. 4.16(a): Position-time graph of",
+   "page": 12,
+   "file": "iesc1/ch04/fig_4-16_p12_1.png",
+   "clip": [
+    130.2,
+    541.8,
+    364.1,
+    693.6
+   ],
+   "width": 443,
+   "height": 422,
+   "bytes": 24351,
+   "handClip": [
+    130.2,
+    541.8,
+    289.3,
+    693.6
+   ],
+   "status": "approved"
+  },
+  {
+   "number": "4.16",
+   "panel": "(b)",
+   "caption": "Fig. 4.16(b): Comparing displacement of",
+   "page": 12,
+   "file": "iesc1/ch04/fig_4-16_p12_2.png",
+   "clip": [
+    317.1,
+    541.1,
+    518.5,
+    695.7
+   ],
+   "width": 561,
+   "height": 430,
+   "bytes": 39564,
+   "status": "rejected"
+  },
+  {
+   "number": "4.17",
+   "panel": null,
+   "caption": "Fig. 4.17: Velocity-time graph of a moving car",
+   "page": 13,
+   "file": "iesc1/ch04/fig_4-17_p13_0.png",
+   "clip": [
+    92.7,
+    354.0,
+    547.4,
+    607.0
+   ],
+   "width": 1264,
+   "height": 704,
+   "bytes": 96501,
+   "masked": 10,
+   "status": "rejected"
+  },
+  {
+   "number": "4.17",
+   "panel": "(d)",
+   "caption": "Fig. 4.17(d): Calculating acceleration",
+   "page": 14,
+   "file": "iesc1/ch04/fig_4-17_p14_0.png",
+   "clip": [
+    18.2,
+    113.3,
+    188.5,
+    263.6
+   ],
+   "width": 474,
+   "height": 419,
+   "bytes": 32307,
+   "status": "approved"
+  },
+  {
+   "number": "4.17",
+   "panel": "(e)",
+   "caption": "Fig. 4.17(e): Calculating acceleration",
+   "page": 14,
+   "file": "iesc1/ch04/fig_4-17_p14_1.png",
+   "clip": [
+    18.2,
+    318.9,
+    339.3,
+    469.2
+   ],
+   "width": 483,
+   "height": 419,
+   "bytes": 32919,
+   "masked": 7,
+   "handClip": [
+    18.2,
+    318.9,
+    191.6,
+    469.2
+   ],
+   "status": "approved"
+  },
+  {
+   "number": "4.18",
+   "panel": "(b)",
+   "caption": "Fig. 4.18(b): Velocity-time graph",
+   "page": 15,
+   "file": "iesc1/ch04/fig_4-18_p15_0.png",
+   "clip": [
+    258.8,
+    115.8,
+    570.9,
+    289.4
+   ],
+   "width": 469,
+   "height": 469,
+   "bytes": 32980,
+   "masked": 3,
+   "handClip": [
+    402.4,
+    115.8,
+    570.9,
+    284.2
+   ],
+   "status": "approved"
+  },
+  {
+   "number": "4.19",
+   "panel": null,
+   "caption": "Fig. 4.19: Velocity-time graph",
+   "page": 15,
+   "file": "iesc1/ch04/fig_4-19_p15_1.png",
+   "clip": [
+    414.6,
+    524.3,
+    570.3,
+    669.0
+   ],
+   "width": 434,
+   "height": 403,
+   "bytes": 24672,
+   "status": "approved"
+  },
+  {
+   "number": "4.20",
+   "panel": null,
+   "caption": "Fig. 4.20: Safe distance between two moving vehicles",
+   "page": 17,
+   "file": "iesc1/ch04/fig_4-20_p17_0.png",
+   "clip": [
+    70.3,
+    460.4,
+    478.6,
+    687.1
+   ],
+   "width": 1135,
+   "height": 631,
+   "bytes": 118409,
+   "masked": 13,
+   "status": "skipped"
+  },
+  {
+   "number": "4.21",
+   "panel": null,
+   "caption": "Fig. 4.21: Motion in a plane",
+   "page": 18,
+   "file": "iesc1/ch04/fig_4-21_p18_0.png",
+   "clip": [
+    128.9,
+    130.4,
+    522.4,
+    220.6
+   ],
+   "width": 1094,
+   "height": 251,
+   "bytes": 154701,
+   "status": "skipped"
+  },
+  {
+   "number": "4.22",
+   "panel": null,
+   "caption": "Fig. 4.22: Top view",
+   "page": 18,
+   "file": "iesc1/ch04/fig_4-22_p18_1.png",
+   "clip": [
+    37.3,
+    244.4,
+    133.9,
+    381.1
+   ],
+   "width": 269,
+   "height": 248,
+   "bytes": 8619,
+   "handClip": [
+    37.3,
+    292.2,
+    133.9,
+    381.1
+   ],
+   "status": "approved"
+  },
+  {
+   "number": "4.23",
+   "panel": null,
+   "caption": "Fig. 4.23: An athlete running along (a) a rectangular track, (b) a hexagonal",
+   "page": 18,
+   "file": "iesc1/ch04/fig_4-23_p18_2.png",
+   "clip": [
+    18.3,
+    530.7,
+    496.1,
+    706.9
+   ],
+   "width": 917,
+   "height": 289,
+   "bytes": 26985,
+   "masked": 1,
+   "handClip": [
+    166.4,
+    597.7,
+    496.1,
+    701.6
+   ],
+   "status": "approved"
+  },
+  {
+   "number": "4.24",
+   "panel": null,
+   "caption": "Fig. 4.24: A marble",
+   "page": 19,
+   "file": "iesc1/ch04/fig_4-24_p19_0.png",
+   "clip": [
+    461.8,
+    83.5,
+    572.4,
+    312.2
+   ],
+   "width": 308,
+   "height": 637,
+   "bytes": 205895,
+   "status": "skipped"
+  },
+  {
+   "number": "4.25",
+   "panel": null,
+   "caption": "Fig. 4.25: Tangent to a",
+   "page": 19,
+   "file": "iesc1/ch04/fig_4-25_p19_1.png",
+   "clip": [
+    53.3,
+    432.7,
+    574.5,
+    580.1
+   ],
+   "width": 306,
+   "height": 173,
+   "bytes": 5944,
+   "handClip": [
+    313.9,
+    478.4,
+    423.4,
+    540.3
+   ],
+   "status": "approved"
+  },
+  {
+   "number": "4.26",
+   "panel": null,
+   "caption": "Fig. 4.26: A mountain road",
+   "page": 19,
+   "file": "iesc1/ch04/fig_4-26_p19_2.png",
+   "clip": [
+    276.4,
+    656.7,
+    451.7,
+    704.9
+   ],
+   "width": 488,
+   "height": 135,
+   "bytes": 9292,
+   "masked": 4,
+   "status": "skipped"
+  },
+  {
+   "number": "4.27",
+   "panel": null,
+   "caption": "Fig. 4.27",
+   "page": 21,
+   "file": "iesc1/ch04/fig_4-27_p21_0.png",
+   "clip": [
+    85.9,
+    217.8,
+    240.6,
+    369.3
+   ],
+   "width": 431,
+   "height": 421,
+   "bytes": 27218,
+   "status": "skipped"
+  },
+  {
+   "number": "4.28",
+   "panel": null,
+   "caption": "Fig. 4.28",
+   "page": 21,
+   "file": "iesc1/ch04/fig_4-28_p21_1.png",
+   "clip": [
+    282.7,
+    217.8,
+    439.0,
+    368.3
+   ],
+   "width": 435,
+   "height": 419,
+   "bytes": 28244,
+   "status": "skipped"
+  },
+  {
+   "number": "4.29",
+   "panel": null,
+   "caption": "Fig. 4.29",
+   "page": 21,
+   "file": "iesc1/ch04/fig_4-29_p21_2.png",
+   "clip": [
+    483.2,
+    541.8,
+    558.1,
+    568.3
+   ],
+   "width": 209,
+   "height": 74,
+   "bytes": 15890,
+   "masked": 1,
+   "status": "skipped"
+  },
+  {
+   "number": "4.30",
+   "panel": null,
+   "caption": "Fig. 4.30",
+   "page": 22,
+   "file": "iesc1/ch04/fig_4-30_p22_0.png",
+   "clip": [
+    146.2,
+    208.7,
+    309.4,
+    359.2
+   ],
+   "width": 454,
+   "height": 419,
+   "bytes": 25349,
+   "status": "skipped"
+  },
+  {
+   "number": "4.31",
+   "panel": null,
+   "caption": "Fig. 4.31",
+   "page": 22,
+   "file": "iesc1/ch04/fig_4-31_p22_1.png",
+   "clip": [
+    343.0,
+    209.4,
+    513.2,
+    359.7
+   ],
+   "width": 474,
+   "height": 419,
+   "bytes": 24555,
+   "status": "skipped"
+  },
+  {
+   "number": "4.32",
+   "panel": null,
+   "caption": "Fig. 4.32",
+   "page": 22,
+   "file": "iesc1/ch04/fig_4-32_p22_2.png",
+   "clip": [
+    441.5,
+    627.9,
+    532.3,
+    705.5
+   ],
+   "width": 253,
+   "height": 216,
+   "bytes": 33775,
+   "status": "skipped"
+  },
+  {
+   "number": "4.33",
+   "panel": null,
+   "caption": "Fig. 4.33",
+   "page": 23,
+   "file": "iesc1/ch04/fig_4-33_p23_0.png",
+   "clip": [
+    330.6,
+    123.9,
+    460.5,
+    252.5
+   ],
+   "width": 362,
+   "height": 358,
+   "bytes": 19356,
+   "status": "skipped"
+  }
+ ]
+}

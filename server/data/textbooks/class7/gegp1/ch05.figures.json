@@ -1,0 +1,740 @@
+{
+ "code": "gegp1",
+ "chapterNumber": 5,
+ "bodySize": 12.0,
+ "reviewed": true,
+ "figures": [
+  {
+   "number": "5.1",
+   "panel": null,
+   "caption": "Fig. 5.1",
+   "page": 0,
+   "file": "gegp1/ch05/fig_5-1_p0_0.png",
+   "clip": [
+    214.5,
+    348.8,
+    378.0,
+    512.3
+   ],
+   "width": 455,
+   "height": 456,
+   "bytes": 14156,
+   "status": "approved"
+  },
+  {
+   "number": "5.2",
+   "panel": null,
+   "caption": "Fig. 5.2",
+   "page": 1,
+   "file": "gegp1/ch05/fig_5-2_p1_0.png",
+   "clip": [
+    218.5,
+    62.3,
+    374.3,
+    158.3
+   ],
+   "width": 434,
+   "height": 267,
+   "bytes": 8990,
+   "status": "approved"
+  },
+  {
+   "number": "5.3",
+   "panel": null,
+   "caption": "Fig. 5.3",
+   "page": 2,
+   "file": "gegp1/ch05/fig_5-3_p2_0.png",
+   "clip": [
+    85.9,
+    167.4,
+    502.1,
+    296.5
+   ],
+   "width": 232,
+   "height": 359,
+   "bytes": 11184,
+   "masked": 1,
+   "handClip": [
+    418.9,
+    167.4,
+    502.1,
+    296.5
+   ],
+   "status": "approved"
+  },
+  {
+   "number": "5.4",
+   "panel": null,
+   "caption": "Fig. 5.4",
+   "page": 3,
+   "file": "gegp1/ch05/fig_5-4_p3_0.png",
+   "clip": [
+    218.3,
+    62.5,
+    374.5,
+    213.7
+   ],
+   "width": 435,
+   "height": 421,
+   "bytes": 12384,
+   "status": "approved"
+  },
+  {
+   "number": "5.5",
+   "panel": null,
+   "caption": "Fig. 5.5",
+   "page": 3,
+   "file": "gegp1/ch05/fig_5-5_p3_1.png",
+   "clip": [
+    128.2,
+    448.9,
+    465.1,
+    627.9
+   ],
+   "width": 936,
+   "height": 499,
+   "bytes": 31400,
+   "status": "approved"
+  },
+  {
+   "number": "5.6",
+   "panel": null,
+   "caption": "Fig. 5.6",
+   "page": 4,
+   "file": "gegp1/ch05/fig_5-6_p4_0.png",
+   "clip": [
+    142.2,
+    458.0,
+    450.6,
+    618.2
+   ],
+   "width": 857,
+   "height": 446,
+   "bytes": 42396,
+   "status": "approved"
+  },
+  {
+   "number": "5.7",
+   "panel": null,
+   "caption": "Fig. 5.7",
+   "page": 5,
+   "file": "gegp1/ch05/fig_5-7_p5_0.png",
+   "clip": null,
+   "captionOnly": true,
+   "width": 0,
+   "height": 0,
+   "bytes": 0,
+   "status": "rejected"
+  },
+  {
+   "number": "5.8",
+   "panel": null,
+   "caption": "Fig. 5.8",
+   "page": 6,
+   "file": "gegp1/ch05/fig_5-8_p6_0.png",
+   "clip": [
+    226.5,
+    194.3,
+    366.3,
+    392.9
+   ],
+   "width": 389,
+   "height": 553,
+   "bytes": 65628,
+   "status": "approved"
+  },
+  {
+   "number": "5.9",
+   "panel": null,
+   "caption": "Fig. 5.9",
+   "page": 6,
+   "file": "gegp1/ch05/fig_5-9_p6_1.png",
+   "clip": [
+    213.8,
+    506.7,
+    382.2,
+    640.7
+   ],
+   "width": 469,
+   "height": 373,
+   "bytes": 9116,
+   "status": "approved"
+  },
+  {
+   "number": "5.10",
+   "panel": null,
+   "caption": "Fig. 5.10",
+   "page": 7,
+   "file": "gegp1/ch05/fig_5-10_p7_0.png",
+   "clip": [
+    170.3,
+    119.6,
+    422.5,
+    257.1
+   ],
+   "width": 701,
+   "height": 383,
+   "bytes": 70735,
+   "status": "skipped"
+  },
+  {
+   "number": "5.11",
+   "panel": null,
+   "caption": "Fig. 5.11",
+   "page": 7,
+   "file": "gegp1/ch05/fig_5-11_p7_1.png",
+   "clip": [
+    165.0,
+    376.5,
+    427.8,
+    632.6
+   ],
+   "width": 731,
+   "height": 713,
+   "bytes": 245054,
+   "status": "skipped"
+  },
+  {
+   "number": "5.12",
+   "panel": null,
+   "caption": "Fig. 5.12",
+   "page": 8,
+   "file": "gegp1/ch05/fig_5-12_p8_0.png",
+   "clip": [
+    189.6,
+    116.7,
+    403.2,
+    327.4
+   ],
+   "width": 594,
+   "height": 586,
+   "bytes": 56513,
+   "status": "skipped"
+  },
+  {
+   "number": "5.13",
+   "panel": null,
+   "caption": "Fig. 5.13",
+   "page": 8,
+   "file": "gegp1/ch05/fig_5-13_p8_1.png",
+   "clip": [
+    232.0,
+    444.2,
+    360.8,
+    531.9
+   ],
+   "width": 359,
+   "height": 245,
+   "bytes": 10363,
+   "status": "skipped"
+  },
+  {
+   "number": "5.14",
+   "panel": null,
+   "caption": "Fig. 5.14",
+   "page": 9,
+   "file": "gegp1/ch05/fig_5-14_p9_0.png",
+   "clip": [
+    223.4,
+    128.8,
+    369.4,
+    257.5
+   ],
+   "width": 407,
+   "height": 359,
+   "bytes": 13200,
+   "status": "approved"
+  },
+  {
+   "number": "5.15",
+   "panel": null,
+   "caption": "Fig. 5.15",
+   "page": 10,
+   "file": "gegp1/ch05/fig_5-15_p10_0.png",
+   "clip": [
+    243.5,
+    86.7,
+    349.3,
+    180.0
+   ],
+   "width": 295,
+   "height": 260,
+   "bytes": 5877,
+   "status": "approved"
+  },
+  {
+   "number": "5.16",
+   "panel": null,
+   "caption": "Fig. 5.16",
+   "page": 10,
+   "file": "gegp1/ch05/fig_5-16_p10_1.png",
+   "clip": [
+    250.7,
+    218.3,
+    345.6,
+    287.2
+   ],
+   "width": 264,
+   "height": 192,
+   "bytes": 6220,
+   "status": "approved"
+  },
+  {
+   "number": "5.17",
+   "panel": null,
+   "caption": "Fig. 5.17",
+   "page": 10,
+   "file": "gegp1/ch05/fig_5-17_p10_2.png",
+   "clip": [
+    249.1,
+    396.0,
+    344.0,
+    465.0
+   ],
+   "width": 265,
+   "height": 192,
+   "bytes": 6551,
+   "status": "approved"
+  },
+  {
+   "number": "5.18",
+   "panel": null,
+   "caption": "Fig. 5.18",
+   "page": 10,
+   "file": "gegp1/ch05/fig_5-18_p10_3.png",
+   "clip": [
+    236.9,
+    530.5,
+    359.4,
+    613.6
+   ],
+   "width": 341,
+   "height": 232,
+   "bytes": 9822,
+   "status": "approved"
+  },
+  {
+   "number": "5.19",
+   "panel": null,
+   "caption": "Fig. 5.19",
+   "page": 11,
+   "file": "gegp1/ch05/fig_5-19_p11_0.png",
+   "clip": [
+    234.2,
+    325.8,
+    358.6,
+    444.8
+   ],
+   "width": 347,
+   "height": 331,
+   "bytes": 9538,
+   "status": "approved"
+  },
+  {
+   "number": "5.20",
+   "panel": null,
+   "caption": "Fig. 5.20",
+   "page": 11,
+   "file": "gegp1/ch05/fig_5-20_p11_1.png",
+   "clip": [
+    228.4,
+    586.7,
+    364.4,
+    667.8
+   ],
+   "width": 379,
+   "height": 226,
+   "bytes": 6205,
+   "status": "approved"
+  },
+  {
+   "number": "5.21",
+   "panel": null,
+   "caption": "Fig. 5.21",
+   "page": 12,
+   "file": "gegp1/ch05/fig_5-21_p12_0.png",
+   "clip": null,
+   "captionOnly": true,
+   "width": 0,
+   "height": 0,
+   "bytes": 0,
+   "status": "rejected"
+  },
+  {
+   "number": "5.22",
+   "panel": null,
+   "caption": "Fig. 5.22",
+   "page": 12,
+   "file": "gegp1/ch05/fig_5-22_p12_1.png",
+   "clip": [
+    286.0,
+    598.7,
+    307.9,
+    624.8
+   ],
+   "width": 62,
+   "height": 73,
+   "bytes": 4948,
+   "status": "rejected"
+  },
+  {
+   "number": "5.23",
+   "panel": null,
+   "caption": "Fig. 5.23",
+   "page": 13,
+   "file": "gegp1/ch05/fig_5-23_p13_0.png",
+   "clip": [
+    240.2,
+    257.5,
+    352.6,
+    312.7
+   ],
+   "width": 313,
+   "height": 154,
+   "bytes": 2176,
+   "status": "approved"
+  },
+  {
+   "number": "5.24",
+   "panel": null,
+   "caption": "Fig. 5.24",
+   "page": 13,
+   "file": "gegp1/ch05/fig_5-24_p13_1.png",
+   "clip": [
+    117.5,
+    486.7,
+    474.8,
+    695.3
+   ],
+   "width": 993,
+   "height": 581,
+   "bytes": 13132,
+   "status": "approved"
+  },
+  {
+   "number": "5.25",
+   "panel": null,
+   "caption": "Fig. 5.25",
+   "page": 14,
+   "file": "gegp1/ch05/fig_5-25_p14_0.png",
+   "clip": [
+    229.4,
+    163.1,
+    363.4,
+    292.9
+   ],
+   "width": 373,
+   "height": 361,
+   "bytes": 14726,
+   "status": "approved"
+  },
+  {
+   "number": "5.26",
+   "panel": null,
+   "caption": "Fig. 5.26",
+   "page": 15,
+   "file": "gegp1/ch05/fig_5-26_p15_0.png",
+   "clip": [
+    229.6,
+    62.0,
+    363.7,
+    149.7
+   ],
+   "width": 374,
+   "height": 244,
+   "bytes": 13417,
+   "status": "approved"
+  },
+  {
+   "number": "5.27",
+   "panel": null,
+   "caption": "Fig. 5.27",
+   "page": 15,
+   "file": "gegp1/ch05/fig_5-27_p15_1.png",
+   "clip": [
+    233.8,
+    355.4,
+    359.0,
+    463.1
+   ],
+   "width": 349,
+   "height": 300,
+   "bytes": 12605,
+   "status": "approved"
+  },
+  {
+   "number": "5.28",
+   "panel": null,
+   "caption": "Fig. 5.28",
+   "page": 15,
+   "file": "gegp1/ch05/fig_5-28_p15_2.png",
+   "clip": [
+    239.9,
+    596.1,
+    352.9,
+    688.2
+   ],
+   "width": 315,
+   "height": 257,
+   "bytes": 9685,
+   "status": "approved"
+  },
+  {
+   "number": "5.29",
+   "panel": null,
+   "caption": "Fig. 5.29",
+   "page": 16,
+   "file": "gegp1/ch05/fig_5-29_p16_0.png",
+   "clip": [
+    206.8,
+    358.4,
+    385.7,
+    476.3
+   ],
+   "width": 498,
+   "height": 329,
+   "bytes": 15085,
+   "status": "approved"
+  },
+  {
+   "number": "5.30",
+   "panel": null,
+   "caption": "Fig. 5.30",
+   "page": 17,
+   "file": "gegp1/ch05/fig_5-30_p17_0.png",
+   "clip": [
+    238.4,
+    117.1,
+    358.9,
+    635.4
+   ],
+   "width": 335,
+   "height": 1440,
+   "bytes": 49325,
+   "status": "skipped"
+  },
+  {
+   "number": "5.31",
+   "panel": null,
+   "caption": "Fig. 5.31",
+   "page": 18,
+   "file": "gegp1/ch05/fig_5-31_p18_0.png",
+   "clip": [
+    175.5,
+    85.5,
+    417.3,
+    304.6
+   ],
+   "width": 673,
+   "height": 610,
+   "bytes": 37844,
+   "status": "skipped"
+  },
+  {
+   "number": "5.32",
+   "panel": null,
+   "caption": "Fig. 5.32",
+   "page": 18,
+   "file": "gegp1/ch05/fig_5-32_p18_1.png",
+   "clip": [
+    161.0,
+    345.8,
+    431.8,
+    455.7
+   ],
+   "width": 753,
+   "height": 306,
+   "bytes": 17414,
+   "status": "skipped"
+  },
+  {
+   "number": "5.33",
+   "panel": null,
+   "caption": "Fig. 5.33",
+   "page": 18,
+   "file": "gegp1/ch05/fig_5-33_p18_2.png",
+   "clip": [
+    206.2,
+    510.7,
+    386.6,
+    645.2
+   ],
+   "width": 502,
+   "height": 375,
+   "bytes": 13329,
+   "status": "skipped"
+  },
+  {
+   "number": "5.34",
+   "panel": null,
+   "caption": "Fig. 5.34",
+   "page": 19,
+   "file": "gegp1/ch05/fig_5-34_p19_0.png",
+   "clip": [
+    240.6,
+    100.7,
+    352.2,
+    208.4
+   ],
+   "width": 311,
+   "height": 300,
+   "bytes": 10056,
+   "status": "skipped"
+  },
+  {
+   "number": "5.35",
+   "panel": null,
+   "caption": "Fig. 5.35",
+   "page": 19,
+   "file": "gegp1/ch05/fig_5-35_p19_1.png",
+   "clip": [
+    185.9,
+    247.2,
+    404.6,
+    365.8
+   ],
+   "width": 608,
+   "height": 331,
+   "bytes": 20146,
+   "status": "skipped"
+  },
+  {
+   "number": "5.3",
+   "panel": null,
+   "caption": "Fig. 5.3:",
+   "page": 21,
+   "file": "gegp1/ch05/fig_5-3_p21_0.png",
+   "clip": [
+    82.6,
+    406.8,
+    530.9,
+    467.9
+   ],
+   "width": 1246,
+   "height": 170,
+   "bytes": 2850,
+   "masked": 3,
+   "status": "skipped"
+  },
+  {
+   "number": "5.3",
+   "panel": "#2",
+   "caption": "Fig. 5.3",
+   "page": 21,
+   "file": "gegp1/ch05/fig_5-3_p21_1.png",
+   "clip": [
+    137.9,
+    480.4,
+    457.4,
+    606.9
+   ],
+   "width": 888,
+   "height": 352,
+   "bytes": 134519,
+   "status": "skipped"
+  },
+  {
+   "number": "5.6",
+   "panel": null,
+   "caption": "Fig. 5.6",
+   "page": 22,
+   "file": "gegp1/ch05/fig_5-6_p22_0.png",
+   "clip": [
+    156.5,
+    130.8,
+    438.8,
+    286.6
+   ],
+   "width": 785,
+   "height": 434,
+   "bytes": 110644,
+   "status": "skipped"
+  },
+  {
+   "number": "5.7",
+   "panel": null,
+   "caption": "Fig. 5.7",
+   "page": 23,
+   "file": "gegp1/ch05/fig_5-7_p23_0.png",
+   "clip": [
+    282.0,
+    66.0,
+    385.9,
+    244.6
+   ],
+   "width": 289,
+   "height": 497,
+   "bytes": 34916,
+   "status": "approved"
+  },
+  {
+   "number": "5.8",
+   "panel": null,
+   "caption": "Fig. 5.8",
+   "page": 24,
+   "file": "gegp1/ch05/fig_5-8_p24_0.png",
+   "clip": [
+    232.4,
+    300.3,
+    380.6,
+    499.4
+   ],
+   "width": 413,
+   "height": 554,
+   "bytes": 17565,
+   "status": "skipped"
+  },
+  {
+   "number": "5.10",
+   "panel": null,
+   "caption": "Fig. 5.10",
+   "page": 25,
+   "file": "gegp1/ch05/fig_5-10_p25_0.png",
+   "clip": [
+    82.6,
+    94.3,
+    530.9,
+    376.9
+   ],
+   "width": 1246,
+   "height": 786,
+   "bytes": 30843,
+   "masked": 4,
+   "status": "skipped"
+  },
+  {
+   "number": "5.11",
+   "panel": null,
+   "caption": "Fig. 5.11",
+   "page": 26,
+   "file": "gegp1/ch05/fig_5-11_p26_0.png",
+   "clip": [
+    143.6,
+    157.3,
+    450.6,
+    434.3
+   ],
+   "width": 854,
+   "height": 771,
+   "bytes": 49030,
+   "status": "skipped"
+  },
+  {
+   "number": "5.13",
+   "panel": null,
+   "caption": "Fig. 5.13",
+   "page": 28,
+   "file": "gegp1/ch05/fig_5-13_p28_0.png",
+   "clip": [
+    204.6,
+    513.5,
+    390.1,
+    630.0
+   ],
+   "width": 516,
+   "height": 324,
+   "bytes": 6749,
+   "status": "skipped"
+  }
+ ]
+}

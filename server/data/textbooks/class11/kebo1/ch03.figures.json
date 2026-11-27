@@ -1,0 +1,95 @@
+{
+ "code": "kebo1",
+ "chapterNumber": 3,
+ "bodySize": 10.5,
+ "reviewed": true,
+ "figures": [
+  {
+   "number": "3.1",
+   "panel": null,
+   "caption": "Figure 3.1 Algae :",
+   "page": 2,
+   "file": "kebo1/ch03/fig_3-1_p2_0.png",
+   "clip": null,
+   "captionOnly": true,
+   "width": 0,
+   "height": 0,
+   "bytes": 0,
+   "status": "rejected"
+  },
+  {
+   "number": "3.2",
+   "panel": null,
+   "caption": "Figure 3.2",
+   "page": 5,
+   "file": "kebo1/ch03/fig_3-2_p5_0.png",
+   "clip": [
+    64.3,
+    226.8,
+    310.9,
+    672.8
+   ],
+   "width": 686,
+   "height": 1239,
+   "bytes": 185451,
+   "status": "rejected"
+  },
+  {
+   "number": "3.3",
+   "panel": null,
+   "caption": "Figure 3.3 Pteridophytes : (a) Selaginella (b) Equisetum (c) Fern (d) Salvinia",
+   "page": 8,
+   "file": "kebo1/ch03/fig_3-3_p8_0.png",
+   "clip": [
+    50.1,
+    105.9,
+    500.5,
+    684.9
+   ],
+   "width": 1252,
+   "height": 1609,
+   "bytes": 1516636,
+   "status": "approved"
+  },
+  {
+   "number": "3.4",
+   "panel": null,
+   "caption": "Figure 3.4 Gymnosperms: (a) Cycas (b) Pinus (c) Ginkgo",
+   "page": 10,
+   "file": "kebo1/ch03/fig_3-4_p10_0.png",
+   "clip": [
+    311.2,
+    48.9,
+    522.0,
+    670.0
+   ],
+   "width": 586,
+   "height": 1623,
+   "bytes": 1473189,
+   "handClip": [
+    311.2,
+    86.2,
+    522,
+    670
+   ],
+   "status": "approved"
+  },
+  {
+   "number": "3.5",
+   "panel": null,
+   "caption": "Figure 3.5 Angiosperms : (a) A dicotyledon (b) A monocotyledon",
+   "page": 11,
+   "file": "kebo1/ch03/fig_3-5_p11_0.png",
+   "clip": [
+    217.0,
+    263.8,
+    502.0,
+    470.6
+   ],
+   "width": 793,
+   "height": 576,
+   "bytes": 847182,
+   "status": "skipped"
+  }
+ ]
+}

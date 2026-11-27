@@ -22,3 +22,8 @@ data/textbooks/**/*.raw.json
 # NOT be prefixed with `server/`: that would resolve to server/server/public/…
 # and silently match nothing, which is exactly what the earlier rule did.
 public/question-images/
+
+# Textbook figures: the PNGs and contact sheets are rebuilt by scripts/textbooks/figures.py
+# and travel to a database via seed-figures.js / export-figures.js; only the reviewed
+# chNN.figures.json (and data/textbooks/reviews/) are committed.
+data/textbooks/figures/

@@ -15,6 +15,7 @@
 const DRAWN = new Set([
   'chart', 'triangle', 'proof',
   'freeBody', 'reaction', 'molecule', 'cell', 'numberLine', 'graphFn', 'timeline', 'annotated',
+  'figure', // the real textbook figure sits beside (or under) her notes
 ]);
 
 const NOTE_MAX = 60;

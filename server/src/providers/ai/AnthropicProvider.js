@@ -149,7 +149,7 @@ class AnthropicProvider extends AIProvider {
 
     const message = await this._createLessonMessage(client, system, messages, onProgress)
     const raw = extractText(message)
-    return parseAndValidateLesson(raw)
+    return parseAndValidateLesson(raw, { figures: source && source.figures })
   }
 
   // Runs the lesson request, with adaptive thinking + effort when enabled. The
@@ -626,8 +626,13 @@ function normalizeReteach(r) {
   return out
 }
 
-function parseAndValidateLesson(raw) {
+// `figures` (optional): the book figures offered in the prompt. A slide's figureId is
+// kept only if it is one of them and no earlier slide used it; anything else is dropped
+// silently and the slide keeps its ordinary board.
+function parseAndValidateLesson(raw, { figures } = {}) {
   const data = parseJsonObject(raw, 'lesson')
+  const figById = new Map((Array.isArray(figures) ? figures : []).map((f) => [Number(f.id), f]))
+  const usedFigs = new Set()
 
   const invalid = (msg) => new AppError(`The AI returned an incomplete lesson: ${msg}`, 502)
 
@@ -666,6 +671,16 @@ function parseAndValidateLesson(raw) {
       ? slide.boardNotes.filter((n) => typeof n === 'string').map((n) => n.trim()).filter(Boolean).slice(0, 5)
       : []
     if (boardNotes.length) visualData = { ...visualData, boardNotes }
+
+    // The real book figure for this slide (stored with the slide, inside visualData).
+    const rawFig = slide.figureId != null ? slide.figureId : visualData.figureId
+    if (visualData.figureId !== undefined) { visualData = { ...visualData }; delete visualData.figureId }
+    const figId = Number(rawFig)
+    if (Number.isInteger(figId) && figById.has(figId) && !usedFigs.has(figId)) {
+      usedFigs.add(figId)
+      const f = figById.get(figId)
+      visualData = { ...visualData, figure: { id: f.id, number: f.number, caption: f.caption, width: f.width, height: f.height } }
+    }
 
     const check = normalizeCheck(slide.check)
     const reteach = normalizeReteach(slide.reteach)

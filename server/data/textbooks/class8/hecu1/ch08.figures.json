@@ -1,0 +1,388 @@
+{
+ "code": "hecu1",
+ "chapterNumber": 8,
+ "bodySize": 12.0,
+ "reviewed": true,
+ "figures": [
+  {
+   "number": "8.1",
+   "panel": null,
+   "caption": "Fig. 8.1: Poha",
+   "page": 1,
+   "file": "hecu1/ch08/fig_8-1_p1_0.png",
+   "clip": null,
+   "captionOnly": true,
+   "width": 0,
+   "height": 0,
+   "bytes": 0,
+   "status": "skipped"
+  },
+  {
+   "number": "8.2",
+   "panel": null,
+   "caption": "Fig. 8.2: Sprout salad",
+   "page": 1,
+   "file": "hecu1/ch08/fig_8-2_p1_1.png",
+   "clip": [
+    45.9,
+    437.0,
+    201.7,
+    564.4
+   ],
+   "width": 434,
+   "height": 355,
+   "bytes": 283128,
+   "status": "skipped"
+  },
+  {
+   "number": "8.3",
+   "panel": null,
+   "caption": "Fig. 8.3: Uniform mixture",
+   "page": 1,
+   "file": "hecu1/ch08/fig_8-3_p1_2.png",
+   "clip": null,
+   "captionOnly": true,
+   "width": 0,
+   "height": 0,
+   "bytes": 0,
+   "status": "skipped"
+  },
+  {
+   "number": "8.4",
+   "panel": null,
+   "caption": "Fig. 8.4: Utensils made of",
+   "page": 2,
+   "file": "hecu1/ch08/fig_8-4_p2_0.png",
+   "clip": null,
+   "captionOnly": true,
+   "width": 0,
+   "height": 0,
+   "bytes": 0,
+   "status": "skipped"
+  },
+  {
+   "number": "8.5",
+   "panel": null,
+   "caption": "Fig. 8.5: Lime water turns milky",
+   "page": 3,
+   "file": "hecu1/ch08/fig_8-5_p3_0.png",
+   "clip": [
+    402.4,
+    48.9,
+    563.8,
+    252.4
+   ],
+   "width": 450,
+   "height": 567,
+   "bytes": 150223,
+   "status": "skipped"
+  },
+  {
+   "number": "8.6",
+   "panel": null,
+   "caption": "Fig. 8.6: Black sheet of paper",
+   "page": 3,
+   "file": "hecu1/ch08/fig_8-6_p3_1.png",
+   "clip": [
+    485.4,
+    542.9,
+    510.0,
+    564.1
+   ],
+   "width": 69,
+   "height": 59,
+   "bytes": 1416,
+   "status": "skipped"
+  },
+  {
+   "number": "8.7",
+   "panel": null,
+   "caption": "Fig. 8.7: Some",
+   "page": 4,
+   "file": "hecu1/ch08/fig_8-7_p4_0.png",
+   "clip": [
+    22.0,
+    499.3,
+    527.4,
+    691.6
+   ],
+   "width": 1404,
+   "height": 536,
+   "bytes": 251670,
+   "masked": 14,
+   "status": "skipped"
+  },
+  {
+   "number": "8.9",
+   "panel": null,
+   "caption": "Fig. 8.9: Testing the nature of gas (a) hydrogen; (b) oxygen",
+   "page": 6,
+   "file": "hecu1/ch08/fig_8-9_p6_0.png",
+   "clip": [
+    137.8,
+    561.4,
+    528.4,
+    703.2
+   ],
+   "width": 1086,
+   "height": 395,
+   "bytes": 277726,
+   "status": "approved"
+  },
+  {
+   "number": "8.10",
+   "panel": null,
+   "caption": "Fig. 8.10: Depiction of",
+   "page": 7,
+   "file": "hecu1/ch08/fig_8-10_p7_0.png",
+   "clip": [
+    442.7,
+    120.5,
+    569.7,
+    357.7
+   ],
+   "width": 354,
+   "height": 660,
+   "bytes": 128433,
+   "status": "rejected"
+  },
+  {
+   "number": "8.11",
+   "panel": null,
+   "caption": "Fig. 8.11: Depiction of",
+   "page": 8,
+   "file": "hecu1/ch08/fig_8-11_p8_0.png",
+   "clip": [
+    28.1,
+    142.0,
+    201.8,
+    240.4
+   ],
+   "width": 483,
+   "height": 258,
+   "bytes": 72303,
+   "handClip": [
+    28.1,
+    147.9,
+    201.8,
+    240.4
+   ],
+   "status": "approved"
+  },
+  {
+   "number": "8.12",
+   "panel": null,
+   "caption": "Fig. 8.12: Heating sugar in a boiling tube",
+   "page": 9,
+   "file": "hecu1/ch08/fig_8-12_p9_0.png",
+   "clip": [
+    218.8,
+    389.4,
+    264.3,
+    410.8
+   ],
+   "width": 128,
+   "height": 61,
+   "bytes": 1705,
+   "status": "skipped"
+  },
+  {
+   "number": "8.13",
+   "panel": "(a)",
+   "caption": "Fig. 8.13: (a) Iron filings; (b) Sulfur powder",
+   "page": 9,
+   "file": "hecu1/ch08/fig_8-13_p9_1.png",
+   "clip": [
+    144.9,
+    596.7,
+    418.5,
+    690.7
+   ],
+   "width": 761,
+   "height": 262,
+   "bytes": 203586,
+   "status": "skipped"
+  },
+  {
+   "number": "8.14",
+   "panel": null,
+   "caption": "Fig. 8.14: A mixture of iron",
+   "page": 10,
+   "file": "hecu1/ch08/fig_8-14_p10_0.png",
+   "clip": [
+    26.2,
+    70.5,
+    141.8,
+    96.9
+   ],
+   "width": 322,
+   "height": 75,
+   "bytes": 31327,
+   "status": "skipped"
+  },
+  {
+   "number": "8.15",
+   "panel": "(a)",
+   "caption": "Fig. 8.15: (a) Heating Sample A; (b) Black mass",
+   "page": 10,
+   "file": "hecu1/ch08/fig_8-15_p10_1.png",
+   "clip": [
+    20.3,
+    156.1,
+    344.9,
+    310.0
+   ],
+   "width": 903,
+   "height": 429,
+   "bytes": 276906,
+   "status": "skipped"
+  },
+  {
+   "number": "8.16",
+   "panel": "(a)",
+   "caption": "Fig. 8.16: (a) Sample A; (b) Sample B",
+   "page": 10,
+   "file": "hecu1/ch08/fig_8-16_p10_2.png",
+   "clip": [
+    142.0,
+    392.2,
+    455.3,
+    484.0
+   ],
+   "width": 871,
+   "height": 256,
+   "bytes": 220206,
+   "status": "skipped"
+  },
+  {
+   "number": "8.17",
+   "panel": null,
+   "caption": "Fig. 8.17: Responses of",
+   "page": 10,
+   "file": "hecu1/ch08/fig_8-17_p10_3.png",
+   "clip": [
+    9.6,
+    384.7,
+    189.4,
+    657.8
+   ],
+   "width": 501,
+   "height": 760,
+   "bytes": 263567,
+   "masked": 10,
+   "status": "skipped"
+  },
+  {
+   "number": "8.18",
+   "panel": null,
+   "caption": "Fig. 8.18: Samples A and B in dilute hydrochloric acid",
+   "page": 11,
+   "file": "hecu1/ch08/fig_8-18_p11_0.png",
+   "clip": [
+    64.0,
+    57.1,
+    404.9,
+    171.6
+   ],
+   "width": 948,
+   "height": 319,
+   "bytes": 171940,
+   "status": "skipped"
+  },
+  {
+   "number": "8.19",
+   "panel": null,
+   "caption": "Fig. 8.19: Correct way",
+   "page": 11,
+   "file": "hecu1/ch08/fig_8-19_p11_1.png",
+   "clip": [
+    258.7,
+    58.3,
+    542.0,
+    171.6
+   ],
+   "width": 788,
+   "height": 316,
+   "bytes": 154543,
+   "status": "skipped"
+  },
+  {
+   "number": "8.20",
+   "panel": null,
+   "caption": "Fig. 8.20: Testing gases",
+   "page": 11,
+   "file": "hecu1/ch08/fig_8-20_p11_2.png",
+   "clip": [
+    66.8,
+    288.3,
+    436.8,
+    427.0
+   ],
+   "width": 1029,
+   "height": 387,
+   "bytes": 249424,
+   "status": "skipped"
+  },
+  {
+   "number": "8.21",
+   "panel": null,
+   "caption": "Fig. 8.21",
+   "page": 13,
+   "file": "hecu1/ch08/fig_8-21_p13_0.png",
+   "clip": null,
+   "captionOnly": true,
+   "width": 0,
+   "height": 0,
+   "bytes": 0,
+   "status": "skipped"
+  },
+  {
+   "number": "8.22",
+   "panel": null,
+   "caption": "Fig. 8.22: Some minerals",
+   "page": 13,
+   "file": "hecu1/ch08/fig_8-22_p13_1.png",
+   "clip": [
+    66.2,
+    471.2,
+    568.1,
+    710.9
+   ],
+   "width": 1396,
+   "height": 667,
+   "bytes": 283271,
+   "masked": 16,
+   "status": "skipped"
+  },
+  {
+   "number": "8.23",
+   "panel": null,
+   "caption": "Fig. 8.23: Dhokra art",
+   "page": 14,
+   "file": "hecu1/ch08/fig_8-23_p14_0.png",
+   "clip": null,
+   "captionOnly": true,
+   "width": 0,
+   "height": 0,
+   "bytes": 0,
+   "status": "skipped"
+  },
+  {
+   "number": "8.24",
+   "panel": null,
+   "caption": "Fig. 8.24",
+   "page": 16,
+   "file": "hecu1/ch08/fig_8-24_p16_0.png",
+   "clip": [
+    26.0,
+    446.8,
+    188.6,
+    525.1
+   ],
+   "width": 452,
+   "height": 218,
+   "bytes": 53435,
+   "status": "skipped"
+  }
+ ]
+}

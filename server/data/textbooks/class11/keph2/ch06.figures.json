@@ -1,0 +1,464 @@
+{
+ "code": "keph2",
+ "chapterNumber": 13,
+ "bodySize": 10.0,
+ "reviewed": true,
+ "figures": [
+  {
+   "number": "13.1",
+   "panel": null,
+   "caption": "Fig. 13.1 Examples of periodic motion. The period T is shown in each case.",
+   "page": 1,
+   "file": "keph2/ch06/fig_13-1_p1_0.png",
+   "clip": [
+    76.4,
+    398.4,
+    315.0,
+    671.5
+   ],
+   "width": 663,
+   "height": 760,
+   "bytes": 32630,
+   "status": "approved"
+  },
+  {
+   "number": "13.2",
+   "panel": "(a)",
+   "caption": "Fig. 13.2(a) A block attached to a spring, the other end of which is fixed to a rigid wall. The block moves on a frictionless surface. The motion of the block can be described in terms of its distance or displacement x from the equilibrium position.",
+   "page": 2,
+   "file": "keph2/ch06/fig_13-2_p2_0.png",
+   "clip": [
+    293.5,
+    105.5,
+    517.5,
+    221.5
+   ],
+   "width": 623,
+   "height": 323,
+   "bytes": 112504,
+   "status": "approved"
+  },
+  {
+   "number": "13.2",
+   "panel": "(b)",
+   "caption": "Fig.13.2(b) An oscillating simple pendulum; its motion can be described in terms of angular displacement θ from the vertical.",
+   "page": 2,
+   "file": "keph2/ch06/fig_13-2_p2_1.png",
+   "clip": [
+    315.3,
+    291.0,
+    494.7,
+    413.9
+   ],
+   "width": 500,
+   "height": 342,
+   "bytes": 13055,
+   "status": "approved"
+  },
+  {
+   "number": "13.3",
+   "panel": null,
+   "caption": "Fig. 13.3",
+   "page": 3,
+   "file": "keph2/ch06/fig_13-3_p3_0.png",
+   "clip": [
+    355.0,
+    492.8,
+    532.7,
+    536.8
+   ],
+   "width": 494,
+   "height": 124,
+   "bytes": 4171,
+   "status": "approved"
+  },
+  {
+   "number": "13.4",
+   "panel": null,
+   "caption": "Fig. 13.4",
+   "page": 4,
+   "file": "keph2/ch06/fig_13-4_p4_0.png",
+   "clip": [
+    40.4,
+    53.1,
+    276.0,
+    263.4
+   ],
+   "width": 655,
+   "height": 515,
+   "bytes": 21490,
+   "handClip": [
+    40.4,
+    78.3,
+    276,
+    263.4
+   ],
+   "status": "approved"
+  },
+  {
+   "number": "13.7",
+   "panel": "(a)",
+   "caption": "Fig. 13.7 (a) A plot of displacement as a function of time as obtained from Eq. (14.4) with φ = 0. The curves 1 and 2 are for two different amplitudes A and B.",
+   "page": 4,
+   "file": "keph2/ch06/fig_13-7_p4_1.png",
+   "clip": [
+    307.6,
+    205.2,
+    509.8,
+    306.5
+   ],
+   "width": 563,
+   "height": 282,
+   "bytes": 21309,
+   "status": "approved"
+  },
+  {
+   "number": "13.5",
+   "panel": null,
+   "caption": "Fig. 13.5",
+   "page": 4,
+   "file": "keph2/ch06/fig_13-5_p4_2.png",
+   "clip": [
+    53.2,
+    437.4,
+    251.7,
+    549.6
+   ],
+   "width": 553,
+   "height": 312,
+   "bytes": 14312,
+   "status": "approved"
+  },
+  {
+   "number": "13.7",
+   "panel": "(b)",
+   "caption": "Fig. 13.7 (b) A plot obtained from Eq. (13.4). The curves 3 and 4 are for φ = 0 and -π/4 respectively. The amplitude A is same for both the plots.",
+   "page": 4,
+   "file": "keph2/ch06/fig_13-7_p4_3.png",
+   "clip": [
+    78.6,
+    538.1,
+    513.5,
+    649.8
+   ],
+   "width": 581,
+   "height": 311,
+   "bytes": 20104,
+   "handClip": [
+    304.7,
+    538.1,
+    513.5,
+    649.8
+   ],
+   "status": "approved"
+  },
+  {
+   "number": "13.6",
+   "panel": null,
+   "caption": "Fig. 13.6 The meaning of standard symbols in Eq. (13.4)",
+   "page": 4,
+   "file": "keph2/ch06/fig_13-6_p4_4.png",
+   "clip": [
+    46.8,
+    655.6,
+    167.2,
+    671.4
+   ],
+   "width": 335,
+   "height": 44,
+   "bytes": 3581,
+   "status": "rejected"
+  },
+  {
+   "number": "13.8",
+   "panel": null,
+   "caption": "Fig. 13.8 Plots of Eq. (13.4) for φ = 0 for two different periods.",
+   "page": 5,
+   "file": "keph2/ch06/fig_13-8_p5_0.png",
+   "clip": [
+    76.6,
+    373.7,
+    315.4,
+    491.7
+   ],
+   "width": 665,
+   "height": 328,
+   "bytes": 23638,
+   "status": "approved"
+  },
+  {
+   "number": "13.9",
+   "panel": null,
+   "caption": "Fig. 13.9",
+   "page": 5,
+   "file": "keph2/ch06/fig_13-9_p5_1.png",
+   "clip": [
+    336.5,
+    455.7,
+    503.0,
+    561.8
+   ],
+   "width": 464,
+   "height": 296,
+   "bytes": 17559,
+   "status": "approved"
+  },
+  {
+   "number": "13.10",
+   "panel": null,
+   "caption": "Fig. 13.10",
+   "page": 6,
+   "file": "keph2/ch06/fig_13-10_p6_0.png",
+   "clip": [
+    40.4,
+    53.1,
+    351.9,
+    274.9
+   ],
+   "width": 650,
+   "height": 534,
+   "bytes": 18733,
+   "handClip": [
+    40.4,
+    79.7,
+    274,
+    271.6
+   ],
+   "status": "approved"
+  },
+  {
+   "number": "13.12",
+   "panel": null,
+   "caption": "Fig. 13.12",
+   "page": 7,
+   "file": "keph2/ch06/fig_13-12_p7_0.png",
+   "clip": [
+    197.4,
+    355.9,
+    533.6,
+    522.4
+   ],
+   "width": 515,
+   "height": 464,
+   "bytes": 24362,
+   "handClip": [
+    348.7,
+    355.9,
+    533.6,
+    522.4
+   ],
+   "status": "approved"
+  },
+  {
+   "number": "13.11",
+   "panel": null,
+   "caption": "Fig. 13.11",
+   "page": 7,
+   "file": "keph2/ch06/fig_13-11_p7_1.png",
+   "clip": [
+    157.2,
+    565.6,
+    265.9,
+    663.9
+   ],
+   "width": 303,
+   "height": 274,
+   "bytes": 13270,
+   "status": "approved"
+  },
+  {
+   "number": "13.13",
+   "panel": null,
+   "caption": "Fig. 13.13 Displacement, velocity and acceleration of a particle in simple harmonic motion have the same period T, but they differ in phase",
+   "page": 8,
+   "file": "keph2/ch06/fig_13-13_p8_0.png",
+   "clip": [
+    52.8,
+    241.9,
+    263.1,
+    472.8
+   ],
+   "width": 585,
+   "height": 643,
+   "bytes": 39240,
+   "status": "approved"
+  },
+  {
+   "number": "13.14",
+   "panel": null,
+   "caption": "Fig. 13.14",
+   "page": 9,
+   "file": "keph2/ch06/fig_13-14_p9_0.png",
+   "clip": [
+    76.4,
+    53.0,
+    387.6,
+    175.1
+   ],
+   "width": 675,
+   "height": 265,
+   "bytes": 10849,
+   "handClip": [
+    76.4,
+    77.4,
+    319.1,
+    172.7
+   ],
+   "status": "approved"
+  },
+  {
+   "number": "13.15",
+   "panel": null,
+   "caption": "Fig. 13.15",
+   "page": 9,
+   "file": "keph2/ch06/fig_13-15_p9_1.png",
+   "clip": [
+    76.9,
+    247.9,
+    315.0,
+    361.7
+   ],
+   "width": 662,
+   "height": 317,
+   "bytes": 13577,
+   "status": "approved"
+  },
+  {
+   "number": "13.16",
+   "panel": null,
+   "caption": "Fig. 13.16 Kinetic energy, potential energy and total energy as a function of time [shown in (a)] and displacement [shown in (b)] of a particle in SHM. The kinetic energy and potential energy both repeat after a period T/2. The total energy remains constant at all t or x.",
+   "page": 10,
+   "file": "keph2/ch06/fig_13-16_p10_0.png",
+   "clip": [
+    61.9,
+    404.1,
+    260.1,
+    637.2
+   ],
+   "width": 552,
+   "height": 648,
+   "bytes": 47680,
+   "status": "approved"
+  },
+  {
+   "number": "13.17",
+   "panel": null,
+   "caption": "Fig. 13.17",
+   "page": 11,
+   "file": "keph2/ch06/fig_13-17_p11_0.png",
+   "clip": [
+    346.5,
+    137.1,
+    531.8,
+    455.4
+   ],
+   "width": 516,
+   "height": 885,
+   "bytes": 42112,
+   "status": "approved"
+  },
+  {
+   "number": "13.18",
+   "panel": null,
+   "caption": "Fig. 13.18 depicts four x-t plots for linear motion of a particle. Which of the plots represent periodic motion? What is the period of motion (in case of periodic motion) ?",
+   "page": 15,
+   "file": "keph2/ch06/fig_13-18_p15_0.png",
+   "clip": [
+    112.4,
+    251.4,
+    145.3,
+    272.4
+   ],
+   "width": 92,
+   "height": 59,
+   "bytes": 905,
+   "status": "skipped"
+  },
+  {
+   "number": "18.18",
+   "panel": null,
+   "caption": "Fig. 18.18",
+   "page": 15,
+   "file": "keph2/ch06/fig_18-18_p15_1.png",
+   "clip": [
+    205.9,
+    612.3,
+    432.0,
+    677.2
+   ],
+   "width": 629,
+   "height": 182,
+   "bytes": 13440,
+   "status": "skipped"
+  },
+  {
+   "number": "13.19",
+   "panel": null,
+   "caption": "Fig. 13.19",
+   "page": 16,
+   "file": "keph2/ch06/fig_13-19_p16_0.png",
+   "clip": [
+    160.0,
+    532.7,
+    413.3,
+    654.6
+   ],
+   "width": 705,
+   "height": 340,
+   "bytes": 8233,
+   "status": "skipped"
+  },
+  {
+   "number": "13.20",
+   "panel": null,
+   "caption": "Fig. 13.20",
+   "page": 17,
+   "file": "keph2/ch06/fig_13-20_p17_0.png",
+   "clip": [
+    208.4,
+    215.7,
+    428.1,
+    350.2
+   ],
+   "width": 612,
+   "height": 374,
+   "bytes": 23472,
+   "status": "skipped"
+  },
+  {
+   "number": "13.21",
+   "panel": "(a)",
+   "caption": "Figure 13.21(a) shows a spring of force constant k clamped rigidly at one end and a mass m attached to its free end. A force F applied at the free end stretches the spring. Figure 13.21 (b) shows the same spring with both ends free and attached to a mass m at either end. Each end of the spring in Fig. 13.21(b) is stretched by the same force F.",
+   "page": 17,
+   "file": "keph2/ch06/fig_13-21_p17_1.png",
+   "clip": [
+    112.4,
+    431.3,
+    270.8,
+    513.2
+   ],
+   "width": 441,
+   "height": 228,
+   "bytes": 15476,
+   "masked": 2,
+   "status": "skipped"
+  },
+  {
+   "number": "13.21",
+   "panel": null,
+   "caption": "Fig. 13.21",
+   "page": 17,
+   "file": "keph2/ch06/fig_13-21_p17_2.png",
+   "clip": [
+    116.0,
+    551.5,
+    516.1,
+    655.8
+   ],
+   "width": 1112,
+   "height": 291,
+   "bytes": 27461,
+   "status": "skipped"
+  }
+ ]
+}

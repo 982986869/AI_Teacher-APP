@@ -1,0 +1,404 @@
+{
+ "code": "iesc1",
+ "chapterNumber": 11,
+ "bodySize": 11,
+ "reviewed": true,
+ "figures": [
+  {
+   "number": "11.1",
+   "panel": null,
+   "caption": "Fig. 11.1: Bryophyllum",
+   "page": 1,
+   "file": "iesc1/ch11/fig_11-1_p1_0.png",
+   "clip": null,
+   "captionOnly": true,
+   "width": 0,
+   "height": 0,
+   "bytes": 0,
+   "status": "rejected"
+  },
+  {
+   "number": "11.2",
+   "panel": null,
+   "caption": "Fig. 11.2: Cutting",
+   "page": 1,
+   "file": "iesc1/ch11/fig_11-2_p1_1.png",
+   "clip": [
+    461.8,
+    615,
+    575,
+    700.1
+   ],
+   "width": 316,
+   "height": 237,
+   "bytes": 108579,
+   "status": "skipped"
+  },
+  {
+   "number": "11.3",
+   "panel": null,
+   "caption": "Fig. 11.3: Steps of grafting",
+   "page": 2,
+   "file": "iesc1/ch11/fig_11-3_p2_0.png",
+   "clip": [
+    386.6,
+    58.1,
+    550.2,
+    325.1
+   ],
+   "width": 456,
+   "height": 743,
+   "bytes": 156700,
+   "status": "approved"
+  },
+  {
+   "number": "11.4",
+   "panel": null,
+   "caption": "Fig. 11.4: Layering",
+   "page": 2,
+   "file": "iesc1/ch11/fig_11-4_p2_1.png",
+   "clip": [
+    21.6,
+    295.3,
+    184.1,
+    491.4
+   ],
+   "width": 452,
+   "height": 518,
+   "bytes": 290181,
+   "handClip": [
+    21.6,
+    305.1,
+    184.1,
+    491.4
+   ],
+   "status": "approved"
+  },
+  {
+   "number": "11.5",
+   "panel": null,
+   "caption": "Fig. 11.5: Plant tissue culture",
+   "page": 2,
+   "file": "iesc1/ch11/fig_11-5_p2_2.png",
+   "clip": [
+    256.8,
+    545.6,
+    532.1,
+    699.1
+   ],
+   "width": 766,
+   "height": 427,
+   "bytes": 261274,
+   "masked": 10,
+   "status": "skipped"
+  },
+  {
+   "number": "11.6",
+   "panel": null,
+   "caption": "Fig. 11.6: Yeast with",
+   "page": 3,
+   "file": "iesc1/ch11/fig_11-6_p3_0.png",
+   "clip": [
+    0,
+    0,
+    594,
+    182.5
+   ],
+   "width": 1650,
+   "height": 507,
+   "bytes": 200821,
+   "masked": 9,
+   "status": "rejected"
+  },
+  {
+   "number": "11.7",
+   "panel": null,
+   "caption": "Fig. 11.7: Budding in",
+   "page": 3,
+   "file": "iesc1/ch11/fig_11-7_p3_1.png",
+   "clip": [
+    461.8,
+    191.7,
+    568.3,
+    293.4
+   ],
+   "width": 297,
+   "height": 283,
+   "bytes": 32999,
+   "status": "skipped"
+  },
+  {
+   "number": "11.8",
+   "panel": null,
+   "caption": "Fig. 11.8: Fungi",
+   "page": 4,
+   "file": "iesc1/ch11/fig_11-8_p4_0.png",
+   "clip": [
+    22.7,
+    48.9,
+    268.2,
+    164.5
+   ],
+   "width": 682,
+   "height": 322,
+   "bytes": 230700,
+   "status": "approved"
+  },
+  {
+   "number": "11.9",
+   "panel": null,
+   "caption": "Fig. 11.9: Understanding the segregation of characters",
+   "page": 5,
+   "file": "iesc1/ch11/fig_11-9_p5_0.png",
+   "clip": null,
+   "captionOnly": true,
+   "width": 0,
+   "height": 0,
+   "bytes": 0,
+   "status": "rejected"
+  },
+  {
+   "number": "11.10",
+   "panel": null,
+   "caption": "Fig. 11.10: Longitudinal section of a flower",
+   "page": 6,
+   "file": "iesc1/ch11/fig_11-10_p6_0.png",
+   "clip": [
+    23.5,
+    327.2,
+    273,
+    445.4
+   ],
+   "width": 694,
+   "height": 330,
+   "bytes": 155005,
+   "status": "approved"
+  },
+  {
+   "number": "11.11",
+   "panel": null,
+   "caption": "Fig. 11.11: Structure of",
+   "page": 7,
+   "file": "iesc1/ch11/fig_11-11_p7_0.png",
+   "clip": [
+    461.8,
+    151.2,
+    572.4,
+    269.5
+   ],
+   "width": 308,
+   "height": 329,
+   "bytes": 40209,
+   "status": "approved"
+  },
+  {
+   "number": "11.12",
+   "panel": null,
+   "caption": "Fig. 11.12: Experimental",
+   "page": 7,
+   "file": "iesc1/ch11/fig_11-12_p7_1.png",
+   "clip": [
+    461.9,
+    318.6,
+    559.9,
+    512.7
+   ],
+   "width": 273,
+   "height": 540,
+   "bytes": 102946,
+   "status": "skipped"
+  },
+  {
+   "number": "11.13",
+   "panel": null,
+   "caption": "Fig. 11.13: Self and",
+   "page": 8,
+   "file": "iesc1/ch11/fig_11-13_p8_0.png",
+   "clip": [
+    21.8,
+    95,
+    153.3,
+    284.2
+   ],
+   "width": 366,
+   "height": 527,
+   "bytes": 210184,
+   "status": "approved"
+  },
+  {
+   "number": "11.14",
+   "panel": null,
+   "caption": "Fig. 11.14: Germination of",
+   "page": 8,
+   "file": "iesc1/ch11/fig_11-14_p8_1.png",
+   "clip": [
+    5.8,
+    421.6,
+    154.5,
+    545.8
+   ],
+   "width": 414,
+   "height": 346,
+   "bytes": 78345,
+   "status": "approved"
+  },
+  {
+   "number": "11.15",
+   "panel": null,
+   "caption": "Fig. 11.15: Transformation of an",
+   "page": 8,
+   "file": "iesc1/ch11/fig_11-15_p8_2.png",
+   "clip": [
+    19.8,
+    629.5,
+    200.7,
+    696.6
+   ],
+   "width": 488,
+   "height": 187,
+   "bytes": 119280,
+   "handClip": [
+    19.8,
+    629.5,
+    195.3,
+    696.6
+   ],
+   "status": "approved"
+  },
+  {
+   "number": "11.16",
+   "panel": null,
+   "caption": "Fig. 11.16",
+   "page": 9,
+   "file": "iesc1/ch11/fig_11-16_p9_0.png",
+   "clip": [
+    194.7,
+    388.8,
+    405.3,
+    587.4
+   ],
+   "width": 586,
+   "height": 552,
+   "bytes": 159002,
+   "masked": 15,
+   "status": "skipped"
+  },
+  {
+   "number": "11.17",
+   "panel": null,
+   "caption": "Fig. 11.17: Life cycle of a butterfly",
+   "page": 10,
+   "file": "iesc1/ch11/fig_11-17_p10_0.png",
+   "clip": [
+    14.6,
+    533.7,
+    182,
+    681.5
+   ],
+   "width": 466,
+   "height": 412,
+   "bytes": 127165,
+   "status": "approved"
+  },
+  {
+   "number": "11.18",
+   "panel": null,
+   "caption": "Fig. 11.18: Male reproductive system",
+   "page": 11,
+   "file": "iesc1/ch11/fig_11-18_p11_0.png",
+   "clip": [
+    308,
+    305.4,
+    570.2,
+    524.8
+   ],
+   "width": 576,
+   "height": 610,
+   "bytes": 316991,
+   "handClip": [
+    363.1,
+    305.4,
+    570.2,
+    524.8
+   ],
+   "status": "approved"
+  },
+  {
+   "number": "11.19",
+   "panel": null,
+   "caption": "Fig. 11.19: Female reproductive",
+   "page": 11,
+   "file": "iesc1/ch11/fig_11-19_p11_1.png",
+   "clip": [
+    360.3,
+    563,
+    571.7,
+    700.2
+   ],
+   "width": 589,
+   "height": 382,
+   "bytes": 168425,
+   "status": "approved"
+  },
+  {
+   "number": "11.21",
+   "panel": null,
+   "caption": "Fig. 11.21: Key stages of the menstrual cycle across a typical 28-day period",
+   "page": 13,
+   "file": "iesc1/ch11/fig_11-21_p13_0.png",
+   "clip": [
+    63.4,
+    240.3,
+    465.3,
+    359.1
+   ],
+   "width": 1117,
+   "height": 331,
+   "bytes": 42029,
+   "masked": 7,
+   "status": "rejected"
+  },
+  {
+   "number": "11.22",
+   "panel": null,
+   "caption": "Fig. 11.22: Stages of pregnancy",
+   "page": 14,
+   "file": "iesc1/ch11/fig_11-22_p14_0.png",
+   "clip": [
+    0,
+    62.4,
+    594,
+    465.9
+   ],
+   "width": 1650,
+   "height": 388,
+   "bytes": 264615,
+   "masked": 3,
+   "handClip": [
+    0,
+    266.2,
+    594,
+    405.4
+   ],
+   "status": "approved"
+  },
+  {
+   "number": "11.23",
+   "panel": null,
+   "caption": "Fig. 11.23: Intra-Uterine",
+   "page": 16,
+   "file": "iesc1/ch11/fig_11-23_p16_0.png",
+   "clip": [
+    21.4,
+    220.9,
+    66.7,
+    256.5
+   ],
+   "width": 127,
+   "height": 100,
+   "bytes": 10764,
+   "beside": true,
+   "status": "rejected"
+  }
+ ]
+}

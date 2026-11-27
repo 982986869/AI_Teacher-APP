@@ -1,0 +1,576 @@
+{
+ "code": "leph1",
+ "chapterNumber": 2,
+ "bodySize": 10.5,
+ "reviewed": true,
+ "figures": [
+  {
+   "number": "2.1",
+   "panel": null,
+   "caption": "FIGURE 2.1 A test charge q (> 0) is moved from the point R to the point P against the repulsive force on it by the charge Q (> 0) placed at the origin.",
+   "page": 1,
+   "file": "leph1/ch02/fig_2-1_p1_0.png",
+   "clip": [
+    76.1,
+    133.0,
+    111.8,
+    165.5
+   ],
+   "width": 100,
+   "height": 91,
+   "bytes": 2163,
+   "status": "rejected"
+  },
+  {
+   "number": "2.2",
+   "panel": null,
+   "caption": "FIGURE 2.2 Work done on a test charge q by the electrostatic field due to any given charge configuration is independent of the path, and depends only on its initial and final positions.",
+   "page": 3,
+   "file": "leph1/ch02/fig_2-2_p3_0.png",
+   "clip": [
+    71.9,
+    0.0,
+    297.9,
+    224.1
+   ],
+   "width": 629,
+   "height": 490,
+   "bytes": 23521,
+   "masked": 1,
+   "handClip": [
+    71.9,
+    48.2,
+    297.9,
+    224.1
+   ],
+   "status": "approved"
+  },
+  {
+   "number": "2.3",
+   "panel": null,
+   "caption": "FIGURE 2.3 Work done in bringing a unit positive test charge from infinity to the point P, against the repulsive force of",
+   "page": 3,
+   "file": "leph1/ch02/fig_2-3_p3_1.png",
+   "clip": [
+    72.7,
+    361.4,
+    300.1,
+    470.0
+   ],
+   "width": 633,
+   "height": 303,
+   "bytes": 16297,
+   "status": "approved"
+  },
+  {
+   "number": "2.4",
+   "panel": null,
+   "caption": "FIGURE 2.4 Variation of potential V with r [in units of (Q/4pe0) m-1] (blue curve) and field with r [in units",
+   "page": 4,
+   "file": "leph1/ch02/fig_2-4_p4_0.png",
+   "clip": [
+    238.9,
+    95.9,
+    539.5,
+    287.6
+   ],
+   "width": 836,
+   "height": 512,
+   "bytes": 33035,
+   "handClip": [
+    238.9,
+    103.6,
+    539.5,
+    287.6
+   ],
+   "status": "approved"
+  },
+  {
+   "number": "2.5",
+   "panel": null,
+   "caption": "FIGURE 2.5 Quantities involved in the calculation of potential due to a dipole.",
+   "page": 5,
+   "file": "leph1/ch02/fig_2-5_p5_0.png",
+   "clip": [
+    72.6,
+    96.4,
+    455.3,
+    321.7
+   ],
+   "width": 745,
+   "height": 521,
+   "bytes": 24147,
+   "handClip": [
+    72.6,
+    96.4,
+    340.5,
+    283.4
+   ],
+   "status": "approved"
+  },
+  {
+   "number": "2.6",
+   "panel": null,
+   "caption": "FIGURE 2.6 Potential at a point due to a",
+   "page": 6,
+   "file": "leph1/ch02/fig_2-6_p6_0.png",
+   "clip": [
+    61.3,
+    185.1,
+    539.6,
+    658.9
+   ],
+   "width": 665,
+   "height": 218,
+   "bytes": 13466,
+   "masked": 3,
+   "handClip": [
+    300.5,
+    576,
+    539.6,
+    654.2
+   ],
+   "status": "approved"
+  },
+  {
+   "number": "2.7",
+   "panel": null,
+   "caption": "FIGURE 2.7",
+   "page": 7,
+   "file": "leph1/ch02/fig_2-7_p7_0.png",
+   "clip": [
+    261.6,
+    476.6,
+    483.1,
+    516.9
+   ],
+   "width": 616,
+   "height": 113,
+   "bytes": 6129,
+   "status": "approved"
+  },
+  {
+   "number": "2.8",
+   "panel": null,
+   "caption": "FIGURE 2.8",
+   "page": 8,
+   "file": "leph1/ch02/fig_2-8_p8_0.png",
+   "clip": [
+    112.6,
+    224.1,
+    367.7,
+    370.7
+   ],
+   "width": 710,
+   "height": 408,
+   "bytes": 24349,
+   "status": "approved"
+  },
+  {
+   "number": "2.9",
+   "panel": null,
+   "caption": "FIGURE 2.9 For a single charge q (a) equipotential surfaces are spherical surfaces centred at the charge, and (b) electric field lines are radial, starting from the charge if q > 0.",
+   "page": 9,
+   "file": "leph1/ch02/fig_2-9_p9_0.png",
+   "clip": [
+    73.0,
+    95.8,
+    189.2,
+    354.3
+   ],
+   "width": 324,
+   "height": 719,
+   "bytes": 32578,
+   "status": "approved"
+  },
+  {
+   "number": "2.10",
+   "panel": null,
+   "caption": "FIGURE 2.10 Equipotential surfaces for a uniform electric field.",
+   "page": 9,
+   "file": "leph1/ch02/fig_2-10_p9_1.png",
+   "clip": [
+    247.1,
+    430.3,
+    486.7,
+    525.0
+   ],
+   "width": 666,
+   "height": 264,
+   "bytes": 14518,
+   "status": "approved"
+  },
+  {
+   "number": "2.12",
+   "panel": null,
+   "caption": "FIGURE 2.12 From the potential to the field.",
+   "page": 10,
+   "file": "leph1/ch02/fig_2-12_p10_0.png",
+   "clip": [
+    335.8,
+    148.4,
+    539.1,
+    333.4
+   ],
+   "width": 566,
+   "height": 515,
+   "bytes": 30385,
+   "status": "approved"
+  },
+  {
+   "number": "2.13",
+   "panel": null,
+   "caption": "FIGURE 2.13 Potential energy of a system of charges q1 and q2 is",
+   "page": 11,
+   "file": "leph1/ch02/fig_2-13_p11_0.png",
+   "clip": [
+    72.8,
+    96.0,
+    355.3,
+    174.7
+   ],
+   "width": 342,
+   "height": 21,
+   "bytes": 838,
+   "handClip": [
+    72.8,
+    107.6,
+    195.7,
+    114.7
+   ],
+   "status": "approved"
+  },
+  {
+   "number": "2.14",
+   "panel": null,
+   "caption": "FIGURE 2.14 Potential energy of a system of three charges is given by Eq. (2.26), with the notation given in the figure.",
+   "page": 11,
+   "file": "leph1/ch02/fig_2-14_p11_1.png",
+   "clip": [
+    61.3,
+    185.1,
+    535.1,
+    674.3
+   ],
+   "width": 651,
+   "height": 175,
+   "bytes": 7561,
+   "masked": 1,
+   "handClip": [
+    61.3,
+    596,
+    295.4,
+    658.6
+   ],
+   "status": "approved"
+  },
+  {
+   "number": "2.15",
+   "panel": null,
+   "caption": "FIGURE 2.15",
+   "page": 12,
+   "file": "leph1/ch02/fig_2-15_p12_0.png",
+   "clip": [
+    158.7,
+    197.0,
+    333.1,
+    359.4
+   ],
+   "width": 486,
+   "height": 452,
+   "bytes": 21633,
+   "status": "approved"
+  },
+  {
+   "number": "2.16",
+   "panel": null,
+   "caption": "FIGURE 2.16 Potential energy of a dipole in a uniform external field.",
+   "page": 15,
+   "file": "leph1/ch02/fig_2-16_p15_0.png",
+   "clip": [
+    71.7,
+    405.9,
+    457.8,
+    582.6
+   ],
+   "width": 558,
+   "height": 443,
+   "bytes": 16786,
+   "handClip": [
+    71.7,
+    405.9,
+    272.5,
+    564.9
+   ],
+   "status": "approved"
+  },
+  {
+   "number": "2.17",
+   "panel": null,
+   "caption": "FIGURE 2.17 The Gaussian surface (a pill box) chosen to derive Eq. (2.35) for electric field at the surface of a charged conductor.",
+   "page": 18,
+   "file": "leph1/ch02/fig_2-17_p18_0.png",
+   "clip": [
+    332.9,
+    346.0,
+    539.5,
+    508.3
+   ],
+   "width": 575,
+   "height": 451,
+   "bytes": 32355,
+   "status": "approved"
+  },
+  {
+   "number": "2.18",
+   "panel": null,
+   "caption": "FIGURE 2.18 The electric field inside a cavity of any conductor is zero. All charges reside only on the outer surface of a conductor with cavity. (There are no charges placed in the cavity.)",
+   "page": 19,
+   "file": "leph1/ch02/fig_2-18_p19_0.png",
+   "clip": [
+    72.5,
+    95.7,
+    292.6,
+    235.9
+   ],
+   "width": 612,
+   "height": 391,
+   "bytes": 43037,
+   "status": "approved"
+  },
+  {
+   "number": "2.19",
+   "panel": null,
+   "caption": "FIGURE 2.19 Some important electrostatic properties of a conductor.",
+   "page": 19,
+   "file": "leph1/ch02/fig_2-19_p19_1.png",
+   "clip": [
+    235.4,
+    302.4,
+    507.9,
+    465.5
+   ],
+   "width": 758,
+   "height": 454,
+   "bytes": 49975,
+   "status": "approved"
+  },
+  {
+   "number": "2.20",
+   "panel": null,
+   "caption": "FIGURE 2.20 Difference in behaviour of a conductor and a dielectric in an external electric field.",
+   "page": 20,
+   "file": "leph1/ch02/fig_2-20_p20_0.png",
+   "clip": [
+    323.9,
+    256.3,
+    539.3,
+    407.1
+   ],
+   "width": 600,
+   "height": 97,
+   "bytes": 4196,
+   "handClip": [
+    323.9,
+    313.6,
+    539.3,
+    348.3
+   ],
+   "status": "approved"
+  },
+  {
+   "number": "2.21",
+   "panel": null,
+   "caption": "FIGURE 2.21 Some examples of polar and non-polar molecules.",
+   "page": 20,
+   "file": "leph1/ch02/fig_2-21_p20_1.png",
+   "clip": [
+    276.5,
+    461.6,
+    549.5,
+    675.3
+   ],
+   "width": 759,
+   "height": 182,
+   "bytes": 29037,
+   "handClip": [
+    276.5,
+    610.1,
+    549.5,
+    675.3
+   ],
+   "status": "approved"
+  },
+  {
+   "number": "2.22",
+   "panel": null,
+   "caption": "FIGURE 2.22 A dielectric develops a net dipole",
+   "page": 21,
+   "file": "leph1/ch02/fig_2-22_p21_0.png",
+   "clip": [
+    72.1,
+    96.0,
+    348.8,
+    389.6
+   ],
+   "width": 769,
+   "height": 817,
+   "bytes": 78332,
+   "status": "approved"
+  },
+  {
+   "number": "2.23",
+   "panel": null,
+   "caption": "FIGURE 2.23 A uniformly",
+   "page": 22,
+   "file": "leph1/ch02/fig_2-23_p22_0.png",
+   "clip": [
+    357.1,
+    96.1,
+    539.6,
+    321.7
+   ],
+   "width": 442,
+   "height": 599,
+   "bytes": 55249,
+   "handClip": [
+    380.8,
+    106.3,
+    539.6,
+    321.7
+   ],
+   "status": "approved"
+  },
+  {
+   "number": "2.24",
+   "panel": null,
+   "caption": "FIGURE 2.24 A system of two conductors",
+   "page": 22,
+   "file": "leph1/ch02/fig_2-24_p22_1.png",
+   "clip": [
+    308.3,
+    517.5,
+    553.2,
+    644.1
+   ],
+   "width": 681,
+   "height": 353,
+   "bytes": 42413,
+   "status": "approved"
+  },
+  {
+   "number": "2.25",
+   "panel": null,
+   "caption": "FIGURE 2.25 The parallel plate capacitor.",
+   "page": 23,
+   "file": "leph1/ch02/fig_2-25_p23_0.png",
+   "clip": [
+    61.3,
+    185.1,
+    535.1,
+    699.2
+   ],
+   "width": 639,
+   "height": 483,
+   "bytes": 22753,
+   "handClip": [
+    61.3,
+    525.9,
+    291.1,
+    699.2
+   ],
+   "status": "approved"
+  },
+  {
+   "number": "2.26",
+   "panel": null,
+   "caption": "FIGURE 2.26 Combination of two capacitors in series.",
+   "page": 26,
+   "file": "leph1/ch02/fig_2-26_p26_0.png",
+   "clip": [
+    316.6,
+    402.1,
+    538.7,
+    540.9
+   ],
+   "width": 618,
+   "height": 387,
+   "bytes": 10338,
+   "status": "approved"
+  },
+  {
+   "number": "2.28",
+   "panel": null,
+   "caption": "FIGURE 2.28 Parallel combination of (a) two capacitors, (b) n capacitors.",
+   "page": 27,
+   "file": "leph1/ch02/fig_2-28_p27_0.png",
+   "clip": [
+    61.3,
+    185.1,
+    535.1,
+    674.9
+   ],
+   "width": 600,
+   "height": 646,
+   "bytes": 19108,
+   "handClip": [
+    61.3,
+    439.8,
+    276.9,
+    672
+   ],
+   "status": "approved"
+  },
+  {
+   "number": "2.29",
+   "panel": null,
+   "caption": "FIGURE 2.29",
+   "page": 28,
+   "file": "leph1/ch02/fig_2-29_p28_0.png",
+   "clip": [
+    143.3,
+    166.2,
+    336.7,
+    322.9
+   ],
+   "width": 538,
+   "height": 436,
+   "bytes": 13730,
+   "status": "approved"
+  },
+  {
+   "number": "2.30",
+   "panel": "(a)",
+   "caption": "FIGURE 2.30 (a) Work done in a small step of building charge on conductor 1 from Q¢ to Q¢ + d Q¢. (b) Total work done in charging the capacitor may be viewed as stored in the energy of electric field between the plates.",
+   "page": 29,
+   "file": "leph1/ch02/fig_2-30_p29_0.png",
+   "clip": [
+    72.5,
+    96.9,
+    279.3,
+    238.6
+   ],
+   "width": 575,
+   "height": 394,
+   "bytes": 15783,
+   "status": "approved"
+  },
+  {
+   "number": "2.31",
+   "panel": null,
+   "caption": "FIGURE 2.31",
+   "page": 30,
+   "file": "leph1/ch02/fig_2-31_p30_0.png",
+   "clip": [
+    275.9,
+    321.9,
+    386.2,
+    538.3
+   ],
+   "width": 307,
+   "height": 602,
+   "bytes": 11180,
+   "status": "rejected"
+  }
+ ]
+}

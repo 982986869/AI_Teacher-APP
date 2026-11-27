@@ -6,6 +6,7 @@ import { C, F } from './premiumTheme';
 import { PressableScale } from './uiKit';
 import { selfCheckLine } from './teacherPersona';
 import { SubjectBoard, SUBJECT_BOARD_TYPES } from './subjectBoards';
+import FigureBoard from './FigureBoard';
 import { CircleAround, Highlighter } from './boardGestures';
 import { TriangleAlert, Ruler, BookOpen, RotateCcw } from 'lucide-react-native';
 
@@ -518,7 +519,22 @@ export const hotSet = (highlight) => new Set((highlight || [])
 export const hasHot = (text, set) => !!set && set.size > 0 &&
   String(text || '').toLowerCase().split(/\s+/).some((w) => set.has(w.replace(/[^a-z0-9]/gi, '')));
 
-function LessonBoard({ scene, paused = false, skip = false, resetKey, step, highlight, action, onQuizContinue, onQuizResult, onReexplain, quizFb, reteach }) {
+function LessonBoard(props) {
+  const { scene } = props;
+  if (!scene) return null;
+  // The book's own figure. If it cannot load, the slide's ordinary board is drawn.
+  if (scene.boardType === 'figure') {
+    return (
+      <FigureBoard
+        figure={scene.figure}
+        renderFallback={() => <LessonBoardInner {...props} scene={{ ...scene, boardType: scene.fallbackBoardType || 'concept' }} />}
+      />
+    );
+  }
+  return <LessonBoardInner {...props} />;
+}
+
+function LessonBoardInner({ scene, paused = false, skip = false, resetKey, step, highlight, action, onQuizContinue, onQuizResult, onReexplain, quizFb, reteach }) {
   if (!scene) return null;
   // Subject illustrations (physics / chemistry / biology / maths / history) render
   // through their own engine, Director-controlled by `step` like every other board.

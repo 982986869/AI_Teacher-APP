@@ -126,6 +126,8 @@ function boardTotalFor(scene) {
     // An annotated figure carries its own part count on the scene, so this one
     // cannot drift from the board — unlike the hand-mirrored numbers below.
     case 'annotated': return d.figureTotal || 0;
+    // The book's own figure is one finished picture: nothing on it is revealed in steps.
+    case 'figure': return 0;
     // Subject illustrations — step counts MIRROR each board's own reveal total in
     // subjectBoards.js (kept in sync by hand; both files are additive/pure here).
     case 'freeBody': return 4;                 // weight · normal · applied · friction
@@ -164,6 +166,7 @@ function templateFor(scene) {
     // An annotated figure is drawn and pointed at part by part — the same
     // choreography as the other draw-and-point boards.
     case 'annotated': return 'Diagram';
+    case 'figure': return 'Diagram';           // she talks the student through the book's picture
     default: break; // concept / mistake — refine below
   }
   switch (scene.visualType) {

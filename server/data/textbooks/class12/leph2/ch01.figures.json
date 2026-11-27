@@ -1,0 +1,563 @@
+{
+ "code": "leph2",
+ "chapterNumber": 9,
+ "bodySize": 10.5,
+ "reviewed": true,
+ "figures": [
+  {
+   "number": "9.1",
+   "panel": null,
+   "caption": "FIGURE 9.1 The incident ray, reflected ray and the normal to the reflecting surface lie in the same plane.",
+   "page": 1,
+   "file": "leph2/ch01/fig_9-1_p1_0.png",
+   "clip": [
+    43.0,
+    226.6,
+    271.0,
+    372.2
+   ],
+   "width": 634,
+   "height": 405,
+   "bytes": 53795,
+   "status": "approved"
+  },
+  {
+   "number": "9.2",
+   "panel": null,
+   "caption": "FIGURE 9.2 The Cartesian Sign Convention.",
+   "page": 1,
+   "file": "leph2/ch01/fig_9-2_p1_1.png",
+   "clip": [
+    43.4,
+    528.3,
+    325.3,
+    680.3
+   ],
+   "width": 784,
+   "height": 423,
+   "bytes": 42303,
+   "status": "approved"
+  },
+  {
+   "number": "9.3",
+   "panel": null,
+   "caption": "FIGURE 9.3 Focus of a concave and convex mirror.",
+   "page": 2,
+   "file": "leph2/ch01/fig_9-3_p2_0.png",
+   "clip": [
+    38.2,
+    354.8,
+    488.5,
+    604.5
+   ],
+   "width": 1251,
+   "height": 695,
+   "bytes": 61868,
+   "status": "approved"
+  },
+  {
+   "number": "9.4",
+   "panel": null,
+   "caption": "FIGURE 9.4 Geometry of",
+   "page": 3,
+   "file": "leph2/ch01/fig_9-4_p3_0.png",
+   "clip": [
+    41.7,
+    103.5,
+    342.7,
+    326.2
+   ],
+   "width": 478,
+   "height": 620,
+   "bytes": 27417,
+   "handClip": [
+    41.7,
+    103.5,
+    213.3,
+    326.2
+   ],
+   "status": "approved"
+  },
+  {
+   "number": "9.5",
+   "panel": null,
+   "caption": "FIGURE 9.5 Ray diagram for image formation by a concave mirror.",
+   "page": 3,
+   "file": "leph2/ch01/fig_9-5_p3_1.png",
+   "clip": [
+    43.2,
+    387.3,
+    280.6,
+    558.0
+   ],
+   "width": 660,
+   "height": 475,
+   "bytes": 30665,
+   "masked": 8,
+   "status": "approved"
+  },
+  {
+   "number": "9.6",
+   "panel": null,
+   "caption": "FIGURE 9.6 Image formation by (a) a concave mirror with object between P and F, and (b) a convex mirror.",
+   "page": 5,
+   "file": "leph2/ch01/fig_9-6_p5_0.png",
+   "clip": [
+    95.2,
+    269.6,
+    527.1,
+    371.6
+   ],
+   "width": 1201,
+   "height": 285,
+   "bytes": 29675,
+   "status": "approved"
+  },
+  {
+   "number": "9.8",
+   "panel": null,
+   "caption": "FIGURE 9.8 Refraction and reflection of light.",
+   "page": 7,
+   "file": "leph2/ch01/fig_9-8_p7_0.png",
+   "clip": [
+    40.4,
+    451.4,
+    355.5,
+    635.4
+   ],
+   "width": 640,
+   "height": 512,
+   "bytes": 85621,
+   "handClip": [
+    40.4,
+    451.4,
+    270.4,
+    635.4
+   ],
+   "status": "approved"
+  },
+  {
+   "number": "9.9",
+   "panel": null,
+   "caption": "FIGURE 9.9 Lateral shift of a ray refracted through a parallel-sided slab.",
+   "page": 8,
+   "file": "leph2/ch01/fig_9-9_p8_0.png",
+   "clip": [
+    281.2,
+    98.0,
+    522.0,
+    224.1
+   ],
+   "width": 669,
+   "height": 332,
+   "bytes": 30084,
+   "handClip": [
+    281.2,
+    104.9,
+    522,
+    224.1
+   ],
+   "status": "approved"
+  },
+  {
+   "number": "9.10",
+   "panel": null,
+   "caption": "FIGURE 9.10 Apparent depth for",
+   "page": 8,
+   "file": "leph2/ch01/fig_9-10_p8_1.png",
+   "clip": [
+    299.6,
+    257.6,
+    525.5,
+    509.5
+   ],
+   "width": 628,
+   "height": 344,
+   "bytes": 167048,
+   "handClip": [
+    299.6,
+    386.1,
+    525.5,
+    509.5
+   ],
+   "status": "approved"
+  },
+  {
+   "number": "9.11",
+   "panel": null,
+   "caption": "FIGURE 9.11 Refraction and internal reflection of rays from a point A in the denser medium",
+   "page": 9,
+   "file": "leph2/ch01/fig_9-11_p9_0.png",
+   "clip": [
+    44.5,
+    97.0,
+    301.9,
+    246.7
+   ],
+   "width": 382,
+   "height": 100,
+   "bytes": 6214,
+   "handClip": [
+    44.5,
+    121.1,
+    181.7,
+    156.9
+   ],
+   "status": "approved"
+  },
+  {
+   "number": "9.12",
+   "panel": null,
+   "caption": "FIGURE 9.12",
+   "page": 10,
+   "file": "leph2/ch01/fig_9-12_p10_0.png",
+   "clip": [
+    417.7,
+    97.7,
+    518.4,
+    375.2
+   ],
+   "width": 140,
+   "height": 745,
+   "bytes": 10803,
+   "handClip": [
+    468.1,
+    107.4,
+    518.4,
+    375.2
+   ],
+   "status": "approved"
+  },
+  {
+   "number": "9.13",
+   "panel": null,
+   "caption": "FIGURE 9.13",
+   "page": 10,
+   "file": "leph2/ch01/fig_9-13_p10_1.png",
+   "clip": [
+    266.4,
+    458.1,
+    521.6,
+    677.3
+   ],
+   "width": 709,
+   "height": 610,
+   "bytes": 38112,
+   "status": "approved"
+  },
+  {
+   "number": "9.14",
+   "panel": null,
+   "caption": "FIGURE 9.14 Light undergoes successive total internal reflections as it moves through an optical fibre.",
+   "page": 11,
+   "file": "leph2/ch01/fig_9-14_p11_0.png",
+   "clip": [
+    45.2,
+    112.5,
+    288.3,
+    200.0
+   ],
+   "width": 676,
+   "height": 244,
+   "bytes": 26382,
+   "status": "approved"
+  },
+  {
+   "number": "9.15",
+   "panel": null,
+   "caption": "FIGURE 9.15 Refraction at a spherical surface separating two media.",
+   "page": 12,
+   "file": "leph2/ch01/fig_9-15_p12_0.png",
+   "clip": [
+    302.2,
+    102.2,
+    526.1,
+    233.2
+   ],
+   "width": 623,
+   "height": 348,
+   "bytes": 23838,
+   "handClip": [
+    302.2,
+    108.1,
+    526.1,
+    233.2
+   ],
+   "status": "approved"
+  },
+  {
+   "number": "9.16",
+   "panel": "(a)",
+   "caption": "FIGURE 9.16 (a) The position of object, and the image formed by a double convex lens, (b) Refraction at the first spherical surface and (c) Refraction at the second spherical surface.",
+   "page": 13,
+   "file": "leph2/ch01/fig_9-16_p13_0.png",
+   "clip": [
+    49.1,
+    192.3,
+    455.8,
+    638.9
+   ],
+   "width": 703,
+   "height": 1080,
+   "bytes": 61205,
+   "handClip": [
+    49.1,
+    245.9,
+    301.7,
+    634.4
+   ],
+   "status": "approved"
+  },
+  {
+   "number": "9.17",
+   "panel": null,
+   "caption": "FIGURE 9.17 Tracing rays through (a)",
+   "page": 14,
+   "file": "leph2/ch01/fig_9-17_p14_0.png",
+   "clip": [
+    291.5,
+    433.8,
+    525.2,
+    692.7
+   ],
+   "width": 650,
+   "height": 720,
+   "bytes": 41237,
+   "status": "approved"
+  },
+  {
+   "number": "9.18",
+   "panel": null,
+   "caption": "FIGURE 9.18 Power of a lens.",
+   "page": 15,
+   "file": "leph2/ch01/fig_9-18_p15_0.png",
+   "clip": [
+    41.0,
+    334.3,
+    233.9,
+    459.0
+   ],
+   "width": 537,
+   "height": 347,
+   "bytes": 11763,
+   "status": "approved"
+  },
+  {
+   "number": "9.19",
+   "panel": null,
+   "caption": "FIGURE 9.19 Image formation by a",
+   "page": 16,
+   "file": "leph2/ch01/fig_9-19_p16_0.png",
+   "clip": [
+    305.8,
+    396.8,
+    525.0,
+    483.6
+   ],
+   "width": 610,
+   "height": 242,
+   "bytes": 15734,
+   "status": "approved"
+  },
+  {
+   "number": "9.20",
+   "panel": null,
+   "caption": "FIGURE 9.20",
+   "page": 17,
+   "file": "leph2/ch01/fig_9-20_p17_0.png",
+   "clip": [
+    239.5,
+    502.1,
+    444.3,
+    607.1
+   ],
+   "width": 570,
+   "height": 293,
+   "bytes": 13847,
+   "status": "approved"
+  },
+  {
+   "number": "9.21",
+   "panel": null,
+   "caption": "FIGURE 9.21 A ray of light passing through a triangular glass prism.",
+   "page": 18,
+   "file": "leph2/ch01/fig_9-21_p18_0.png",
+   "clip": [
+    291.5,
+    366.7,
+    522.2,
+    506.9
+   ],
+   "width": 642,
+   "height": 391,
+   "bytes": 25370,
+   "status": "approved"
+  },
+  {
+   "number": "9.22",
+   "panel": null,
+   "caption": "FIGURE 9.22 Plot of angle of deviation (d) versus angle of incidence (i) for a triangular prism.",
+   "page": 19,
+   "file": "leph2/ch01/fig_9-22_p19_0.png",
+   "clip": [
+    41.6,
+    0.0,
+    272.3,
+    287.7
+   ],
+   "width": 642,
+   "height": 685,
+   "bytes": 31678,
+   "masked": 1,
+   "handClip": [
+    41.6,
+    41.7,
+    272.3,
+    287.7
+   ],
+   "status": "approved"
+  },
+  {
+   "number": "9.23",
+   "panel": null,
+   "caption": "FIGURE 9.23 A simple microscope; (a) the magnifying lens is located",
+   "page": 20,
+   "file": "leph2/ch01/fig_9-23_p20_0.png",
+   "clip": [
+    84.3,
+    99.9,
+    366.9,
+    544.0
+   ],
+   "width": 786,
+   "height": 1235,
+   "bytes": 75898,
+   "status": "approved"
+  },
+  {
+   "number": "9.24",
+   "panel": null,
+   "caption": "FIGURE 9.24 Ray diagram for the formation of image by a compound microscope.",
+   "page": 22,
+   "file": "leph2/ch01/fig_9-24_p22_0.png",
+   "clip": [
+    57.8,
+    97.0,
+    377.9,
+    322.3
+   ],
+   "width": 610,
+   "height": 611,
+   "bytes": 37092,
+   "handClip": [
+    57.8,
+    102.6,
+    277.1,
+    322.3
+   ],
+   "status": "approved"
+  },
+  {
+   "number": "9.25",
+   "panel": null,
+   "caption": "FIGURE 9.25 A refracting telescope.",
+   "page": 24,
+   "file": "leph2/ch01/fig_9-25_p24_0.png",
+   "clip": [
+    63.3,
+    258.0,
+    385.8,
+    447.0
+   ],
+   "width": 897,
+   "height": 526,
+   "bytes": 40715,
+   "status": "approved"
+  },
+  {
+   "number": "9.26",
+   "panel": null,
+   "caption": "FIGURE 9.26 Schematic diagram of a reflecting telescope (Cassegrain).",
+   "page": 25,
+   "file": "leph2/ch01/fig_9-26_p25_0.png",
+   "clip": [
+    181.1,
+    97.5,
+    511.8,
+    263.9
+   ],
+   "width": 919,
+   "height": 464,
+   "bytes": 38679,
+   "status": "approved"
+  },
+  {
+   "number": "9.27",
+   "panel": null,
+   "caption": "FIGURE 9.27",
+   "page": 28,
+   "file": "leph2/ch01/fig_9-27_p28_0.png",
+   "clip": [
+    77.4,
+    338.1,
+    398.3,
+    449.0
+   ],
+   "width": 892,
+   "height": 309,
+   "bytes": 24396,
+   "status": "skipped"
+  },
+  {
+   "number": "9.29",
+   "panel": null,
+   "caption": "FIGURE 9.29",
+   "page": 32,
+   "file": "leph2/ch01/fig_9-29_p32_0.png",
+   "clip": [
+    124.3,
+    97.3,
+    341.3,
+    203.7
+   ],
+   "width": 604,
+   "height": 296,
+   "bytes": 9010,
+   "status": "skipped"
+  },
+  {
+   "number": "9.30",
+   "panel": null,
+   "caption": "Figure 9.30 shows an equiconvex lens (of refractive index 1.50) in contact with a liquid layer on top of a plane mirror. A small needle with its tip on the principal axis is moved along the axis until its inverted image is found at the position of the needle. The distance of the needle from the lens is measured to be 45.0cm. The liquid is removed and the experiment is repeated. The new distance is measured to be 30.0cm. What is the refractive index of the liquid?",
+   "page": 32,
+   "file": "leph2/ch01/fig_9-30_p32_1.png",
+   "clip": [
+    39.6,
+    223.3,
+    74.9,
+    244.8
+   ],
+   "width": 99,
+   "height": 60,
+   "bytes": 1335,
+   "status": "rejected"
+  },
+  {
+   "number": "9.30",
+   "panel": "#2",
+   "caption": "FIGURE 9.30",
+   "page": 32,
+   "file": "leph2/ch01/fig_9-30_p32_2.png",
+   "clip": [
+    136.3,
+    319.5,
+    330.3,
+    485.2
+   ],
+   "width": 540,
+   "height": 461,
+   "bytes": 19851,
+   "status": "skipped"
+  }
+ ]
+}

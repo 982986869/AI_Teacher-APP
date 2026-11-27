@@ -158,6 +158,7 @@ function kickerFor(boardType, idx) {
     case 'formula': return `${idx} · THE RULE`;
     case 'proof': return `${idx} · THE PROOF, VISUALLY`;
     case 'annotated': return `${idx} · SEE IT DRAWN`;
+    case 'figure': return `${idx} · FROM YOUR BOOK`;
     case 'mistake': return 'COMMON MISTAKE';
     case 'summary': return 'RECAP';
     case 'quickCheck': return 'QUICK CHECK';
@@ -233,6 +234,21 @@ function boardTypeFor(slide, i, total, triangleLesson) {
   return 'concept';
 }
 
+// { id, number, caption, width, height } from the slide, or null. The caption is
+// split into the "Figure 6.1" label and the words after it, which the board prints
+// under the picture.
+export function normalizeFigure(f) {
+  if (!f || typeof f !== 'object') return null;
+  const id = Number(f.id);
+  if (!Number.isInteger(id) || id <= 0) return null;
+  const number = String(f.number || '').trim();
+  const caption = String(f.caption || '').replace(/\s+/g, ' ').trim();
+  const text = caption.replace(/^Fig(?:ure)?\.?\s*\d{1,2}\.\d{1,2}\.?\s*/i, '').trim();
+  const width = Number(f.width) > 0 ? Number(f.width) : 0;
+  const height = Number(f.height) > 0 ? Number(f.height) : 0;
+  return { id, number, label: number ? `Figure ${number}` : 'Figure', text, width, height };
+}
+
 function buildScene(slide, i, total, triangleLesson) {
   const v = (slide && slide.visualData) || {};
   const boardType = boardTypeFor(slide, i, total, triangleLesson);
@@ -303,6 +319,19 @@ function buildScene(slide, i, total, triangleLesson) {
     };
   } else if (boardType === 'summary' || boardType === 'intro' || boardType === 'mistake') {
     scene.diagram = { points: keyPoints };
+  }
+
+  // ── The real figure from the student's textbook ─────────────────────────────
+  // The server only keeps a figure the lesson was offered (its id is checked), so
+  // a figure here is the book's own picture for this slide and outranks any chalk
+  // drawing. The board we would otherwise draw is kept as the fallback: a figure
+  // that cannot load shows exactly the board the slide had before figures existed.
+  const fig = normalizeFigure(v.figure);
+  if (fig) {
+    scene.fallbackBoardType = boardType;
+    scene.boardType = 'figure';
+    scene.kicker = kickerFor('figure', i + 1);
+    scene.figure = fig;
   }
 
   // ── OPTIONAL phrase-level teaching timeline (backend metadata) ────────────────
@@ -413,7 +442,7 @@ export function buildScenes(lesson) {
   // still wraps up). Reuses the whole quick-check flow: the lesson PAUSES and waits,
   // she reacts to the answer, and offers a slower re-explain on a miss.
   const terms = ((lesson && lesson.keyTerms) || []).filter(Boolean);
-  const CONTENT_TYPES = new Set(['concept', 'formula', 'triangle', 'proof', 'chart', 'freeBody', 'reaction', 'molecule', 'cell', 'graphFn', 'numberLine', 'timeline']);
+  const CONTENT_TYPES = new Set(['concept', 'formula', 'triangle', 'proof', 'chart', 'freeBody', 'reaction', 'molecule', 'cell', 'graphFn', 'numberLine', 'timeline', 'figure']);
   // Prefer the LLM's concept checks (grade/topic-aware, misconception-focused); fall
   // back to a self-check when the model did not author any.
   const llmChecks = scenes.filter((sc) => sc.check && sc.check.question);

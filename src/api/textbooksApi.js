@@ -19,3 +19,7 @@ export const getBookChapter = async (chapterId) => (await axiosInstance.get(`/ap
 // Cover images are served statically from the API host (server/public/books).
 const HOST = String(API_BASE_URL || '').replace(/\/+$/, '').replace(/\/api$/i, '');
 export const coverUri = (coverUrl) => (coverUrl ? `${HOST}${coverUrl}` : null);
+
+// A textbook figure on the lesson board. Lessons carry only the figure's id; the one
+// place its address is built is here, so moving the images (CDN, bucket) is this line.
+export const figureUri = (id) => (Number(id) > 0 ? `${HOST}/api/textbook-figures/${Number(id)}.png` : null);

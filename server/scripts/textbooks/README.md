@@ -35,3 +35,20 @@ Mathematics; Class 11 Physics 1/2, Chemistry 1/2, Biology, Mathematics; Class 12
 1/2, Chemistry 1/2, Biology, Mathematics 1/2.
 
 Design: `docs/superpowers/specs/2026-10-14-textbook-lessons-design.md`.
+
+## Figures (NCERT figures on the lesson board)
+
+    python -I -X utf8 scripts/textbooks/figures.py --book jesc1 [--chapter 6]   # crops → data/textbooks/figures/ (ignored) + chNN.figures.json + chNN.sheet.png
+    # look at every sheet; write data/textbooks/reviews/<code>.json:
+    #   "reject" (bad crop), "skip" (good crop, not important: activity set-ups, photos),
+    #   "trim" (fractions off the auto crop), "done": true
+    # Owner's rule (2026-11-26): only figures that explain a concept are shown.
+    node scripts/textbooks/review-figures.js data/textbooks/reviews/jesc1.json
+    python -I -X utf8 scripts/textbooks/figures.py --book jesc1 --chapter <n> --force  # renders hand clips; check the sheet again
+    node scripts/textbooks/seed-figures.js --book jesc1     # local DB (needs prisma/sql/textbook_figures.sql)
+    node scripts/textbooks/export-figures.js --book jesc1   # → data/textbooks/figures/jesc1-figures.sql for AWS
+
+Only "approved" entries of a file marked "reviewed": true reach a database. A figure is
+shown only in lessons on the topic whose text first mentions it (or that mention it);
+figures no topic mentions (exercises) are stored as "unmapped" and never shown.
+Design: `docs/superpowers/specs/2026-10-31-textbook-figures-design.md` (see "As built").

@@ -1,0 +1,441 @@
+{
+ "code": "keph2",
+ "chapterNumber": 9,
+ "bodySize": 10.0,
+ "reviewed": true,
+ "figures": [
+  {
+   "number": "9.1",
+   "panel": null,
+   "caption": "Fig. 9.1",
+   "page": 1,
+   "file": "keph2/ch02/fig_9-1_p1_0.png",
+   "clip": [
+    60.1,
+    406.2,
+    265.8,
+    538.5
+   ],
+   "width": 573,
+   "height": 368,
+   "bytes": 43796,
+   "status": "approved"
+  },
+  {
+   "number": "9.2",
+   "panel": null,
+   "caption": "Fig. 9.2",
+   "page": 2,
+   "file": "keph2/ch02/fig_9-2_p2_0.png",
+   "clip": [
+    104.1,
+    341.9,
+    291.9,
+    480.3
+   ],
+   "width": 522,
+   "height": 386,
+   "bytes": 26911,
+   "status": "approved"
+  },
+  {
+   "number": "9.4",
+   "panel": null,
+   "caption": "Fig 9.4",
+   "page": 3,
+   "file": "keph2/ch02/fig_9-4_p3_0.png",
+   "clip": [
+    126.4,
+    66.9,
+    510.8,
+    184.6
+   ],
+   "width": 566,
+   "height": 302,
+   "bytes": 101522,
+   "handClip": [
+    307.1,
+    76.3,
+    510.8,
+    184.6
+   ],
+   "status": "approved"
+  },
+  {
+   "number": "9.3",
+   "panel": null,
+   "caption": "Fig.9.3",
+   "page": 3,
+   "file": "keph2/ch02/fig_9-3_p3_1.png",
+   "clip": [
+    74.5,
+    77.6,
+    246.8,
+    280.7
+   ],
+   "width": 480,
+   "height": 565,
+   "bytes": 25517,
+   "status": "approved"
+  },
+  {
+   "number": "9.5",
+   "panel": null,
+   "caption": "Fig 9.5 Two pressure measuring devices.",
+   "page": 4,
+   "file": "keph2/ch02/fig_9-5_p4_0.png",
+   "clip": null,
+   "captionOnly": true,
+   "width": 0,
+   "height": 0,
+   "bytes": 0,
+   "status": "rejected"
+  },
+  {
+   "number": "9.5",
+   "panel": "(a)",
+   "caption": "Fig 9.5 (a) The mercury barometer.",
+   "page": 4,
+   "file": "keph2/ch02/fig_9-5_p4_1.png",
+   "clip": [
+    76.4,
+    413.9,
+    288.9,
+    694.0
+   ],
+   "width": 591,
+   "height": 779,
+   "bytes": 156643,
+   "status": "approved"
+  },
+  {
+   "number": "9.6",
+   "panel": "(b)",
+   "caption": "Fig 9.6 (b) Schematic diagram illustrating the principle behind the hydraulic lift, a device used to lift heavy loads.",
+   "page": 5,
+   "file": "keph2/ch02/fig_9-6_p5_0.png",
+   "clip": [
+    310.0,
+    342.9,
+    500.3,
+    486.8
+   ],
+   "width": 529,
+   "height": 401,
+   "bytes": 24841,
+   "status": "approved"
+  },
+  {
+   "number": "9.6",
+   "panel": "(a)",
+   "caption": "Fig 9.6 (a) Whenever external pressure is applied on any part of a fluid in a vessel, it is equally transmitted in all directions.",
+   "page": 5,
+   "file": "keph2/ch02/fig_9-6_p5_1.png",
+   "clip": [
+    40.2,
+    463.1,
+    280.0,
+    548.1
+   ],
+   "width": 667,
+   "height": 237,
+   "bytes": 13182,
+   "status": "approved"
+  },
+  {
+   "number": "9.7",
+   "panel": null,
+   "caption": "Fig. 9.7",
+   "page": 6,
+   "file": "keph2/ch02/fig_9-7_p6_0.png",
+   "clip": [
+    89.3,
+    423.8,
+    544.0,
+    573.6
+   ],
+   "width": 582,
+   "height": 392,
+   "bytes": 22293,
+   "handClip": [
+    334.8,
+    432.8,
+    544,
+    573.6
+   ],
+   "status": "approved"
+  },
+  {
+   "number": "9.8",
+   "panel": null,
+   "caption": "Fig. 9.8",
+   "page": 7,
+   "file": "keph2/ch02/fig_9-8_p7_0.png",
+   "clip": [
+    292.4,
+    105.5,
+    521.0,
+    201.9
+   ],
+   "width": 636,
+   "height": 268,
+   "bytes": 30088,
+   "status": "approved"
+  },
+  {
+   "number": "9.9",
+   "panel": null,
+   "caption": "Fig. 9.9",
+   "page": 8,
+   "file": "keph2/ch02/fig_9-9_p8_0.png",
+   "clip": [
+    80.5,
+    471.8,
+    313.8,
+    665.6
+   ],
+   "width": 649,
+   "height": 453,
+   "bytes": 29841,
+   "masked": 1,
+   "handClip": [
+    80.5,
+    502.8,
+    313.8,
+    665.6
+   ],
+   "status": "approved"
+  },
+  {
+   "number": "9.10",
+   "panel": null,
+   "caption": "Fig. 9.10",
+   "page": 9,
+   "file": "keph2/ch02/fig_9-10_p9_0.png",
+   "clip": [
+    96.9,
+    77.0,
+    261.6,
+    238.2
+   ],
+   "width": 458,
+   "height": 449,
+   "bytes": 55502,
+   "status": "approved"
+  },
+  {
+   "number": "9.11",
+   "panel": null,
+   "caption": "Fig 9.11",
+   "page": 10,
+   "file": "keph2/ch02/fig_9-11_p10_0.png",
+   "clip": [
+    76.7,
+    95.6,
+    399.2,
+    229.6
+   ],
+   "width": 896,
+   "height": 373,
+   "bytes": 65480,
+   "status": "approved"
+  },
+  {
+   "number": "9.13",
+   "panel": null,
+   "caption": "Fig. 9.13",
+   "page": 11,
+   "file": "keph2/ch02/fig_9-13_p11_0.png",
+   "clip": [
+    126.4,
+    318.7,
+    493.9,
+    476.4
+   ],
+   "width": 491,
+   "height": 439,
+   "bytes": 14332,
+   "handClip": [
+    317.5,
+    318.7,
+    493.9,
+    476.4
+   ],
+   "status": "approved"
+  },
+  {
+   "number": "9.12",
+   "panel": "(a)",
+   "caption": "Fig 9.12 (a) A layer of liquid sandwiched between two parallel glass plates, in which the lower plate is fixed and the upper one is moving to the right with velocity v (b) velocity distribution for viscous flow in a pipe.",
+   "page": 11,
+   "file": "keph2/ch02/fig_9-12_p11_1.png",
+   "clip": [
+    41.1,
+    216.9,
+    440.5,
+    519.5
+   ],
+   "width": 666,
+   "height": 842,
+   "bytes": 33020,
+   "handClip": [
+    41.1,
+    216.9,
+    280.7,
+    519.5
+   ],
+   "status": "approved"
+  },
+  {
+   "number": "9.14",
+   "panel": null,
+   "caption": "Fig. 9.14",
+   "page": 13,
+   "file": "keph2/ch02/fig_9-14_p13_0.png",
+   "clip": [
+    41.6,
+    523.6,
+    266.2,
+    663.7
+   ],
+   "width": 625,
+   "height": 390,
+   "bytes": 29010,
+   "status": "rejected"
+  },
+  {
+   "number": "9.15",
+   "panel": null,
+   "caption": "Fig. 9.15 Stretching a film. (a) A film in equilibrium; (b) The film stretched an extra distance.",
+   "page": 14,
+   "file": "keph2/ch02/fig_9-15_p14_0.png",
+   "clip": [
+    78.3,
+    118.6,
+    312.7,
+    219.2
+   ],
+   "width": 652,
+   "height": 280,
+   "bytes": 19046,
+   "status": "approved"
+  },
+  {
+   "number": "9.17",
+   "panel": null,
+   "caption": "Fig. 9.17",
+   "page": 15,
+   "file": "keph2/ch02/fig_9-17_p15_0.png",
+   "clip": [
+    223.6,
+    176.7,
+    526.2,
+    410.5
+   ],
+   "width": 673,
+   "height": 618,
+   "bytes": 30517,
+   "masked": 2,
+   "handClip": [
+    284.1,
+    181.4,
+    526.2,
+    403.5
+   ],
+   "status": "approved"
+  },
+  {
+   "number": "9.16",
+   "panel": null,
+   "caption": "Fig. 9.16 Measuring Surface Tension.",
+   "page": 15,
+   "file": "keph2/ch02/fig_9-16_p15_1.png",
+   "clip": [
+    60.1,
+    294.8,
+    455.9,
+    440.5
+   ],
+   "width": 661,
+   "height": 406,
+   "bytes": 61925,
+   "masked": 1,
+   "handClip": [
+    60.1,
+    294.8,
+    297.6,
+    440.5
+   ],
+   "status": "approved"
+  },
+  {
+   "number": "9.18",
+   "panel": null,
+   "caption": "Fig. 9.18 Drop, cavity and bubble of radius r.",
+   "page": 16,
+   "file": "keph2/ch02/fig_9-18_p16_0.png",
+   "clip": [
+    319.7,
+    139.8,
+    568.8,
+    274.8
+   ],
+   "width": 692,
+   "height": 376,
+   "bytes": 42552,
+   "masked": 4,
+   "status": "approved"
+  },
+  {
+   "number": "9.19",
+   "panel": null,
+   "caption": "Fig. 9.19",
+   "page": 16,
+   "file": "keph2/ch02/fig_9-19_p16_1.png",
+   "clip": [
+    338.0,
+    550.5,
+    547.2,
+    671.1
+   ],
+   "width": 582,
+   "height": 336,
+   "bytes": 42556,
+   "status": "approved"
+  },
+  {
+   "number": "9.20",
+   "panel": null,
+   "caption": "Fig. 9.20",
+   "page": 21,
+   "file": "keph2/ch02/fig_9-20_p21_0.png",
+   "clip": [
+    96.2,
+    66.9,
+    471.6,
+    179.1
+   ],
+   "width": 1043,
+   "height": 313,
+   "bytes": 18210,
+   "status": "skipped"
+  },
+  {
+   "number": "9.21",
+   "panel": null,
+   "caption": "Fig. 9.21",
+   "page": 21,
+   "file": "keph2/ch02/fig_9-21_p21_1.png",
+   "clip": [
+    189.5,
+    342.3,
+    385.5,
+    469.9
+   ],
+   "width": 545,
+   "height": 356,
+   "bytes": 13154,
+   "status": "skipped"
+  }
+ ]
+}

@@ -1,0 +1,569 @@
+{
+ "code": "lemh2",
+ "chapterNumber": 10,
+ "bodySize": 11.0,
+ "reviewed": true,
+ "figures": [
+  {
+   "number": "10.1",
+   "panel": null,
+   "caption": "Fig 10.1",
+   "page": 1,
+   "file": "lemh2/ch04/fig_10-1_p1_0.png",
+   "clip": [
+    86.2,
+    49.8,
+    371.3,
+    202.8
+   ],
+   "width": 793,
+   "height": 362,
+   "bytes": 15693,
+   "handClip": [
+    86.2,
+    72.8,
+    371.3,
+    202.8
+   ],
+   "status": "approved"
+  },
+  {
+   "number": "10.2",
+   "panel": null,
+   "caption": "Fig 10.2",
+   "page": 2,
+   "file": "lemh2/ch04/fig_10-2_p2_0.png",
+   "clip": [
+    52.6,
+    50.3,
+    348.3,
+    218.1
+   ],
+   "width": 822,
+   "height": 411,
+   "bytes": 25087,
+   "handClip": [
+    52.6,
+    70.4,
+    348.3,
+    218.1
+   ],
+   "status": "approved"
+  },
+  {
+   "number": "10.3",
+   "panel": null,
+   "caption": "Fig 10.3",
+   "page": 2,
+   "file": "lemh2/ch04/fig_10-3_p2_1.png",
+   "clip": [
+    85.8,
+    298.2,
+    349.0,
+    492.2
+   ],
+   "width": 732,
+   "height": 540,
+   "bytes": 37242,
+   "status": "approved"
+  },
+  {
+   "number": "10.4",
+   "panel": null,
+   "caption": "Fig 10.4",
+   "page": 3,
+   "file": "lemh2/ch04/fig_10-4_p3_0.png",
+   "clip": [
+    248.6,
+    449.8,
+    407.4,
+    585.3
+   ],
+   "width": 442,
+   "height": 377,
+   "bytes": 15158,
+   "status": "approved"
+  },
+  {
+   "number": "10.5",
+   "panel": null,
+   "caption": "Fig 10.5",
+   "page": 4,
+   "file": "lemh2/ch04/fig_10-5_p4_0.png",
+   "clip": [
+    149.5,
+    225.3,
+    277.7,
+    299.2
+   ],
+   "width": 357,
+   "height": 207,
+   "bytes": 8898,
+   "masked": 3,
+   "status": "rejected"
+  },
+  {
+   "number": "10.6",
+   "panel": null,
+   "caption": "Fig 10.6",
+   "page": 4,
+   "file": "lemh2/ch04/fig_10-6_p4_1.png",
+   "clip": [
+    279.4,
+    423.4,
+    406.2,
+    551.2
+   ],
+   "width": 353,
+   "height": 356,
+   "bytes": 6342,
+   "status": "skipped"
+  },
+  {
+   "number": "10.7",
+   "panel": null,
+   "caption": "Fig 10.7",
+   "page": 5,
+   "file": "lemh2/ch04/fig_10-7_p5_0.png",
+   "clip": [
+    229.8,
+    49.8,
+    407.9,
+    173.3
+   ],
+   "width": 378,
+   "height": 276,
+   "bytes": 8322,
+   "masked": 1,
+   "handClip": [
+    272.5,
+    70.8,
+    407.9,
+    169.6
+   ],
+   "status": "approved"
+  },
+  {
+   "number": "10.8",
+   "panel": null,
+   "caption": "Fig 10.8",
+   "page": 5,
+   "file": "lemh2/ch04/fig_10-8_p5_1.png",
+   "clip": [
+    30.2,
+    278.6,
+    405.6,
+    411.3
+   ],
+   "width": 1044,
+   "height": 370,
+   "bytes": 28458,
+   "status": "approved"
+  },
+  {
+   "number": "10.9",
+   "panel": null,
+   "caption": "Fig 10.9",
+   "page": 6,
+   "file": "lemh2/ch04/fig_10-9_p6_0.png",
+   "clip": [
+    230.7,
+    254.3,
+    407.1,
+    385.1
+   ],
+   "width": 491,
+   "height": 364,
+   "bytes": 18198,
+   "status": "approved"
+  },
+  {
+   "number": "10.10",
+   "panel": null,
+   "caption": "Fig 10.10",
+   "page": 7,
+   "file": "lemh2/ch04/fig_10-10_p7_0.png",
+   "clip": [
+    122.0,
+    49.8,
+    407.6,
+    209.0
+   ],
+   "width": 477,
+   "height": 381,
+   "bytes": 18526,
+   "masked": 1,
+   "handClip": [
+    236.2,
+    68.9,
+    407.6,
+    205.8
+   ],
+   "status": "approved"
+  },
+  {
+   "number": "10.11",
+   "panel": null,
+   "caption": "Fig 10.11",
+   "page": 7,
+   "file": "lemh2/ch04/fig_10-11_p7_1.png",
+   "clip": [
+    60.0,
+    361.4,
+    371.7,
+    499.8
+   ],
+   "width": 867,
+   "height": 386,
+   "bytes": 39793,
+   "status": "approved"
+  },
+  {
+   "number": "10.12",
+   "panel": null,
+   "caption": "Fig 10.12",
+   "page": 8,
+   "file": "lemh2/ch04/fig_10-12_p8_0.png",
+   "clip": [
+    28.6,
+    329.6,
+    402.3,
+    410.2
+   ],
+   "width": 1039,
+   "height": 225,
+   "bytes": 16826,
+   "masked": 1,
+   "status": "approved"
+  },
+  {
+   "number": "10.13",
+   "panel": null,
+   "caption": "Fig 10.13",
+   "page": 9,
+   "file": "lemh2/ch04/fig_10-13_p9_0.png",
+   "clip": [
+    168.8,
+    185.5,
+    407.0,
+    292.0
+   ],
+   "width": 332,
+   "height": 288,
+   "bytes": 13299,
+   "masked": 4,
+   "handClip": [
+    287.9,
+    185.5,
+    407,
+    288.8
+   ],
+   "status": "approved"
+  },
+  {
+   "number": "10.14",
+   "panel": null,
+   "caption": "Fig 10.14",
+   "page": 9,
+   "file": "lemh2/ch04/fig_10-14_p9_1.png",
+   "clip": [
+    134.0,
+    528.5,
+    277.7,
+    589.0
+   ],
+   "width": 400,
+   "height": 169,
+   "bytes": 7832,
+   "beside": true,
+   "masked": 3,
+   "status": "rejected"
+  },
+  {
+   "number": "10.15",
+   "panel": null,
+   "caption": "Fig 10.15",
+   "page": 13,
+   "file": "lemh2/ch04/fig_10-15_p13_0.png",
+   "clip": [
+    233.4,
+    315.5,
+    407.5,
+    439.8
+   ],
+   "width": 484,
+   "height": 346,
+   "bytes": 18229,
+   "status": "approved"
+  },
+  {
+   "number": "10.16",
+   "panel": null,
+   "caption": "Fig 10.16",
+   "page": 14,
+   "file": "lemh2/ch04/fig_10-16_p14_0.png",
+   "clip": [
+    255.0,
+    241.2,
+    407.1,
+    346.5
+   ],
+   "width": 423,
+   "height": 293,
+   "bytes": 13677,
+   "status": "approved"
+  },
+  {
+   "number": "10.17",
+   "panel": null,
+   "caption": "Fig 10.17",
+   "page": 15,
+   "file": "lemh2/ch04/fig_10-17_p15_0.png",
+   "clip": [
+    171.0,
+    49.8,
+    406.4,
+    203.0
+   ],
+   "width": 439,
+   "height": 367,
+   "bytes": 17298,
+   "masked": 5,
+   "handClip": [
+    248.7,
+    71.2,
+    406.4,
+    203
+   ],
+   "status": "approved"
+  },
+  {
+   "number": "10.18",
+   "panel": null,
+   "caption": "Fig 10.18",
+   "page": 17,
+   "file": "lemh2/ch04/fig_10-18_p17_0.png",
+   "clip": [
+    72.0,
+    190.0,
+    407.3,
+    275.4
+   ],
+   "width": 932,
+   "height": 238,
+   "bytes": 21398,
+   "masked": 1,
+   "status": "skipped"
+  },
+  {
+   "number": "10.19",
+   "panel": null,
+   "caption": "Fig 10.19",
+   "page": 18,
+   "file": "lemh2/ch04/fig_10-19_p18_0.png",
+   "clip": [
+    164.6,
+    73.2,
+    406.7,
+    123.6
+   ],
+   "width": 277,
+   "height": 141,
+   "bytes": 4694,
+   "handClip": [
+    307.4,
+    73.2,
+    406.7,
+    123.6
+   ],
+   "status": "approved"
+  },
+  {
+   "number": "10.20",
+   "panel": null,
+   "caption": "Fig 10.20",
+   "page": 19,
+   "file": "lemh2/ch04/fig_10-20_p19_0.png",
+   "clip": [
+    41.6,
+    371.8,
+    387.3,
+    577.8
+   ],
+   "width": 961,
+   "height": 573,
+   "bytes": 43075,
+   "status": "approved"
+  },
+  {
+   "number": "10.21",
+   "panel": null,
+   "caption": "Fig 10.21",
+   "page": 22,
+   "file": "lemh2/ch04/fig_10-21_p22_0.png",
+   "clip": [
+    155.5,
+    311.1,
+    407.8,
+    484.2
+   ],
+   "width": 393,
+   "height": 275,
+   "bytes": 10764,
+   "masked": 1,
+   "handClip": [
+    266.5,
+    380.3,
+    407.8,
+    479
+   ],
+   "status": "approved"
+  },
+  {
+   "number": "10.22",
+   "panel": "(i)",
+   "caption": "Fig 10.22 (i), (ii)",
+   "page": 25,
+   "file": "lemh2/ch04/fig_10-22_p25_0.png",
+   "clip": [
+    59.7,
+    146.7,
+    372.3,
+    293.3
+   ],
+   "width": 870,
+   "height": 408,
+   "bytes": 39860,
+   "status": "approved"
+  },
+  {
+   "number": "10.23",
+   "panel": null,
+   "caption": "Fig 10.23",
+   "page": 25,
+   "file": "lemh2/ch04/fig_10-23_p25_1.png",
+   "clip": [
+    171.9,
+    341.5,
+    406.4,
+    447.6
+   ],
+   "width": 261,
+   "height": 287,
+   "bytes": 8488,
+   "masked": 1,
+   "handClip": [
+    312.6,
+    341.5,
+    406.4,
+    444.4
+   ],
+   "status": "approved"
+  },
+  {
+   "number": "10.24",
+   "panel": null,
+   "caption": "Fig 10.24",
+   "page": 26,
+   "file": "lemh2/ch04/fig_10-24_p26_0.png",
+   "clip": [
+    150.1,
+    124.3,
+    407.7,
+    209.2
+   ],
+   "width": 230,
+   "height": 237,
+   "bytes": 7299,
+   "masked": 1,
+   "handClip": [
+    325.3,
+    124.3,
+    407.7,
+    209.2
+   ],
+   "status": "approved"
+  },
+  {
+   "number": "10.25",
+   "panel": "(i)",
+   "caption": "Fig 10.25 (i), (ii)",
+   "page": 26,
+   "file": "lemh2/ch04/fig_10-25_p26_1.png",
+   "clip": [
+    61.2,
+    390.5,
+    401.1,
+    521.4
+   ],
+   "width": 945,
+   "height": 365,
+   "bytes": 18488,
+   "status": "approved"
+  },
+  {
+   "number": "10.26",
+   "panel": null,
+   "caption": "Fig 10.26",
+   "page": 27,
+   "file": "lemh2/ch04/fig_10-26_p27_0.png",
+   "clip": [
+    157.7,
+    187.3,
+    407.6,
+    276.2
+   ],
+   "width": 383,
+   "height": 248,
+   "bytes": 9792,
+   "masked": 2,
+   "handClip": [
+    270.2,
+    187.3,
+    407.6,
+    276.2
+   ],
+   "status": "approved"
+  },
+  {
+   "number": "10.27",
+   "panel": null,
+   "caption": "Fig 10.27",
+   "page": 27,
+   "file": "lemh2/ch04/fig_10-27_p27_1.png",
+   "clip": [
+    231.6,
+    351.6,
+    407.1,
+    456.0
+   ],
+   "width": 488,
+   "height": 291,
+   "bytes": 10627,
+   "status": "approved"
+  },
+  {
+   "number": "10.28",
+   "panel": null,
+   "caption": "Fig 10.28",
+   "page": 31,
+   "file": "lemh2/ch04/fig_10-28_p31_0.png",
+   "clip": [
+    138.8,
+    328.9,
+    348.5,
+    531.4
+   ],
+   "width": 584,
+   "height": 440,
+   "bytes": 26292,
+   "handClip": [
+    138.8,
+    373.5,
+    348.5,
+    531.4
+   ],
+   "status": "approved"
+  }
+ ]
+}

@@ -244,7 +244,7 @@ function preferenceLine(profile = {}) {
 
 // Bump whenever the SOURCE wording below (or anything that changes what a cached book
 // lesson would say) changes — it is part of the textbook_lessons cache key.
-const PROMPT_VERSION = 5
+const PROMPT_VERSION = 6 // 6: the book's own figures on the board (FIGURES block)
 
 // The student's own textbook text, as one block. Sent by the provider as its OWN
 // content block with cache_control (the same chapter is hit by many students), so it
@@ -253,7 +253,15 @@ function buildSourceBlock(source) {
   const classLabel = source.classLevel ? `Class ${source.classLevel}` : 'Class 10'
   const scope = source.kind === 'summary' ? ' (whole chapter)' : `, section(s) ${source.topicLabel}`
   const body = source.topics.map((t) => `[${t.number} ${t.title}]\n${t.text}`).join('\n\n')
-  return `SOURCE MATERIAL — NCERT ${classLabel} ${source.book.title}, Chapter ${source.chapter.number} "${source.chapter.title}"${scope} (this is the student's own textbook; it is authoritative):\n<<<\n${body}\n>>>`
+  return `SOURCE MATERIAL — NCERT ${classLabel} ${source.book.title}, Chapter ${source.chapter.number} "${source.chapter.title}"${scope} (this is the student's own textbook; it is authoritative):\n<<<\n${body}\n>>>${buildFiguresBlock(source.figures)}`
+}
+
+// The book's own figures this lesson may put on the board. Empty → '' so a chapter with
+// no figures gets a prompt byte-identical to before.
+function buildFiguresBlock(figures) {
+  if (!Array.isArray(figures) || !figures.length) return ''
+  const list = figures.map((f) => `[id ${f.id}] ${String(f.caption).replace(/\s+/g, ' ').trim()}`).join('\n')
+  return `\n\nFIGURES FROM THE TEXTBOOK (real pictures from the student's book — the ONLY pictures you may show):\n${list}\nFIGURE RULES: when a slide teaches exactly what one of these figures shows, add "figureId": <id> to THAT slide (top level, next to visualType) and the app shows the real book figure on the board. Use a figure only where it truly helps the idea on that slide, each figure at most once per lesson, at most one per slide, and only ids from this list — never invent one. Not every figure has to be used; skip any that does not fit the lesson. On a figure slide the slideTitle names what the figure shows, and the narration walks the student through it in words ("look at the figure: the dendrites branch out from the cell body…"); name its parts, but never point at positions ("top left") and never call it only by its number. Keep visualType and visualData filled in as usual (they are the fallback if the picture cannot load). Never describe or promise a picture that is not in this list.`
 }
 
 const SOURCE_RULES = `TEACH FROM THE SOURCE (the SOURCE MATERIAL block above): use its definitions, notation, worked examples and numbering; when you add an analogy or an extra example of your own, say so briefly ("here's one more…"); do not introduce results the source does not contain. Mention a section number at most ONCE per lesson — only in the opening slide ("this is from 7.3 in your book") so the student can find the place; never repeat it in later narration, and never say "as the section says" or "the book says in 7.3" mid-explanation. Teach the idea, not the page. To the student it is always "your textbook" or "the book" — never "the source" or "the source material" in any slide title or narration. If the source text is garbled by PDF extraction (lost superscripts, joined words, stray symbols, fractions split across lines), read through it — never repeat the garbling.`
@@ -285,4 +293,4 @@ PLAN it first like a teacher (privately): the learning objective for a Class ${g
 Then teach 7 to 10 slides that build logically toward that objective, at the DEPTH in the LEVEL line above — a senior lesson must be conceptually deep with reasoning and a short derivation, NOT a middle-school introduction. Every slide title must match its visual. Teach by REASONING (guiding question, "notice this", derive the key result), not by reading facts. Sound like a real Class ${gradeLevel} teacher, not a chatbot.`
 }
 
-module.exports = { buildLessonSystemPrompt, buildLessonUserPrompt, buildSourceBlock, profileLine, levelGuidance, learnerLine, preferenceLine, LESSON_JSON_SCHEMA, PROMPT_VERSION, SOURCE_RULES, SUMMARY_RULES }
+module.exports = { buildLessonSystemPrompt, buildLessonUserPrompt, buildSourceBlock, buildFiguresBlock, profileLine, levelGuidance, learnerLine, preferenceLine, LESSON_JSON_SCHEMA, PROMPT_VERSION, SOURCE_RULES, SUMMARY_RULES }

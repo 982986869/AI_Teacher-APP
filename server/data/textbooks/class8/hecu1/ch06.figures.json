@@ -1,0 +1,510 @@
+{
+ "code": "hecu1",
+ "chapterNumber": 6,
+ "bodySize": 12.0,
+ "reviewed": true,
+ "figures": [
+  {
+   "number": "6.1",
+   "panel": null,
+   "caption": "Fig. 6.1: Megha and Pawan",
+   "page": 1,
+   "file": "hecu1/ch06/fig_6-1_p1_0.png",
+   "clip": [
+    387.1,
+    324.6,
+    566.9,
+    523.5
+   ],
+   "width": 500,
+   "height": 554,
+   "bytes": 419597,
+   "status": "skipped"
+  },
+  {
+   "number": "6.2",
+   "panel": null,
+   "caption": "Fig. 6.2: Buckets with broad",
+   "page": 2,
+   "file": "hecu1/ch06/fig_6-2_p2_0.png",
+   "clip": [
+    23.6,
+    143.5,
+    169.5,
+    296.5
+   ],
+   "width": 406,
+   "height": 426,
+   "bytes": 265634,
+   "beside": true,
+   "status": "skipped"
+  },
+  {
+   "number": "6.3",
+   "panel": null,
+   "caption": "Fig. 6.3: Persons",
+   "page": 2,
+   "file": "hecu1/ch06/fig_6-3_p2_1.png",
+   "clip": [
+    23.6,
+    126.8,
+    169.5,
+    296.5
+   ],
+   "width": 406,
+   "height": 472,
+   "bytes": 269601,
+   "status": "skipped"
+  },
+  {
+   "number": "6.4",
+   "panel": null,
+   "caption": "Fig. 6.4: Overhead tank",
+   "page": 3,
+   "file": "hecu1/ch06/fig_6-4_p3_0.png",
+   "clip": [
+    369.7,
+    82.7,
+    550.9,
+    212.7
+   ],
+   "width": 505,
+   "height": 362,
+   "bytes": 300625,
+   "status": "skipped"
+  },
+  {
+   "number": "6.5",
+   "panel": null,
+   "caption": "Fig. 6.5: Equal heights of water columns",
+   "page": 3,
+   "file": "hecu1/ch06/fig_6-5_p3_1.png",
+   "clip": [
+    436.7,
+    526.4,
+    489.2,
+    557.3
+   ],
+   "width": 146,
+   "height": 87,
+   "bytes": 5641,
+   "beside": true,
+   "status": "skipped"
+  },
+  {
+   "number": "6.6",
+   "panel": null,
+   "caption": "Fig. 6.6: Higher heights of water column",
+   "page": 4,
+   "file": "hecu1/ch06/fig_6-6_p4_0.png",
+   "clip": null,
+   "captionOnly": true,
+   "width": 0,
+   "height": 0,
+   "bytes": 0,
+   "status": "skipped"
+  },
+  {
+   "number": "6.7",
+   "panel": null,
+   "caption": "Fig. 6.7: Liquid exerts pressure",
+   "page": 4,
+   "file": "hecu1/ch06/fig_6-7_p4_1.png",
+   "clip": [
+    78.9,
+    586.7,
+    140.0,
+    631.7
+   ],
+   "width": 170,
+   "height": 126,
+   "bytes": 20567,
+   "beside": true,
+   "status": "rejected"
+  },
+  {
+   "number": "6.8",
+   "panel": null,
+   "caption": "Fig. 6.8: Dam",
+   "page": 5,
+   "file": "hecu1/ch06/fig_6-8_p5_0.png",
+   "clip": [
+    448.0,
+    351.7,
+    517.9,
+    443.7
+   ],
+   "width": 195,
+   "height": 257,
+   "bytes": 56260,
+   "beside": true,
+   "status": "rejected"
+  },
+  {
+   "number": "6.9",
+   "panel": "(a)",
+   "caption": "Fig. 6.9: (a) Inverted",
+   "page": 5,
+   "file": "hecu1/ch06/fig_6-9_p5_1.png",
+   "clip": [
+    66.1,
+    600.6,
+    444.6,
+    644.7
+   ],
+   "width": 1052,
+   "height": 123,
+   "bytes": 3402,
+   "beside": true,
+   "masked": 3,
+   "status": "skipped"
+  },
+  {
+   "number": "6.9",
+   "panel": "(b)",
+   "caption": "Fig. 6.9: (b) Inverted paper plate",
+   "page": 6,
+   "file": "hecu1/ch06/fig_6-9_p6_0.png",
+   "clip": [
+    39.2,
+    245.3,
+    209.7,
+    431.1
+   ],
+   "width": 475,
+   "height": 517,
+   "bytes": 127772,
+   "beside": true,
+   "status": "skipped"
+  },
+  {
+   "number": "6.9",
+   "panel": "(c)",
+   "caption": "Fig. 6.9: (c) Inverted paper plate",
+   "page": 6,
+   "file": "hecu1/ch06/fig_6-9_p6_1.png",
+   "clip": [
+    39.2,
+    245.3,
+    209.7,
+    431.1
+   ],
+   "width": 475,
+   "height": 517,
+   "bytes": 127772,
+   "status": "skipped"
+  },
+  {
+   "number": "6.10",
+   "panel": null,
+   "caption": "Fig. 6.10: A girl",
+   "page": 6,
+   "file": "hecu1/ch06/fig_6-10_p6_2.png",
+   "clip": [
+    15.9,
+    526.8,
+    153.2,
+    651.0
+   ],
+   "width": 382,
+   "height": 346,
+   "bytes": 142057,
+   "status": "skipped"
+  },
+  {
+   "number": "6.11",
+   "panel": null,
+   "caption": "Fig. 6.11: A sucker",
+   "page": 7,
+   "file": "hecu1/ch06/fig_6-11_p7_0.png",
+   "clip": [
+    66.1,
+    112.2,
+    444.6,
+    156.3
+   ],
+   "width": 1052,
+   "height": 124,
+   "bytes": 3275,
+   "beside": true,
+   "masked": 2,
+   "status": "skipped"
+  },
+  {
+   "number": "6.12",
+   "panel": null,
+   "caption": "Fig. 6.12: Air moves from a",
+   "page": 8,
+   "file": "hecu1/ch06/fig_6-12_p8_0.png",
+   "clip": [
+    23.8,
+    178.0,
+    226.0,
+    264.4
+   ],
+   "width": 562,
+   "height": 231,
+   "bytes": 67474,
+   "handClip": [
+    23.8,
+    181.5,
+    226,
+    264.4
+   ],
+   "status": "approved"
+  },
+  {
+   "number": "6.13",
+   "panel": null,
+   "caption": "Fig. 6.13: Blowing between two balloons",
+   "page": 9,
+   "file": "hecu1/ch06/fig_6-13_p9_0.png",
+   "clip": null,
+   "captionOnly": true,
+   "width": 0,
+   "height": 0,
+   "bytes": 0,
+   "status": "skipped"
+  },
+  {
+   "number": "6.14",
+   "panel": "(a)",
+   "caption": "Fig. 6.14: (a) Roof of a house",
+   "page": 10,
+   "file": "hecu1/ch06/fig_6-14_p10_0.png",
+   "clip": [
+    56.5,
+    41.9,
+    252.1,
+    178.0
+   ],
+   "width": 545,
+   "height": 379,
+   "bytes": 279956,
+   "status": "skipped"
+  },
+  {
+   "number": "6.14",
+   "panel": "(b)",
+   "caption": "Fig. 6.14: (b) Roof of a house intact",
+   "page": 10,
+   "file": "hecu1/ch06/fig_6-14_p10_1.png",
+   "clip": [
+    57.6,
+    194.3,
+    252.1,
+    336.4
+   ],
+   "width": 541,
+   "height": 396,
+   "bytes": 233561,
+   "status": "skipped"
+  },
+  {
+   "number": "6.15",
+   "panel": null,
+   "caption": "Fig. 6.15: Strong winds going",
+   "page": 10,
+   "file": "hecu1/ch06/fig_6-15_p10_2.png",
+   "clip": [
+    26.0,
+    547.5,
+    215.1,
+    688.1
+   ],
+   "width": 526,
+   "height": 392,
+   "bytes": 240138,
+   "status": "approved"
+  },
+  {
+   "number": "6.16",
+   "panel": null,
+   "caption": "Fig. 6.16: Lightning",
+   "page": 11,
+   "file": "hecu1/ch06/fig_6-16_p11_0.png",
+   "clip": null,
+   "captionOnly": true,
+   "width": 0,
+   "height": 0,
+   "bytes": 0,
+   "status": "skipped"
+  },
+  {
+   "number": "6.17",
+   "panel": null,
+   "caption": "Fig. 6.17: Safe position",
+   "page": 11,
+   "file": "hecu1/ch06/fig_6-17_p11_1.png",
+   "clip": null,
+   "captionOnly": true,
+   "width": 0,
+   "height": 0,
+   "bytes": 0,
+   "status": "skipped"
+  },
+  {
+   "number": "6.18",
+   "panel": null,
+   "caption": "Fig. 6.18: A lightning conductor",
+   "page": 12,
+   "file": "hecu1/ch06/fig_6-18_p12_0.png",
+   "clip": [
+    149.0,
+    257.5,
+    527.4,
+    301.6
+   ],
+   "width": 1052,
+   "height": 123,
+   "bytes": 3056,
+   "beside": true,
+   "masked": 2,
+   "status": "rejected"
+  },
+  {
+   "number": "6.19",
+   "panel": null,
+   "caption": "Fig. 6.19: Winds blowing from",
+   "page": 12,
+   "file": "hecu1/ch06/fig_6-19_p12_1.png",
+   "clip": [
+    45.8,
+    383.4,
+    195.4,
+    477.9
+   ],
+   "width": 416,
+   "height": 263,
+   "bytes": 118024,
+   "status": "rejected"
+  },
+  {
+   "number": "6.20",
+   "panel": null,
+   "caption": "Fig. 6.20: A cyclone",
+   "page": 12,
+   "file": "hecu1/ch06/fig_6-20_p12_2.png",
+   "clip": [
+    26.7,
+    499.3,
+    283.4,
+    699.1
+   ],
+   "width": 685,
+   "height": 467,
+   "bytes": 471376,
+   "masked": 1,
+   "handClip": [
+    26.7,
+    525.3,
+    273.1,
+    693.1
+   ],
+   "status": "approved"
+  },
+  {
+   "number": "6.21",
+   "panel": null,
+   "caption": "Fig. 6.21",
+   "page": 14,
+   "file": "hecu1/ch06/fig_6-21_p14_0.png",
+   "clip": [
+    20.1,
+    492.0,
+    181.0,
+    580.4
+   ],
+   "width": 448,
+   "height": 247,
+   "bytes": 51254,
+   "status": "skipped"
+  },
+  {
+   "number": "6.22",
+   "panel": null,
+   "caption": "Fig. 6.22",
+   "page": 15,
+   "file": "hecu1/ch06/fig_6-22_p15_0.png",
+   "clip": [
+    389.8,
+    202.5,
+    529.5,
+    294.2
+   ],
+   "width": 389,
+   "height": 256,
+   "bytes": 39586,
+   "status": "skipped"
+  },
+  {
+   "number": "6.23",
+   "panel": "(a)",
+   "caption": "Fig. 6.23 (a)",
+   "page": 15,
+   "file": "hecu1/ch06/fig_6-23_p15_1.png",
+   "clip": [
+    390.1,
+    490.4,
+    511.6,
+    606.8
+   ],
+   "width": 339,
+   "height": 324,
+   "bytes": 142000,
+   "beside": true,
+   "status": "skipped"
+  },
+  {
+   "number": "6.23",
+   "panel": "(b)",
+   "caption": "Fig. 6.23 (b)",
+   "page": 15,
+   "file": "hecu1/ch06/fig_6-23_p15_2.png",
+   "clip": [
+    390.1,
+    490.4,
+    511.6,
+    606.8
+   ],
+   "width": 339,
+   "height": 324,
+   "bytes": 142000,
+   "status": "skipped"
+  },
+  {
+   "number": "6.24",
+   "panel": null,
+   "caption": "Fig. 6.24",
+   "page": 16,
+   "file": "hecu1/ch06/fig_6-24_p16_0.png",
+   "clip": [
+    5.0,
+    80.5,
+    160.7,
+    256.5
+   ],
+   "width": 434,
+   "height": 490,
+   "bytes": 116222,
+   "status": "skipped"
+  },
+  {
+   "number": "6.25",
+   "panel": null,
+   "caption": "Fig. 6.25",
+   "page": 16,
+   "file": "hecu1/ch06/fig_6-25_p16_1.png",
+   "clip": [
+    181.2,
+    293.0,
+    495.3,
+    505.2
+   ],
+   "width": 873,
+   "height": 591,
+   "bytes": 392722,
+   "status": "skipped"
+  }
+ ]
+}

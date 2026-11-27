@@ -1,0 +1,964 @@
+{
+ "code": "iemh1",
+ "chapterNumber": 6,
+ "bodySize": 11,
+ "reviewed": true,
+ "figures": [
+  {
+   "number": "6.1",
+   "panel": null,
+   "caption": "Fig. 6.1: Athletes at the start of 4 × 100 m relay race",
+   "page": 0,
+   "file": "iemh1/ch06/fig_6-1_p0_0.png",
+   "clip": [
+    51.3,
+    169.3,
+    435.4,
+    340.7
+   ],
+   "width": 1068,
+   "height": 477,
+   "bytes": 493835,
+   "masked": 11,
+   "status": "skipped"
+  },
+  {
+   "number": "6.2",
+   "panel": null,
+   "caption": "Fig. 6.2 B",
+   "page": 1,
+   "file": "iemh1/ch06/fig_6-2_p1_0.png",
+   "clip": [
+    336.8,
+    143.8,
+    418.8,
+    225.2
+   ],
+   "width": 229,
+   "height": 227,
+   "bytes": 6348,
+   "status": "approved"
+  },
+  {
+   "number": "6.2",
+   "panel": "#2",
+   "caption": "Fig. 6.2 A",
+   "page": 1,
+   "file": "iemh1/ch06/fig_6-2_p1_1.png",
+   "clip": [
+    244.7,
+    147.8,
+    312,
+    225.2
+   ],
+   "width": 188,
+   "height": 216,
+   "bytes": 3002,
+   "status": "approved"
+  },
+  {
+   "number": "6.3",
+   "panel": null,
+   "caption": "Fig. 6.3",
+   "page": 1,
+   "file": "iemh1/ch06/fig_6-3_p1_2.png",
+   "clip": [
+    82.7,
+    289,
+    160.7,
+    363.6
+   ],
+   "width": 218,
+   "height": 208,
+   "bytes": 7080,
+   "status": "approved"
+  },
+  {
+   "number": "6.4",
+   "panel": null,
+   "caption": "Fig. 6.4: Ratio of perimeter to side is 4:1",
+   "page": 1,
+   "file": "iemh1/ch06/fig_6-4_p1_3.png",
+   "clip": [
+    181.1,
+    478.6,
+    432,
+    616.1
+   ],
+   "width": 548,
+   "height": 371,
+   "bytes": 28263,
+   "masked": 1,
+   "handClip": [
+    235,
+    478.6,
+    432,
+    612
+   ],
+   "status": "approved"
+  },
+  {
+   "number": "6.5",
+   "panel": null,
+   "caption": "Fig. 6.5",
+   "page": 2,
+   "file": "iemh1/ch06/fig_6-5_p2_0.png",
+   "clip": [
+    56.9,
+    118.2,
+    255.3,
+    209.3
+   ],
+   "width": 552,
+   "height": 254,
+   "bytes": 17165,
+   "status": "approved"
+  },
+  {
+   "number": "6.6",
+   "panel": null,
+   "caption": "Fig. 6.6 The Mesopotamian Hexagon-to-Circle comparison.",
+   "page": 3,
+   "file": "iemh1/ch06/fig_6-6_p3_0.png",
+   "clip": [
+    186.5,
+    233.5,
+    301.3,
+    344.8
+   ],
+   "width": 319,
+   "height": 310,
+   "bytes": 15213,
+   "status": "approved"
+  },
+  {
+   "number": "6.7",
+   "panel": null,
+   "caption": "Fig. 6.7: Archimedes’ method utilising inscribed and ­circumscribed polygons. Can you see why this diagram of an inscribed and",
+   "page": 3,
+   "file": "iemh1/ch06/fig_6-7_p3_1.png",
+   "clip": [
+    187.1,
+    470.9,
+    300.9,
+    566
+   ],
+   "width": 317,
+   "height": 265,
+   "bytes": 24381,
+   "status": "approved"
+  },
+  {
+   "number": "6.8",
+   "panel": null,
+   "caption": "Fig. 6.8: Two semicircles making",
+   "page": 7,
+   "file": "iemh1/ch06/fig_6-8_p7_0.png",
+   "clip": [
+    82.7,
+    130.8,
+    208.9,
+    238.9
+   ],
+   "width": 352,
+   "height": 301,
+   "bytes": 10895,
+   "status": "approved"
+  },
+  {
+   "number": "6.9",
+   "panel": null,
+   "caption": "Fig. 6.9: Four quarter circles",
+   "page": 7,
+   "file": "iemh1/ch06/fig_6-9_p7_1.png",
+   "clip": [
+    83.2,
+    374.5,
+    208.9,
+    505.7
+   ],
+   "width": 350,
+   "height": 365,
+   "bytes": 13024,
+   "status": "approved"
+  },
+  {
+   "number": "6.10",
+   "panel": null,
+   "caption": "Fig. 6.10: Length of an arc",
+   "page": 8,
+   "file": "iemh1/ch06/fig_6-10_p8_0.png",
+   "clip": [
+    83.6,
+    175.8,
+    191.2,
+    279
+   ],
+   "width": 300,
+   "height": 287,
+   "bytes": 8148,
+   "status": "approved"
+  },
+  {
+   "number": "6.11",
+   "panel": null,
+   "caption": "Fig. 6.11: Schematic diagram of a 400 m athletics track",
+   "page": 8,
+   "file": "iemh1/ch06/fig_6-11_p8_1.png",
+   "clip": [
+    90,
+    350.2,
+    397.6,
+    589.4
+   ],
+   "width": 855,
+   "height": 666,
+   "bytes": 806657,
+   "status": "approved"
+  },
+  {
+   "number": "6.12",
+   "panel": null,
+   "caption": "Fig. 6.12",
+   "page": 10,
+   "file": "iemh1/ch06/fig_6-12_p10_0.png",
+   "clip": [
+    57.1,
+    67,
+    244.6,
+    205.2
+   ],
+   "width": 522,
+   "height": 384,
+   "bytes": 20510,
+   "status": "approved"
+  },
+  {
+   "number": "6.13",
+   "panel": null,
+   "caption": "Fig. 6.13",
+   "page": 10,
+   "file": "iemh1/ch06/fig_6-13_p10_1.png",
+   "clip": [
+    63.3,
+    324,
+    229.4,
+    447.7
+   ],
+   "width": 463,
+   "height": 344,
+   "bytes": 16638,
+   "status": "approved"
+  },
+  {
+   "number": "6.14",
+   "panel": null,
+   "caption": "Fig. 6.14",
+   "page": 11,
+   "file": "iemh1/ch06/fig_6-14_p11_0.png",
+   "clip": [
+    78.3,
+    387.6,
+    462.9,
+    613.7
+   ],
+   "width": 1069,
+   "height": 629,
+   "bytes": 159735,
+   "masked": 6,
+   "status": "skipped"
+  },
+  {
+   "number": "6.16",
+   "panel": null,
+   "caption": "Fig. 6.16: Area of square and rectangle",
+   "page": 12,
+   "file": "iemh1/ch06/fig_6-16_p12_0.png",
+   "clip": [
+    44.3,
+    466.2,
+    443,
+    544.9
+   ],
+   "width": 1108,
+   "height": 219,
+   "bytes": 20600,
+   "status": "approved"
+  },
+  {
+   "number": "6.17",
+   "panel": null,
+   "caption": "Fig. 6.17: Area of a parallelogram. Here, A'B'C'D' is a copy of ABCD.",
+   "page": 13,
+   "file": "iemh1/ch06/fig_6-17_p13_0.png",
+   "clip": [
+    100.3,
+    67,
+    384.9,
+    164.9
+   ],
+   "width": 792,
+   "height": 273,
+   "bytes": 19730,
+   "status": "approved"
+  },
+  {
+   "number": "6.18",
+   "panel": null,
+   "caption": "Fig. 6.18",
+   "page": 13,
+   "file": "iemh1/ch06/fig_6-18_p13_1.png",
+   "clip": [
+    147,
+    260.1,
+    435.8,
+    373.1
+   ],
+   "width": 803,
+   "height": 315,
+   "bytes": 7780,
+   "masked": 7,
+   "status": "skipped"
+  },
+  {
+   "number": "6.19",
+   "panel": null,
+   "caption": "Fig. 6.19: The thin parallelogram",
+   "page": 13,
+   "file": "iemh1/ch06/fig_6-19_p13_2.png",
+   "clip": [
+    57.8,
+    428.1,
+    241.7,
+    510.5
+   ],
+   "width": 512,
+   "height": 230,
+   "bytes": 11268,
+   "status": "approved"
+  },
+  {
+   "number": "6.22",
+   "panel": null,
+   "caption": "Fig. 6.22",
+   "page": 15,
+   "file": "iemh1/ch06/fig_6-22_p15_0.png",
+   "clip": [
+    61.7,
+    211,
+    284,
+    359.9
+   ],
+   "width": 470,
+   "height": 389,
+   "bytes": 18041,
+   "handClip": [
+    61.7,
+    211,
+    230.6,
+    351
+   ],
+   "status": "approved"
+  },
+  {
+   "number": "6.23",
+   "panel": null,
+   "caption": "Fig. 6.23",
+   "page": 17,
+   "file": "iemh1/ch06/fig_6-23_p17_0.png",
+   "clip": [
+    57.3,
+    158.2,
+    322.9,
+    309.6
+   ],
+   "width": 428,
+   "height": 421,
+   "bytes": 15436,
+   "masked": 2,
+   "handClip": [
+    57.3,
+    158.2,
+    211.3,
+    309.6
+   ],
+   "status": "approved"
+  },
+  {
+   "number": "6.24",
+   "panel": null,
+   "caption": "Fig. 6.24",
+   "page": 17,
+   "file": "iemh1/ch06/fig_6-24_p17_1.png",
+   "clip": [
+    54.2,
+    458.3,
+    349.7,
+    592.3
+   ],
+   "width": 420,
+   "height": 373,
+   "bytes": 13838,
+   "masked": 1,
+   "handClip": [
+    54.2,
+    458.3,
+    204.9,
+    592.3
+   ],
+   "status": "approved"
+  },
+  {
+   "number": "6.25",
+   "panel": null,
+   "caption": "Fig. 6.25",
+   "page": 18,
+   "file": "iemh1/ch06/fig_6-25_p18_0.png",
+   "clip": [
+    55.8,
+    154.2,
+    339.1,
+    285.6
+   ],
+   "width": 355,
+   "height": 355,
+   "bytes": 8780,
+   "masked": 6,
+   "handClip": [
+    55.8,
+    154.2,
+    183.3,
+    281.7
+   ],
+   "status": "approved"
+  },
+  {
+   "number": "6.26",
+   "panel": null,
+   "caption": "Fig. 6.26",
+   "page": 18,
+   "file": "iemh1/ch06/fig_6-26_p18_1.png",
+   "clip": [
+    71.2,
+    453.3,
+    332,
+    599.1
+   ],
+   "width": 400,
+   "height": 406,
+   "bytes": 28149,
+   "masked": 1,
+   "handClip": [
+    71.2,
+    453.3,
+    214.6,
+    599.1
+   ],
+   "status": "approved"
+  },
+  {
+   "number": "6.27",
+   "panel": null,
+   "caption": "Fig. 6.27: The area of a 4-gon cannot be found only",
+   "page": 19,
+   "file": "iemh1/ch06/fig_6-27_p19_0.png",
+   "clip": [
+    57.9,
+    316.4,
+    427.9,
+    422.9
+   ],
+   "width": 1029,
+   "height": 297,
+   "bytes": 20393,
+   "status": "approved"
+  },
+  {
+   "number": "6.28",
+   "panel": null,
+   "caption": "Fig. 6.28: A cyclic 4-gon",
+   "page": 20,
+   "file": "iemh1/ch06/fig_6-28_p20_0.png",
+   "clip": [
+    55.2,
+    70.6,
+    200.2,
+    224.2
+   ],
+   "width": 404,
+   "height": 427,
+   "bytes": 20704,
+   "status": "approved"
+  },
+  {
+   "number": "6.29",
+   "panel": null,
+   "caption": "Fig. 6.29: Isosceles trapezium",
+   "page": 20,
+   "file": "iemh1/ch06/fig_6-29_p20_1.png",
+   "clip": [
+    63.1,
+    425.1,
+    406.7,
+    526
+   ],
+   "width": 487,
+   "height": 268,
+   "bytes": 9376,
+   "handClip": [
+    63.1,
+    425.1,
+    238.3,
+    521
+   ],
+   "status": "approved"
+  },
+  {
+   "number": "6.30",
+   "panel": null,
+   "caption": "Fig. 6.30: Rectangle ABCD with",
+   "page": 23,
+   "file": "iemh1/ch06/fig_6-30_p23_0.png",
+   "clip": [
+    53.7,
+    132.8,
+    237.8,
+    269.9
+   ],
+   "width": 512,
+   "height": 382,
+   "bytes": 14384,
+   "status": "approved"
+  },
+  {
+   "number": "6.31",
+   "panel": null,
+   "caption": "Fig. 6.31",
+   "page": 24,
+   "file": "iemh1/ch06/fig_6-31_p24_0.png",
+   "clip": [
+    133.4,
+    230.2,
+    354.3,
+    328.6
+   ],
+   "width": 615,
+   "height": 274,
+   "bytes": 14119,
+   "status": "skipped"
+  },
+  {
+   "number": "6.32",
+   "panel": null,
+   "caption": "Fig. 6.32",
+   "page": 25,
+   "file": "iemh1/ch06/fig_6-32_p25_0.png",
+   "clip": [
+    69.8,
+    148.6,
+    193.6,
+    263.6
+   ],
+   "width": 345,
+   "height": 321,
+   "bytes": 12798,
+   "status": "skipped"
+  },
+  {
+   "number": "6.33",
+   "panel": null,
+   "caption": "Fig. 6.33",
+   "page": 25,
+   "file": "iemh1/ch06/fig_6-33_p25_1.png",
+   "clip": [
+    249.6,
+    144.8,
+    358,
+    263.6
+   ],
+   "width": 302,
+   "height": 331,
+   "bytes": 9268,
+   "status": "skipped"
+  },
+  {
+   "number": "6.34",
+   "panel": null,
+   "caption": "Fig. 6.34",
+   "page": 25,
+   "file": "iemh1/ch06/fig_6-34_p25_2.png",
+   "clip": [
+    144.2,
+    379.8,
+    342,
+    519.2
+   ],
+   "width": 550,
+   "height": 388,
+   "bytes": 144591,
+   "status": "skipped"
+  },
+  {
+   "number": "6.36",
+   "panel": null,
+   "caption": "Fig. 6.36: Area of a regular polygon = 1",
+   "page": 27,
+   "file": "iemh1/ch06/fig_6-36_p27_0.png",
+   "clip": [
+    61.5,
+    476.9,
+    417.8,
+    575.6
+   ],
+   "width": 991,
+   "height": 275,
+   "bytes": 31544,
+   "status": "approved"
+  },
+  {
+   "number": "6.37",
+   "panel": null,
+   "caption": "Fig. 6.37: The slices can be rearranged to form a",
+   "page": 28,
+   "file": "iemh1/ch06/fig_6-37_p28_0.png",
+   "clip": [
+    101.9,
+    187.3,
+    385.7,
+    315.6
+   ],
+   "width": 789,
+   "height": 343,
+   "bytes": 360333,
+   "handClip": [
+    101.9,
+    192.4,
+    385.7,
+    315.6
+   ],
+   "status": "approved"
+  },
+  {
+   "number": "6.38",
+   "panel": null,
+   "caption": "Fig. 6.38: Sector of a circle",
+   "page": 28,
+   "file": "iemh1/ch06/fig_6-38_p28_1.png",
+   "clip": [
+    305.5,
+    495.1,
+    424.3,
+    578.3
+   ],
+   "width": 331,
+   "height": 232,
+   "bytes": 9093,
+   "status": "approved"
+  },
+  {
+   "number": "6.39",
+   "panel": null,
+   "caption": "Fig. 6.39: Area of a",
+   "page": 29,
+   "file": "iemh1/ch06/fig_6-39_p29_0.png",
+   "clip": [
+    62.2,
+    68.2,
+    335.4,
+    176.3
+   ],
+   "width": 381,
+   "height": 301,
+   "bytes": 12044,
+   "masked": 3,
+   "handClip": [
+    62.2,
+    68.2,
+    198.8,
+    176.3
+   ],
+   "status": "approved"
+  },
+  {
+   "number": "6.40",
+   "panel": null,
+   "caption": "Fig. 6.40: Area of a quarter",
+   "page": 29,
+   "file": "iemh1/ch06/fig_6-40_p29_1.png",
+   "clip": [
+    53.1,
+    191,
+    181.2,
+    332.9
+   ],
+   "width": 357,
+   "height": 355,
+   "bytes": 12370,
+   "handClip": [
+    53.1,
+    205.2,
+    181.2,
+    332.9
+   ],
+   "status": "approved"
+  },
+  {
+   "number": "6.41",
+   "panel": null,
+   "caption": "Fig. 6.41: Area model of",
+   "page": 31,
+   "file": "iemh1/ch06/fig_6-41_p31_0.png",
+   "clip": [
+    96.6,
+    197.9,
+    229.6,
+    334.1
+   ],
+   "width": 370,
+   "height": 380,
+   "bytes": 6565,
+   "status": "skipped"
+  },
+  {
+   "number": "6.42",
+   "panel": null,
+   "caption": "Fig. 6.42: Trapezium: sides a and b, height h",
+   "page": 32,
+   "file": "iemh1/ch06/fig_6-42_p32_0.png",
+   "clip": [
+    139.3,
+    235.1,
+    348.4,
+    367.3
+   ],
+   "width": 582,
+   "height": 368,
+   "bytes": 9996,
+   "status": "skipped"
+  },
+  {
+   "number": "6.43",
+   "panel": null,
+   "caption": "Fig. 6.43: What fraction of the",
+   "page": 33,
+   "file": "iemh1/ch06/fig_6-43_p33_0.png",
+   "clip": [
+    51.9,
+    170.6,
+    266.4,
+    267.3
+   ],
+   "width": 596,
+   "height": 270,
+   "bytes": 13415,
+   "status": "skipped"
+  },
+  {
+   "number": "6.44",
+   "panel": null,
+   "caption": "Fig. 6.44: What fraction of the",
+   "page": 33,
+   "file": "iemh1/ch06/fig_6-44_p33_1.png",
+   "clip": [
+    297.4,
+    170.6,
+    406.3,
+    280
+   ],
+   "width": 303,
+   "height": 305,
+   "bytes": 9907,
+   "status": "skipped"
+  },
+  {
+   "number": "6.46",
+   "panel": null,
+   "caption": "Fig. 6.46: What fraction of",
+   "page": 33,
+   "file": "iemh1/ch06/fig_6-46_p33_2.png",
+   "clip": [
+    251.8,
+    294.3,
+    428.7,
+    371.1
+   ],
+   "width": 492,
+   "height": 214,
+   "bytes": 14399,
+   "status": "skipped"
+  },
+  {
+   "number": "6.45",
+   "panel": null,
+   "caption": "Fig. 6.45: What fraction of",
+   "page": 33,
+   "file": "iemh1/ch06/fig_6-45_p33_3.png",
+   "clip": [
+    51.8,
+    292.6,
+    233.1,
+    373.5
+   ],
+   "width": 505,
+   "height": 226,
+   "bytes": 15286,
+   "status": "skipped"
+  },
+  {
+   "number": "6.47",
+   "panel": null,
+   "caption": "Fig. 6.47: Nine identical rectangles",
+   "page": 33,
+   "file": "iemh1/ch06/fig_6-47_p33_4.png",
+   "clip": [
+    51.8,
+    481.8,
+    297.6,
+    564.6
+   ],
+   "width": 684,
+   "height": 231,
+   "bytes": 7846,
+   "masked": 4,
+   "status": "skipped"
+  },
+  {
+   "number": "6.48",
+   "panel": null,
+   "caption": "Fig. 6.48: Lines from a vertex to",
+   "page": 34,
+   "file": "iemh1/ch06/fig_6-48_p34_0.png",
+   "clip": [
+    51.8,
+    70.1,
+    245.1,
+    157
+   ],
+   "width": 538,
+   "height": 243,
+   "bytes": 13695,
+   "status": "skipped"
+  },
+  {
+   "number": "6.49",
+   "panel": null,
+   "caption": "Fig. 6.49: A quarter circle and two",
+   "page": 34,
+   "file": "iemh1/ch06/fig_6-49_p34_1.png",
+   "clip": [
+    115.4,
+    182.1,
+    233.3,
+    315.1
+   ],
+   "width": 329,
+   "height": 371,
+   "bytes": 17593,
+   "status": "skipped"
+  },
+  {
+   "number": "6.50",
+   "panel": null,
+   "caption": "Fig. 6.50",
+   "page": 34,
+   "file": "iemh1/ch06/fig_6-50_p34_2.png",
+   "clip": [
+    54,
+    329.2,
+    218.2,
+    458.2
+   ],
+   "width": 457,
+   "height": 359,
+   "bytes": 14765,
+   "status": "skipped"
+  },
+  {
+   "number": "6.51",
+   "panel": null,
+   "caption": "Fig. 6.51",
+   "page": 34,
+   "file": "iemh1/ch06/fig_6-51_p34_3.png",
+   "clip": [
+    51.9,
+    479.5,
+    355.5,
+    624.4
+   ],
+   "width": 844,
+   "height": 404,
+   "bytes": 26203,
+   "masked": 9,
+   "status": "skipped"
+  },
+  {
+   "number": "6.53",
+   "panel": null,
+   "caption": "Fig. 6.53: Two congruent circles,",
+   "page": 35,
+   "file": "iemh1/ch06/fig_6-53_p35_0.png",
+   "clip": [
+    246.1,
+    103.1,
+    433.6,
+    235.4
+   ],
+   "width": 522,
+   "height": 368,
+   "bytes": 22572,
+   "status": "skipped"
+  },
+  {
+   "number": "6.52",
+   "panel": null,
+   "caption": "Fig. 6.52",
+   "page": 35,
+   "file": "iemh1/ch06/fig_6-52_p35_1.png",
+   "clip": [
+    91.1,
+    102.5,
+    433.6,
+    235.4
+   ],
+   "width": 952,
+   "height": 370,
+   "bytes": 132725,
+   "status": "skipped"
+  },
+  {
+   "number": "6.54",
+   "panel": null,
+   "caption": "Fig. 6.54",
+   "page": 35,
+   "file": "iemh1/ch06/fig_6-54_p35_2.png",
+   "clip": [
+    99.1,
+    310.2,
+    422.1,
+    415.3
+   ],
+   "width": 898,
+   "height": 293,
+   "bytes": 21799,
+   "masked": 6,
+   "status": "skipped"
+  },
+  {
+   "number": "6.55",
+   "panel": null,
+   "caption": "Fig. 6.55",
+   "page": 35,
+   "file": "iemh1/ch06/fig_6-55_p35_3.png",
+   "clip": [
+    151.5,
+    471,
+    347.2,
+    596.3
+   ],
+   "width": 545,
+   "height": 349,
+   "bytes": 47579,
+   "status": "skipped"
+  }
+ ]
+}

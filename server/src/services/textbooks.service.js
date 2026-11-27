@@ -4,6 +4,7 @@
 // bound to the real Prisma client.
 const realDb = require('../config/database')
 const { AppError } = require('../middleware/errorHandler')
+const { figureRefs, describeFigure } = require('../utils/figureRefs')
 
 const MAX_TOPICS = 3
 const num = (v) => (typeof v === 'bigint' ? Number(v) : v)
@@ -82,10 +83,47 @@ function createBooksService(db) {
     const derivedTopic = kind === 'summary'
       ? `Chapter ${c.number}: ${c.title} (summary)`
       : `${c.title}: ${topics.map((t) => `${t.number} ${t.title}`).join('; ')}`
-    return { book: bookOut(c.book), classLevel: c.book.class_level, chapter: { id: num(c.id), number: c.number, title: c.title }, kind, topics, topicLabel, derivedTopic }
+    const figures = await figuresFor(c.id, kind, topics)
+    return { book: bookOut(c.book), classLevel: c.book.class_level, chapter: { id: num(c.id), number: c.number, title: c.title }, kind, topics, topicLabel, derivedTopic, figures }
   }
 
-  return { listBooks, listChapters, getChapter, loadSource }
+  // The book's own figures this lesson may show: those whose home is one of the chosen
+  // topics, plus any the chosen topics' text mentions (a later section may build on an
+  // earlier figure). Whole chapter for a summary. Unmapped figures (no topic mentions
+  // them: exercise figures) never appear. Best-effort: a database without the figures
+  // table (SQL not applied yet) teaches exactly as before.
+  async function figuresFor(chapterId, kind, topics) {
+    try {
+      if (!db.textbook_figures) return []
+      const rows = await db.textbook_figures.findMany({
+        where: { chapter_id: chapterId, status: 'approved' },
+        select: { id: true, topic_id: true, number: true, panel: true, caption: true, width: true, height: true },
+        orderBy: [{ page: 'asc' }, { id: 'asc' }],
+      })
+      let keep = rows
+      if (kind !== 'summary') {
+        const ids = new Set(topics.map((t) => String(t.id)))
+        const mentioned = new Set(topics.flatMap((t) => figureRefs(t.text)))
+        keep = rows.filter((r) => (r.topic_id != null && ids.has(String(r.topic_id))) || mentioned.has(r.number))
+      }
+      // A caption that is only "Fig. 10.3" tells the teacher nothing: describe it with
+      // the book's own sentence that points at it.
+      const texts = topics.map((t) => t.text)
+      return keep.map((r) => ({ id: num(r.id), number: r.number, panel: r.panel || null, caption: describeFigure(r.caption, r.number, texts), width: r.width, height: r.height }))
+    } catch (e) {
+      console.error('[textbooks] figures unavailable (teaching without them):', e && e.message)
+      return []
+    }
+  }
+
+  // The PNG of one figure, or null.
+  async function figurePng(id) {
+    if (!/^\d{1,18}$/.test(String(id))) return null
+    const row = await db.textbook_figures.findUnique({ where: { id: BigInt(id) }, select: { png: true } })
+    return row ? Buffer.from(row.png) : null
+  }
+
+  return { listBooks, listChapters, getChapter, loadSource, figurePng }
 }
 
 module.exports = { createBooksService, booksService: createBooksService(realDb), MAX_TOPICS }

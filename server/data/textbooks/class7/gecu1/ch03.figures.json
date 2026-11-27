@@ -1,0 +1,394 @@
+{
+ "code": "gecu1",
+ "chapterNumber": 3,
+ "bodySize": 12.0,
+ "reviewed": true,
+ "figures": [
+  {
+   "number": "3.1",
+   "panel": null,
+   "caption": "Fig. 3.1: A torchlight",
+   "page": 1,
+   "file": "gecu1/ch03/fig_3-1_p1_0.png",
+   "clip": [
+    36.9,
+    400.9,
+    346.8,
+    564.0
+   ],
+   "width": 862,
+   "height": 454,
+   "bytes": 116543,
+   "masked": 10,
+   "status": "skipped"
+  },
+  {
+   "number": "3.2",
+   "panel": null,
+   "caption": "Fig. 3.2: An electric cell",
+   "page": 2,
+   "file": "gecu1/ch03/fig_3-2_p2_0.png",
+   "clip": [
+    367.1,
+    169.4,
+    556.5,
+    262.1
+   ],
+   "width": 527,
+   "height": 259,
+   "bytes": 61733,
+   "status": "approved"
+  },
+  {
+   "number": "3.3",
+   "panel": null,
+   "caption": "Fig. 3.3: A battery made up of (a) two cells (b) four cells",
+   "page": 2,
+   "file": "gecu1/ch03/fig_3-3_p2_1.png",
+   "clip": [
+    65.0,
+    609.2,
+    445.0,
+    705.2
+   ],
+   "width": 1057,
+   "height": 267,
+   "bytes": 167433,
+   "status": "approved"
+  },
+  {
+   "number": "3.4",
+   "panel": "(a)",
+   "caption": "Fig. 3.4: (a) A small incandescent",
+   "page": 3,
+   "file": "gecu1/ch03/fig_3-4_p3_0.png",
+   "clip": [
+    32.7,
+    289.7,
+    208.1,
+    610.6
+   ],
+   "width": 201,
+   "height": 598,
+   "bytes": 29198,
+   "handClip": [
+    32.7,
+    289.7,
+    104.6,
+    504.7
+   ],
+   "status": "approved"
+  },
+  {
+   "number": "3.5",
+   "panel": null,
+   "caption": "Fig. 3.5: An LED lamp for torch",
+   "page": 4,
+   "file": "gecu1/ch03/fig_3-5_p4_0.png",
+   "clip": [
+    64.4,
+    0.0,
+    592.8,
+    231.2
+   ],
+   "width": 1469,
+   "height": 348,
+   "bytes": 370528,
+   "masked": 2,
+   "handClip": [
+    64.4,
+    106.4,
+    592.8,
+    231.2
+   ],
+   "status": "approved"
+  },
+  {
+   "number": "3.6",
+   "panel": null,
+   "caption": "Fig. 3.6: LEDs of different colours",
+   "page": 4,
+   "file": "gecu1/ch03/fig_3-6_p4_1.png",
+   "clip": null,
+   "captionOnly": true,
+   "width": 0,
+   "height": 0,
+   "bytes": 0,
+   "status": "skipped"
+  },
+  {
+   "number": "3.7",
+   "panel": "(a)",
+   "caption": "Fig. 3.7: (a) An electric cell holder with two wires attached (b) An electric cell",
+   "page": 5,
+   "file": "gecu1/ch03/fig_3-7_p5_0.png",
+   "clip": [
+    103.0,
+    58.1,
+    526.8,
+    183.3
+   ],
+   "width": 1178,
+   "height": 349,
+   "bytes": 178996,
+   "status": "skipped"
+  },
+  {
+   "number": "3.8",
+   "panel": "(a)",
+   "caption": "Fig. 3.8: (a) An electric lamp holder with wires attached (b) An incandescent",
+   "page": 5,
+   "file": "gecu1/ch03/fig_3-8_p5_1.png",
+   "clip": [
+    146.1,
+    353.5,
+    548.2,
+    516.1
+   ],
+   "width": 1118,
+   "height": 453,
+   "bytes": 239395,
+   "status": "skipped"
+  },
+  {
+   "number": "3.9",
+   "panel": null,
+   "caption": "Fig. 3.9: An electrical circuit",
+   "page": 7,
+   "file": "gecu1/ch03/fig_3-9_p7_0.png",
+   "clip": [
+    93.1,
+    426.2,
+    528.5,
+    550.4
+   ],
+   "width": 1211,
+   "height": 346,
+   "bytes": 97707,
+   "beside": true,
+   "masked": 7,
+   "status": "rejected"
+  },
+  {
+   "number": "3.10",
+   "panel": null,
+   "caption": "Fig. 3.10: Making an LED glow",
+   "page": 8,
+   "file": "gecu1/ch03/fig_3-10_p8_0.png",
+   "clip": [
+    339.8,
+    48.9,
+    592.8,
+    474.8
+   ],
+   "width": 704,
+   "height": 1184,
+   "bytes": 329405,
+   "masked": 25,
+   "status": "skipped"
+  },
+  {
+   "number": "3.11",
+   "panel": null,
+   "caption": "Fig. 3.11: A switch",
+   "page": 9,
+   "file": "gecu1/ch03/fig_3-11_p9_0.png",
+   "clip": [
+    157.2,
+    282.3,
+    183.0,
+    307.0
+   ],
+   "width": 73,
+   "height": 69,
+   "bytes": 1909,
+   "status": "rejected"
+  },
+  {
+   "number": "3.12",
+   "panel": null,
+   "caption": "Fig. 3.12: An electrical",
+   "page": 9,
+   "file": "gecu1/ch03/fig_3-12_p9_1.png",
+   "clip": [
+    70.1,
+    315.0,
+    367.0,
+    658.3
+   ],
+   "width": 471,
+   "height": 945,
+   "bytes": 262178,
+   "masked": 1,
+   "handClip": [
+    70.1,
+    315,
+    239.3,
+    654.9
+   ],
+   "status": "approved"
+  },
+  {
+   "number": "3.13",
+   "panel": null,
+   "caption": "Fig. 3.13: Positive and negative",
+   "page": 11,
+   "file": "gecu1/ch03/fig_3-13_p11_0.png",
+   "clip": [
+    98.3,
+    55.4,
+    308.5,
+    154.2
+   ],
+   "width": 479,
+   "height": 276,
+   "bytes": 9784,
+   "masked": 5,
+   "handClip": [
+    98.3,
+    55.4,
+    270.7,
+    154.2
+   ],
+   "status": "approved"
+  },
+  {
+   "number": "3.14",
+   "panel": null,
+   "caption": "Fig. 3.14: A circuit diagram (a) with an incandescent lamp (b) with an LED lamp",
+   "page": 11,
+   "file": "gecu1/ch03/fig_3-14_p11_1.png",
+   "clip": [
+    147.6,
+    307.7,
+    526.8,
+    409.6
+   ],
+   "width": 1054,
+   "height": 284,
+   "bytes": 13301,
+   "status": "approved"
+  },
+  {
+   "number": "3.15",
+   "panel": "(a)",
+   "caption": "Fig. 3.15: (a) Conduction tester",
+   "page": 12,
+   "file": "gecu1/ch03/fig_3-15_p12_0.png",
+   "clip": [
+    339.2,
+    48.9,
+    592.8,
+    333.0
+   ],
+   "width": 705,
+   "height": 790,
+   "bytes": 202088,
+   "masked": 14,
+   "status": "skipped"
+  },
+  {
+   "number": "3.17",
+   "panel": null,
+   "caption": "Fig. 3.17",
+   "page": 15,
+   "file": "gecu1/ch03/fig_3-17_p15_0.png",
+   "clip": [
+    250.3,
+    98.8,
+    422.8,
+    176.0
+   ],
+   "width": 480,
+   "height": 215,
+   "bytes": 7730,
+   "status": "skipped"
+  },
+  {
+   "number": "3.18",
+   "panel": null,
+   "caption": "Fig. 3.18",
+   "page": 15,
+   "file": "gecu1/ch03/fig_3-18_p15_1.png",
+   "clip": [
+    246.4,
+    437.0,
+    429.2,
+    545.7
+   ],
+   "width": 509,
+   "height": 303,
+   "bytes": 12577,
+   "status": "skipped"
+  },
+  {
+   "number": "3.19",
+   "panel": null,
+   "caption": "Fig. 3.19",
+   "page": 15,
+   "file": "gecu1/ch03/fig_3-19_p15_2.png",
+   "clip": [
+    254.5,
+    437.0,
+    533.6,
+    706.5
+   ],
+   "width": 777,
+   "height": 750,
+   "bytes": 159467,
+   "masked": 11,
+   "status": "skipped"
+  },
+  {
+   "number": "3.20",
+   "panel": null,
+   "caption": "Fig. 3.20",
+   "page": 16,
+   "file": "gecu1/ch03/fig_3-20_p16_0.png",
+   "clip": [
+    89.4,
+    97.1,
+    447.6,
+    297.5
+   ],
+   "width": 996,
+   "height": 558,
+   "bytes": 28080,
+   "status": "skipped"
+  },
+  {
+   "number": "3.21",
+   "panel": null,
+   "caption": "Fig. 3.21",
+   "page": 16,
+   "file": "gecu1/ch03/fig_3-21_p16_1.png",
+   "clip": [
+    126.8,
+    515.5,
+    383.2,
+    587.6
+   ],
+   "width": 713,
+   "height": 202,
+   "bytes": 90539,
+   "status": "skipped"
+  },
+  {
+   "number": "3.22",
+   "panel": null,
+   "caption": "Fig. 3.22",
+   "page": 17,
+   "file": "gecu1/ch03/fig_3-22_p17_0.png",
+   "clip": [
+    148.1,
+    111.5,
+    528.8,
+    217.8
+   ],
+   "width": 1058,
+   "height": 296,
+   "bytes": 298940,
+   "status": "skipped"
+  }
+ ]
+}
