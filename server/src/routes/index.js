@@ -55,11 +55,23 @@ router.use('/books',        authenticate, require('./books'))
 // student is paid, and it returns no lesson content — only a name and asset URLs.
 router.use('/teacher',    require('./teacherIdentity'))
 
-// Teacher ⇄ student homework: rosters, setting work, and a student's own list.
+// Teacher <-> student homework: rosters, setting work, and a student's own list.
 // Not under /teacher — that prefix is the AI teacher's identity above. Not paid
 // either: homework is set BY a school, so gating it behind the student's own
 // subscription would let a lapsed plan hide work their teacher assigned.
+//
+// NOTE: /classroom and /teaching + /homework below are two implementations of the same
+// idea, from two branches that landed together. Both are mounted so neither app breaks
+// mid-merge; one of them should be retired deliberately rather than by a merge
+// resolution. /teaching is the newer and more complete of the two.
 router.use('/classroom',  require('./classroom'))
+
+// The human teacher's dashboard (teachers only — routes/teaching.js), and a student's
+// homework (routes/homework.js) and classes with their room links (routes/myClasses.js).
+// Not paywalled: these are the live classes, not app content.
+router.use('/teaching',   require('./teaching'))
+router.use('/homework',   require('./homework'))
+router.use('/my-classes', require('./myClasses'))
 
 // Paid.
 router.use('/ai',           paid(require('./ai')))
