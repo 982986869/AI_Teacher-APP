@@ -322,6 +322,13 @@ function kick() {
   }, 200)
 }
 
+// sendMail reports failure as { ok: false } rather than throwing. Unchecked, a mail that
+// never left would be marked sent and never retried.
+async function sendOrThrow(mail) {
+  const r = await sendMail(mail)
+  if (!r || !r.ok) throw new Error((r && r.error) || 'mail not sent')
+}
+
 async function drain(limit = BATCH) {
   const rows = await claim(limit)
   const out = { claimed: rows.length, sent: 0, failed: 0, skipped: 0 }
@@ -348,7 +355,7 @@ async function drain(limit = BATCH) {
           const [pu] = await db.$queryRawUnsafe(`SELECT name FROM "users" WHERE id = $1::uuid LIMIT 1`, row.recipient_user_id)
           if (pu && pu.name) args.name = pu.name
         }
-        await sendMail(Object.assign({ to: row.recipient_email }, BY_KIND.allocated(args)))
+        await sendOrThrow(Object.assign({ to: row.recipient_email }, BY_KIND.allocated(args)))
         await markSent(row.id)
         out.sent += 1
         continue
@@ -376,7 +383,7 @@ async function drain(limit = BATCH) {
         if (p && p.name) args.name = p.name
       }
 
-      await sendMail(Object.assign({ to: row.recipient_email }, make(args)))
+      await sendOrThrow(Object.assign({ to: row.recipient_email }, make(args)))
       await markSent(row.id)
       out.sent += 1
     } catch (e) {
