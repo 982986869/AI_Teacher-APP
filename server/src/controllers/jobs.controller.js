@@ -8,6 +8,7 @@ const { sendMail } = require('../services/mailer')
 const mailTemplates = require('../services/mailTemplates')
 const { GRACE_PERIOD_DAYS } = require('../services/accountDeletion')
 const sessionNotify = require('../services/sessionNotify.service')
+const meetRecording = require('../services/meetRecording.service')
 
 // Work that runs on a clock rather than on a person.
 //
@@ -96,4 +97,26 @@ async function sessionNotifications(req, res, next) {
   } catch (e) { next(e) }
 }
 
-module.exports = { requireJobSecret, deletionDigest, sessionNotifications }
+// POST /api/jobs/meet-recordings
+//
+// Finds the Meet recording for each lesson that has finished and does not have one yet,
+// and writes its link onto the session — where the admin Sessions card and both apps
+// already know how to show it.
+//
+// Run it HOURLY, not at the end of each lesson: Google processes a recording after the
+// meeting ends and the artifact is not there immediately. The job looks back over a
+// window, so a missed run costs nothing.
+async function meetRecordings(req, res, next) {
+  try {
+    if (!meetRecording.configured()) {
+      return ApiResponse.success(res, { skipped: true },
+        'Recordings are not configured: this needs the Meet service account (GOOGLE_MEET_SA_KEY + GOOGLE_MEET_IMPERSONATE), not the Calendar OAuth client.')
+    }
+    const hoursBack = Math.min(parseInt(req.body?.hoursBack || '48', 10) || 48, 24 * 14)
+    const out = await meetRecording.backfill({ hoursBack })
+    return ApiResponse.success(res, out,
+      `Checked ${out.checked} lesson(s): ${out.attached} recording(s) attached, ${out.pending} still pending.`)
+  } catch (e) { next(e) }
+}
+
+module.exports = { requireJobSecret, deletionDigest, sessionNotifications, meetRecordings }

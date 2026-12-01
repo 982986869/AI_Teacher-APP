@@ -22,11 +22,16 @@
 //
 // No new dependency: google-auth-library is already here for Google sign-in.
 
-const { JWT } = require('google-auth-library')
+const { JWT, OAuth2Client } = require('google-auth-library')
 const { config } = require('../../../config/env')
 
 const name = 'google'
 const SCOPE = 'https://www.googleapis.com/auth/meetings.space.created'
+// Reading back a conference's recordings after the lesson. Separate scope, and it must
+// be authorised for the service account alongside the one above or the recording job
+// gets a 403 while room creation keeps working — a confusing half-broken state.
+const SCOPE_READ = 'https://www.googleapis.com/auth/meetings.space.readonly'
+const SCOPES = [SCOPE, SCOPE_READ]
 const ENDPOINT = 'https://meet.googleapis.com/v2/spaces'
 
 // The service-account JSON, accepted either as base64 (easiest to put in an env var
@@ -56,13 +61,48 @@ function loadKey() {
   return sa
 }
 
-// One client per process. Tokens are short-lived but google-auth-library refreshes them
-// internally, so rebuilding this per call would only add latency.
+// TWO WAYS TO BE A USER
+//
+// The Meet REST API accepts only USER authentication — never a service account acting
+// as itself. There are two ways to satisfy that, and this supports both:
+//
+//   1. an OAuth refresh token belonging to a licensed Workspace user. Minted once by a
+//      human, on a laptop, with scripts/google-meet-token.js. Nothing to configure in
+//      the Admin console.
+//   2. a service account with DOMAIN-WIDE DELEGATION impersonating that user. Needs a
+//      super-admin to authorise the scopes in admin.google.com, and is the right answer
+//      when the rooms should not depend on one person's consent.
+//
+// The refresh token is tried first because it is the one a small team can set up in
+// five minutes. Both produce a token for the same Workspace user, so Meet cannot tell
+// them apart — and the rooms, the recordings and the Drive they land in are identical.
 let client = null
+let authMode = null
+
 function authClient() {
   if (client) return client
+  const g = config.meetings.google
+  const oauth = config.meetings.gcal   // the same Google account; reuse its credentials
+
+  // 1. OAuth refresh token — only if it was granted the Meet scopes. We cannot tell
+  //    from here which scopes a token carries, so an explicit opt-in avoids silently
+  //    trying a Calendar-only token and reporting a confusing 403.
+  if (String(process.env.GOOGLE_MEET_USE_OAUTH || '').trim() === '1') {
+    const missing = ['clientId', 'clientSecret', 'refreshToken'].filter((k) => !oauth[k])
+    if (missing.length) {
+      const e = new Error('GOOGLE_MEET_USE_OAUTH=1 needs the GOOGLE_CALENDAR_* client and refresh token, granted the Meet scopes')
+      e.code = 'MEETING_PROVIDER_UNCONFIGURED'
+      throw e
+    }
+    client = new OAuth2Client(oauth.clientId, oauth.clientSecret)
+    client.setCredentials({ refresh_token: oauth.refreshToken })
+    authMode = 'oauth'
+    return client
+  }
+
+  // 2. Service account + domain-wide delegation.
   const sa = loadKey()
-  const subject = config.meetings.google.impersonate
+  const subject = g.impersonate
   if (!subject) {
     const e = new Error('MEET_PROVIDER=google needs GOOGLE_MEET_IMPERSONATE (the Workspace user that will own the rooms)')
     e.code = 'MEETING_PROVIDER_UNCONFIGURED'
@@ -71,9 +111,10 @@ function authClient() {
   client = new JWT({
     email: sa.client_email,
     key: sa.private_key,
-    scopes: [SCOPE],
+    scopes: SCOPES,
     subject, // ← domain-wide delegation: act AS this Workspace user
   })
+  authMode = 'service-account'
   return client
 }
 
@@ -81,7 +122,7 @@ async function createRoom() {
   const auth = authClient()
   const { token } = await auth.getAccessToken()
   if (!token) {
-    const e = new Error('Could not mint a Google access token — check the service-account key and that domain-wide delegation is authorized for scope ' + SCOPE)
+    const e = new Error('Could not mint a Google access token — check the credential (' + (authMode || 'unknown') + ') and that it carries the scopes ' + SCOPES.join(' '))
     e.code = 'MEETING_PROVIDER_UNAUTHORIZED'
     throw e
   }
@@ -89,8 +130,24 @@ async function createRoom() {
   const res = await fetch(ENDPOINT, {
     method: 'POST',
     headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
-    // Only the access settings — Google assigns the code and URI itself.
-    body: JSON.stringify({ config: { accessType: 'OPEN', entryPointAccess: 'ALL' } }),
+    // Google assigns the code and URI itself; we set only the policy.
+    //
+    // autoRecordingGeneration starts the recording without anyone pressing anything —
+    // which is the only way an unattended lesson gets recorded, since the teacher may
+    // not think to, and a child certainly will not.
+    //
+    // It is NOT unconditional. Google defines it as recording "when a user with
+    // recording privileges joins", so it fires only if someone in the room holds a
+    // Workspace licence that permits recording. A teacher joining as an unlicensed
+    // guest produces a space that is configured to record and never does — silently.
+    // Whoever buys the licences needs to know that; see docs/recording.md.
+    body: JSON.stringify({
+      config: {
+        accessType: 'OPEN',
+        entryPointAccess: 'ALL',
+        artifactConfig: { recordingConfig: { autoRecordingGeneration: 'ON' } },
+      },
+    }),
   })
 
   const body = await res.text()
