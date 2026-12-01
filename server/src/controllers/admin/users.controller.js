@@ -168,8 +168,15 @@ async function createTeacher(req, res, next) {
   try {
     const name = String(req.body.name || '').trim()
     const email = String(req.body.email || '').trim().toLowerCase()
+    // Optional. An admin setting it can tell the teacher the password in the same
+    // breath; leaving it blank keeps the generated one, which is better when the admin
+    // and the teacher are not in the same room.
+    const chosen = req.body.password ? String(req.body.password) : ''
     if (!email || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new AppError('A valid email address is required', 422)
     if (!name) throw new AppError('A name is required — it is what students see on their timetable', 422)
+    // Same floor as the password reset, so a teacher's account cannot be weaker than
+    // any other account on the system.
+    if (chosen && chosen.length < 8) throw new AppError('A password must be at least 8 characters', 422)
 
     const existing = await db.$queryRawUnsafe(
       `SELECT id::text AS id, name, email, account_type, admin_role, deleted_at
@@ -193,7 +200,7 @@ async function createTeacher(req, res, next) {
 
     // role stays STUDENT: that enum means "is this an admin", and a teacher is not one.
     // account_type is what marks them as teaching staff — the same thing deriveScope reads.
-    const temp = Math.random().toString(36).slice(2, 10) + 'A1'
+    const temp = chosen || (Math.random().toString(36).slice(2, 10) + 'A1')
     const hash = await bcrypt.hash(temp, 12)
     const rows = await db.$queryRawUnsafe(
       `INSERT INTO "users" (id, name, email, "passwordHash", role, account_type, "createdAt", "updatedAt")
@@ -205,9 +212,14 @@ async function createTeacher(req, res, next) {
       targetLabel: email, after: { name, email, accountType: 'teacher' },
     })
 
-    // Shown once and never stored in readable form. The operator has to pass it on now.
-    return ApiResponse.created(res, { id: rows[0].id, email, created: true, temporaryPassword: temp },
-      `${email} created as a teacher. Give them the temporary password — it is not shown again.`)
+    // A password the admin chose is already known to them, so echoing it back would
+    // only put it on another screen. Only a GENERATED one is returned, and only once —
+    // it is stored as a hash and cannot be read back.
+    return ApiResponse.created(res,
+      { id: rows[0].id, email, created: true, temporaryPassword: chosen ? undefined : temp },
+      chosen
+        ? `${email} created as a teacher with the password you set.`
+        : `${email} created as a teacher. Give them the temporary password — it is not shown again.`)
   } catch (err) { next(err) }
 }
 

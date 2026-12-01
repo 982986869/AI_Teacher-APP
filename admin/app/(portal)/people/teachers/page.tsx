@@ -29,7 +29,7 @@ export default function TeachersPage() {
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(1)
   const [addOpen, setAddOpen] = useState(false)
-  const [form, setForm] = useState({ name: '', email: '' })
+  const [form, setForm] = useState({ name: '', email: '', password: '' })
   const [busy, setBusy] = useState(false)
   const [tempPw, setTempPw] = useState<{ email: string; password: string } | null>(null)
   const debounced = useDebounced(search, 350)
@@ -47,22 +47,36 @@ export default function TeachersPage() {
     setBusy(true)
     try {
       const r = await api<{ created: boolean; promoted: boolean; email: string; temporaryPassword?: string }>(
-        '/users/teachers', { method: 'POST', body: { name: form.name.trim(), email: form.email.trim() } })
+        '/users/teachers', {
+          method: 'POST',
+          body: {
+            name: form.name.trim(),
+            email: form.email.trim(),
+            // Left out entirely when blank, so the server generates one. Sending '' would
+            // read as "set the password to nothing".
+            ...(form.password ? { password: form.password } : {}),
+          },
+        })
       if (r.temporaryPassword) {
         // Held on screen rather than toasted away: it is shown once and the operator has
         // to pass it on. A toast that vanishes after four seconds loses it.
         setTempPw({ email: r.email, password: r.temporaryPassword })
       } else {
-        toast(r.promoted ? 'Existing account promoted to teacher' : 'Already a teacher', 'ok')
+        // Either the account was promoted, or the admin set the password themselves —
+        // in both cases there is nothing they do not already know, so no reveal screen.
+        toast(
+          r.promoted ? 'Existing account promoted to teacher'
+            : r.created ? 'Teacher added with the password you set'
+              : 'Already a teacher', 'ok')
         setAddOpen(false)
       }
-      setForm({ name: '', email: '' })
+      setForm({ name: '', email: '', password: '' })
       reload()
     } catch (e: any) { toast(e?.message || 'Could not add teacher', 'err') }
     finally { setBusy(false) }
   }
 
-  function closeAdd() { setAddOpen(false); setTempPw(null); setForm({ name: '', email: '' }) }
+  function closeAdd() { setAddOpen(false); setTempPw(null); setForm({ name: '', email: '', password: '' }) }
 
   return (
     <>
@@ -168,6 +182,21 @@ export default function TeachersPage() {
                 onChange={(e) => setForm({ ...form, email: e.target.value })} />
               <span style={{ fontSize: 11.5, color: S.faint }}>
                 If this address already has an account, that one is promoted — never a second account for the same person.
+              </span>
+            </div>
+            <div className="col" style={{ gap: 4 }}>
+              <label>Password <span className="faint" style={{ fontWeight: 600 }}>— optional</span></label>
+              <input className="input" type="text" value={form.password} placeholder="Leave empty to generate one"
+                autoComplete="new-password"
+                onChange={(e) => setForm({ ...form, password: e.target.value })} />
+              {/* type="text", not "password": the admin is setting someone else's
+                  password and has to read it back to them. Hiding it behind dots
+                  invites a typo nobody can see, for a secret that is about to be
+                  spoken aloud anyway. */}
+              <span style={{ fontSize: 11.5, color: form.password && form.password.length < 8 ? S.red : S.faint }}>
+                {form.password && form.password.length < 8
+                  ? 'At least 8 characters.'
+                  : 'Set one you can tell them now, or leave it blank and we will generate one.'}
               </span>
             </div>
             <div style={{

@@ -45,8 +45,14 @@ function monthGrid(year: number, month: number) {
   return Array.from({ length: 42 }, (_, i) => new Date(start.getFullYear(), start.getMonth(), start.getDate() + i))
 }
 
+// One label per student, used both in the box and in the datalist so a typed
+// value can be matched back exactly. Email always present where we have one:
+// four students share the name "Arpita".
+const studentLabel = (s: { name: string; email?: string; classLevel?: number | null }) =>
+  [s.name, s.email, s.classLevel != null ? `Class ${s.classLevel}` : null].filter(Boolean).join(' · ')
+
 const emptyForm = {
-  studentId: '', subject: '', mode: 'once' as 'once' | 'weekly',
+  studentId: '', studentLabel: '', studentEmail: '', subject: '', mode: 'once' as 'once' | 'weekly',
   time: '16:00', durationMin: '60', byWeekday: [] as number[], endsOn: '',
 }
 
@@ -79,7 +85,9 @@ export default function SchedulePage() {
     teacherId ? '/tuition/allocations' : null, { teacherId })
   // Only fetched while the pairing dialog is open: the full student roster is of no
   // use to the calendar and should not be pulled on every month change.
-  const allStudents = useApi<{ rows: TuitionStudent[] }>(pairOpen ? '/tuition/students' : null)
+  // Needed by BOTH dialogs now: the pairing panel, and the booking form, which
+  // offers every student rather than only those already paired with this teacher.
+  const allStudents = useApi<{ rows: TuitionStudent[] }>(pairOpen || dayOpen ? '/tuition/students' : null)
   const series = useApi<{ rows: LessonSeries[] }>(
     teacherId ? '/tuition/series' : null, { teacherId })
 
@@ -97,15 +105,28 @@ export default function SchedulePage() {
   // Only students this teacher is actually allocated to, and only for subjects they
   // are allocated FOR. Offering every student would invite a booking the server will
   // refuse, after the operator has filled the whole form in.
+  // Every student, with the subjects this teacher is already paired for.
+  //
+  // It used to list ONLY paired students, which made the first booking for a new
+  // student impossible from here — you had to go and make the pairing first, then come
+  // back. Now the pairing is a consequence of booking rather than a prerequisite for it.
   const students = useMemo(() => {
-    const seen = new Map<string, { id: string; name: string; subjects: string[] }>()
+    const paired = new Map<string, string[]>()
     for (const a of allocs.data?.rows || []) {
-      const cur = seen.get(a.studentId)
-      if (cur) cur.subjects.push(a.subject)
-      else seen.set(a.studentId, { id: a.studentId, name: a.studentName || a.studentEmail || 'Student', subjects: [a.subject] })
+      paired.set(a.studentId, [...(paired.get(a.studentId) || []), a.subject])
     }
-    return [...seen.values()]
-  }, [allocs.data])
+    const rows = (allStudents.data?.rows || []).map((s) => ({
+      id: s.id,
+      name: s.name || s.email || 'Student',
+      email: s.email || '',
+      classLevel: s.classLevel,
+      subjects: paired.get(s.id) || [],
+    }))
+    // Already-paired students first: they are who this teacher usually teaches, and a
+    // long alphabetical list buries them.
+    return rows.sort((a, b) =>
+      (b.subjects.length ? 1 : 0) - (a.subjects.length ? 1 : 0) || a.name.localeCompare(b.name))
+  }, [allocs.data, allStudents.data])
 
   const subjectsFor = (sid: string) => students.find((s) => s.id === sid)?.subjects || []
 
@@ -129,6 +150,20 @@ export default function SchedulePage() {
 
     setBusy(true)
     try {
+      // A student can now be booked before being paired. The pairing is what owns the
+      // permanent room, so create it first — otherwise every lesson with this student
+      // mints a fresh link and "the same room every week" quietly stops being true.
+      //
+      // Idempotent on the server: allocating an existing trio is a no-op, so this is
+      // safe on every save rather than only the first.
+      if (!subjectsFor(form.studentId).includes(form.subject.trim())) {
+        await api('/tuition/allocations', {
+          method: 'POST',
+          body: { teacherId, studentId: form.studentId, subject: form.subject.trim() },
+        })
+        allocs.reload()
+      }
+
       if (form.mode === 'weekly') {
         const r = await api<any>('/tuition/series', {
           method: 'POST',
@@ -460,35 +495,115 @@ export default function SchedulePage() {
                 <div className="row gap-8 wrap">
                   <div className="col" style={{ gap: 4, flex: '1 1 220px' }}>
                     <label>Student</label>
-                    {/* Name AND subject on every option. A bare name says nothing about
-                        what this teacher is paired with them FOR, and with one teacher
-                        covering several subjects that is the part an operator is
-                        actually choosing between. Never the teacher's name — the
-                        teacher is already chosen, one card above. */}
-                    <select value={form.studentId}
+                    {/* Just the name. Five names in this database belong to more than
+                        one student ("John Doe" is two accounts), so a name alone cannot
+                        always identify one — but it usually can, and demanding an email
+                        every time to cover the exception is a tax on the common case.
+                        When the name IS ambiguous, a second box appears and asks. */}
+                    <input
+                      className="input"
+                      list="student-names"
+                      placeholder="Type a name…"
+                      value={form.studentLabel || ''}
                       onChange={(e) => {
-                        const id = e.target.value
-                        const subs = students.find((s) => s.id === id)?.subjects || []
-                        // One subject means there is nothing to pick, so pick it. Making
-                        // someone choose from a list of one is a step that only exists
-                        // to be clicked through.
-                        setForm({ ...form, studentId: id, subject: subs.length === 1 ? subs[0] : '' })
-                      }}>
-                      <option value="">Choose…</option>
-                      {students.map((s) => (
-                        <option key={s.id} value={s.id}>
-                          {s.name} · {s.subjects.join(', ')}
-                        </option>
-                      ))}
-                    </select>
+                        const typed = e.target.value
+                        const key = typed.trim().toLowerCase()
+                        const hits = students.filter(
+                          (s) => s.name.toLowerCase() === key || (s.email || '').toLowerCase() === key)
+                        const only = hits.length === 1 ? hits[0] : null
+                        const subs = only ? only.subjects : []
+                        setForm({
+                          ...form,
+                          studentLabel: typed,
+                          studentId: only ? only.id : '',
+                          subject: subs.length === 1 ? subs[0] : (only ? form.subject : ''),
+                        })
+                      }}
+                    />
+                    <datalist id="student-names">
+                      {[...new Set(students.map((s) => s.name))].map((n) => <option key={n} value={n} />)}
+                    </datalist>
+
+                    {/* Only rendered when the name matched several people. */}
+                    {(() => {
+                      const key = (form.studentLabel || '').trim().toLowerCase()
+                      const hits = key ? students.filter((s) => s.name.toLowerCase() === key) : []
+                      if (hits.length < 2) return null
+                      return (
+                        <select value={form.studentId}
+                          onChange={(e) => {
+                            const id = e.target.value
+                            const subs = students.find((x) => x.id === id)?.subjects || []
+                            setForm({ ...form, studentId: id, subject: subs.length === 1 ? subs[0] : '' })
+                          }}>
+                          <option value="">{hits.length} students are called that — pick the email</option>
+                          {hits.map((h) => (
+                            <option key={h.id} value={h.id}>
+                              {h.email || '(no email)'}{h.classLevel != null ? ` · Class ${h.classLevel}` : ''}
+                            </option>
+                          ))}
+                        </select>
+                      )
+                    })()}
+
+                    <span style={{ fontSize: 11.5, color: form.studentLabel && !form.studentId ? S.red : S.faint }}>
+                      {!form.studentLabel
+                        ? 'Already paired students are listed first.'
+                        : form.studentId
+                          ? (subjectsFor(form.studentId).length
+                              ? 'Already paired with this teacher.'
+                              : 'Not paired yet — saving will create the pairing.')
+                          : students.some((x) => x.name.toLowerCase() === form.studentLabel.trim().toLowerCase())
+                            ? 'Pick which one from the list above.'
+                            : 'No student of that name — choose from the list.'}
+                    </span>
+                  </div>
+                  <div className="col" style={{ gap: 4, flex: '1 1 220px' }}>
+                    <label>Student email</label>
+                    {/* The same choice from the other side. Whoever is booking usually
+                        has one or the other to hand — a name from a phone call, an
+                        address from a message — and should not have to translate.
+                        Filling either fills the other, because both write studentId. */}
+                    <input
+                      className="input"
+                      list="student-emails"
+                      placeholder="student@example.com"
+                      value={form.studentId
+                        ? (students.find((x) => x.id === form.studentId)?.email || '')
+                        : (form.studentEmail || '')}
+                      onChange={(e) => {
+                        const typed = e.target.value
+                        const hit = students.find(
+                          (x) => (x.email || '').toLowerCase() === typed.trim().toLowerCase())
+                        const subs = hit ? hit.subjects : []
+                        setForm({
+                          ...form,
+                          studentEmail: typed,
+                          studentId: hit ? hit.id : '',
+                          // Filling the name box too is the point: one field answers both.
+                          studentLabel: hit ? hit.name : form.studentLabel,
+                          subject: subs.length === 1 ? subs[0] : (hit ? form.subject : ''),
+                        })
+                      }}
+                    />
+                    <datalist id="student-emails">
+                      {students.filter((x) => x.email).map((x) => <option key={x.id} value={x.email} />)}
+                    </datalist>
                   </div>
                   <div className="col" style={{ gap: 4, flex: '1 1 160px' }}>
                     <label>Subject</label>
-                    <select value={form.subject} disabled={!form.studentId}
-                      onChange={(e) => setForm({ ...form, subject: e.target.value })}>
-                      <option value="">Choose…</option>
-                      {subjectsFor(form.studentId).map((s) => <option key={s} value={s}>{s}</option>)}
-                    </select>
+                    {/* Also typeable: a student who is not paired yet has no subjects to
+                        offer, and the first lesson is exactly when a new subject starts. */}
+                    <input
+                      className="input"
+                      list="subject-options"
+                      placeholder="Physics"
+                      value={form.subject}
+                      onChange={(e) => setForm({ ...form, subject: e.target.value })}
+                    />
+                    <datalist id="subject-options">
+                      {subjectsFor(form.studentId).map((sub) => <option key={sub} value={sub} />)}
+                    </datalist>
                   </div>
                 </div>
 
@@ -548,6 +663,9 @@ export default function SchedulePage() {
                 }}>
                   <b style={{ color: S.ink }}>On save</b>
                   <ul style={{ margin: '6px 0 0', paddingLeft: 18 }}>
+                    {form.studentId && !subjectsFor(form.studentId).includes(form.subject.trim()) && form.subject.trim()
+                      ? <li><b>{teacher?.name}</b> will be paired with this student for {form.subject.trim()}, and both are emailed about it.</li>
+                      : null}
                     <li>The lesson uses this student and teacher&apos;s own permanent room.</li>
                     <li>Student and teacher are each emailed the link, separately.</li>
                     <li>Both get a reminder 10 minutes before it starts.</li>
@@ -635,16 +753,36 @@ export default function SchedulePage() {
             <div className="col" style={{ gap: 8, borderTop: '1px solid var(--hair)', paddingTop: 12 }}>
               <SectionLabel>Add one</SectionLabel>
               <div className="row gap-8 wrap">
-                <div className="col" style={{ gap: 4, flex: '1 1 220px' }}>
-                  <label>Student</label>
+                {/* Two ways into the same choice. Both <select>s are bound to
+                    studentId, so picking in either moves the other — an operator who
+                    knows the name uses the first, one holding an email address uses the
+                    second, and neither has to translate.
+
+                    Kept apart rather than concatenated because four students here are
+                    called "Arpita": a combined label made the list wide and still read
+                    as four near-identical rows. */}
+                <div className="col" style={{ gap: 4, flex: '1 1 200px' }}>
+                  <label>Student name</label>
                   <select value={newPair.studentId}
                     onChange={(e) => setNewPair({ ...newPair, studentId: e.target.value })}>
                     <option value="">Choose…</option>
                     {(allStudents.data?.rows || []).map((s) => (
                       <option key={s.id} value={s.id}>
-                        {s.name || s.email}{s.classLevel != null ? ` · Class ${s.classLevel}` : ''}
+                        {s.name || '(no name)'}{s.classLevel != null ? ` · Class ${s.classLevel}` : ''}
                       </option>
                     ))}
+                  </select>
+                </div>
+                <div className="col" style={{ gap: 4, flex: '1 1 240px' }}>
+                  <label>Student email</label>
+                  <select value={newPair.studentId}
+                    onChange={(e) => setNewPair({ ...newPair, studentId: e.target.value })}>
+                    <option value="">Choose…</option>
+                    {(allStudents.data?.rows || [])
+                      // Only those with an address: a pairing to a student we cannot
+                      // email is a lesson nobody will be told about.
+                      .filter((s) => !!s.email)
+                      .map((s) => <option key={s.id} value={s.id}>{s.email}</option>)}
                   </select>
                 </div>
                 <div className="col" style={{ gap: 4, flex: '1 1 150px' }}>
