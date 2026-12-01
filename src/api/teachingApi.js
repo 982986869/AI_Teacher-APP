@@ -25,6 +25,11 @@ export const markHomeworkDone = (id, done = true) =>
 
 // The student's live classes: [{ assignmentId, subject, classLevel, teacherName, roomLink,
 //   next: { startsAt, endsAt, joinOpensAt, state } | null }]
+// Files, links and notes an admin gave this student (/api/my-content).
+// [{ id, title, kind: 'file'|'link'|'note', subject, chapter, note, fileUrl, fileName, fileMime, linkUrl, addedAt, openedAt }]
+export const getMyContent = () => axiosInstance.get('/api/my-content').then((r) => data(r).items || []);
+export const markContentOpened = (id) => axiosInstance.post(`/api/my-content/${id}/opened`).then(data);
+
 export const getMyClasses = () => axiosInstance.get('/api/my-classes').then((r) => data(r).classes || []);
 
 // ── homework photos ────────────────────────────────────────────────────────────

@@ -86,10 +86,11 @@ export function upload<T = any>(
   path: string,
   form: FormData,
   onProgress?: (pct: number) => void,
+  method: 'POST' | 'PATCH' = 'POST',
 ): Promise<T> {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest()
-    xhr.open('POST', `/api/admin${path}`)
+    xhr.open(method, `/api/admin${path}`)
     const token = getToken()
     if (token) xhr.setRequestHeader('Authorization', `Bearer ${token}`)
     // Content-Type is deliberately NOT set — the browser must add the multipart

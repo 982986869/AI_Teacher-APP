@@ -70,6 +70,7 @@ import { getAnnouncements } from '../api/announcementsApi';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import OptionalUpdateBanner from '../components/OptionalUpdateBanner';
 import HomeworkCard from '../components/HomeworkCard';
+import TeacherContentCard from '../components/TeacherContentCard';
 import MyClassesCard from '../components/MyClassesCard';
 import { getParentReport } from '../api/parentApi';
 import { getResumeContext } from '../api/aiApi';
@@ -760,6 +761,11 @@ They cannot change anything or see your messages.`
             {/* ── 2·hw. homework from the student's teacher (hidden when there is none) ── */}
             <Appear delay={150}>
               <HomeworkCard />
+            </Appear>
+
+            {/* ── 2·tc. files, links and notes an admin gave this student (hidden when there are none) ── */}
+            <Appear delay={155}>
+              <TeacherContentCard />
             </Appear>
 
             {/* ── 2a. for you — books a teacher has shared with this class ── */}

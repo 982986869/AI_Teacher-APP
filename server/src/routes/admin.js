@@ -28,6 +28,7 @@ const errorLogsCtrl = require('../controllers/admin/errorLogs.controller')
 const aiCtrl = require('../controllers/admin/aiTeacher.controller')
 const uploadsCtrl = require('../controllers/admin/uploads.controller')
 const booksCtrl = require('../controllers/admin/books.controller')
+const scCtrl = require('../controllers/admin/studentContent.controller')
 
 const router = Router()
 
@@ -234,6 +235,19 @@ router.get('/books/content/:id', requirePermission('content.view'), booksCtrl.co
 router.post('/books/content/:id/status', requirePermission('content.edit'), booksCtrl.setStatus)
 router.patch('/books/content/:id', requirePermission('content.edit'), booksCtrl.updateContent)
 router.delete('/resources/chapters/:id', requirePermission('content.edit'), resCtrl.deleteChapter)
+
+// ── Personal content (one student or several, never a whole class) ─────────────
+// Files go on disk like other uploads (services/storage.js); 40 MB covers a big PDF.
+router.get('/student-content/students', requirePermission('content.view'), scCtrl.students)
+router.get('/student-content/students/:id', requirePermission('content.view'), scCtrl.studentItems)
+router.get('/student-content', requirePermission('content.view'), scCtrl.list)
+router.post('/student-content', requirePermission('content.edit'), pdfUpload.single('file'), scCtrl.create)
+router.get('/student-content/:id', requirePermission('content.view'), scCtrl.get)
+router.patch('/student-content/:id', requirePermission('content.edit'), pdfUpload.single('file'), scCtrl.update)
+router.post('/student-content/:id/recipients', requirePermission('content.edit'), scCtrl.addRecipients)
+router.delete('/student-content/:id/recipients/:studentId', requirePermission('content.edit'), scCtrl.removeRecipient)
+router.post('/student-content/:id/restore', requirePermission('content.edit'), scCtrl.restore)
+router.delete('/student-content/:id', requirePermission('content.edit'), scCtrl.remove)
 
 // ─── Audit Logs ────────────────────────────────────────────────────────────────
 router.get('/audit/facets', requirePermission('audit.view'), auditCtrl.facets)

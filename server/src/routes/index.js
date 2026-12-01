@@ -72,6 +72,8 @@ router.use('/classroom',  require('./classroom'))
 router.use('/teaching',   require('./teaching'))
 router.use('/homework',   require('./homework'))
 router.use('/my-classes', require('./myClasses'))
+// Files, links and notes an admin gave this one student (routes/myContent.js).
+router.use('/my-content', require('./myContent'))
 
 // Paid.
 router.use('/ai',           paid(require('./ai')))

@@ -1,6 +1,6 @@
 import {
   LayoutDashboard, UsersRound, BookOpen, Bot, BarChart3, Megaphone, Settings,
-  ScrollText, LineChart as LineChartIcon, GraduationCap, HeartHandshake, Video, BookUp,
+  ScrollText, LineChart as LineChartIcon, GraduationCap, HeartHandshake, Video, BookUp, Send,
   CalendarDays,
   type LucideIcon,
 } from 'lucide-react'
@@ -28,6 +28,7 @@ export const NAV: NavGroup[] = [
       { label: 'Content', href: '/cms', icon: BookOpen, perm: 'content.view' },
       { label: 'AI Teacher', href: '/ai-teacher', icon: Bot, perm: 'aiteacher.view' },
       { label: 'Books', href: '/books', icon: BookUp, perm: 'content.view' },
+      { label: 'Student Content', href: '/student-content', icon: Send, perm: 'content.view' },
       { label: 'Sessions', href: '/sessions', icon: Video, perm: 'content.view' },
       // Teacher-first booking for 1:1 tuition. Separate from Sessions, which is the
       // flat list of every class: this one answers "is this teacher free on Thursday",
@@ -64,6 +65,7 @@ export const ROUTE_META: Record<string, { title: string; parent?: string }> = {
   '/ai-teacher': { title: 'AI Teacher' },
   '/sessions': { title: 'Sessions' },
   '/schedule': { title: 'Schedule Call' },
+  '/student-content': { title: 'Student Content' },
   '/reports': { title: 'Reports' },
   '/analytics': { title: 'Analytics' },
   '/announcements': { title: 'Announcements' },
