@@ -23,6 +23,12 @@ export default function FigureBoard({ figure, step, renderFallback }) {
   const [failed, setFailed] = useState(false);
   const [frameFailed, setFrameFailed] = useState(false);
   const [open, setOpen] = useState(false);
+  const [loaded, setLoaded] = useState(false);
+  const [boxW, setBoxW] = useState(0);
+  const [hintFull, setHintFull] = useState(true);
+  const fade = useRef(new Animated.Value(0)).current;
+  const pulse = useRef(new Animated.Value(0.55)).current;
+  const { width: winW, height: winH } = useWindowDimensions();
   const parts = figure && figure.diagram && Array.isArray(figure.parts) ? figure.parts : [];
   const P = parts.length;
   // The frame for this beat. Before the first beat: the first part of a building
@@ -30,12 +36,49 @@ export default function FigureBoard({ figure, step, renderFallback }) {
   const frame = P ? (Number.isInteger(step) && step >= 0 && step <= 2 * P ? step : (figure.build !== false ? 1 : 0)) : 0;
   const finalUri = figure ? figureUri(figure) : null;
   const uri = figure ? (frameFailed ? finalUri : figureUri(figure, frame)) : null;
-  useEffect(() => { setFailed(false); setFrameFailed(false); }, [finalUri]);
+
+  // A new picture (not a new frame of the same one) starts over: placeholder, fade-in, hint.
+  useEffect(() => {
+    setFailed(false); setFrameFailed(false); setLoaded(false); setHintFull(true); fade.setValue(0);
+  }, [finalUri, fade]);
+
+  // A soft breathing placeholder while the picture is on its way (usually prefetched,
+  // so this is a blink), never an empty white hole.
+  useEffect(() => {
+    if (loaded) return undefined;
+    const loop = Animated.loop(Animated.sequence([
+      Animated.timing(pulse, { toValue: 1, duration: 650, useNativeDriver: true }),
+      Animated.timing(pulse, { toValue: 0.55, duration: 650, useNativeDriver: true }),
+    ]));
+    loop.start();
+    return () => loop.stop();
+  }, [loaded, pulse]);
+
+  // "Tap to zoom" reads in full for a few seconds, then shrinks to its icon.
+  useEffect(() => {
+    if (!loaded) return undefined;
+    const t = setTimeout(() => setHintFull(false), 4000);
+    return () => clearTimeout(t);
+  }, [loaded]);
+
   if (!finalUri || failed) return renderFallback ? renderFallback() : null;
   const ratio = figure.width > 0 && figure.height > 0 ? figure.width / figure.height : 4 / 3;
   // The part she is talking about now (frame numbers: diagramSync.js).
   const lit = !P || frame === 0 ? -1 : (figure.build !== false && frame <= P ? frame - 1 : frame - P - 1);
   const litLabel = lit >= 0 && parts[lit] ? parts[lit].label : '';
+
+  // As big as the card allows: full card width, capped by a share of the screen height
+  // so a tall figure still fits beside / under the notes. The picture box takes the
+  // figure's own shape (no letterbox bands), centred in the card.
+  const maxH = winW > winH ? winH * 0.62 : winH * 0.42;
+  const avail = Math.max(0, boxW - 14); // 6 pt padding + 1 pt border each side
+  const imgW = avail ? Math.min(avail, maxH * ratio) : 0;
+  const imgH = imgW ? imgW / ratio : 0;
+
+  const onLoad = () => {
+    setLoaded(true);
+    Animated.timing(fade, { toValue: 1, duration: 320, useNativeDriver: true }).start();
+  };
 
   return (
     <View style={s.wrap}>
@@ -49,20 +92,37 @@ export default function FigureBoard({ figure, step, renderFallback }) {
       </View>
       <Pressable
         onPress={() => setOpen(true)}
+        onLayout={(e) => setBoxW(e.nativeEvent.layout.width)}
         accessibilityRole="imagebutton"
         accessibilityLabel={`${figure.label}${figure.text ? `: ${figure.text}` : ''}. Tap to open it full screen and zoom.`}
-        style={({ pressed }) => [s.frame, pressed && { opacity: 0.85 }]}
+        style={({ pressed }) => [s.frame, pressed && { opacity: 0.88 }]}
       >
-        <CrossFadeImage
-          uri={uri}
-          // Contain, never crop: a cut-off label is a wrong figure. Tall figures letterbox.
-          style={[s.img, { aspectRatio: ratio }]}
-          // A missing frame falls back to the finished picture; a missing picture to the board.
-          onError={(bad) => { if (bad !== finalUri) setFrameFailed(true); else setFailed(true); }}
-        />
-        <View style={s.zoomHint} pointerEvents="none">
-          <Maximize2 size={13} color="#fff" strokeWidth={2.4} />
-        </View>
+        {!!imgW && (
+          <View style={{ width: imgW, height: imgH, alignSelf: 'center' }}>
+            {!loaded && <Animated.View style={[StyleSheet.absoluteFill, s.placeholder, { opacity: pulse }]} />}
+            <Animated.View style={[StyleSheet.absoluteFill, {
+              opacity: fade,
+              transform: [{ scale: fade.interpolate({ inputRange: [0, 1], outputRange: [0.985, 1] }) }],
+            }]}>
+              <CrossFadeImage
+                // A new picture remounts it, so its first load fades in and clears the placeholder again.
+                key={finalUri}
+                uri={uri}
+                // Contain, never crop: a cut-off label is a wrong figure.
+                style={StyleSheet.absoluteFill}
+                onFirstLoad={onLoad}
+                // A missing frame falls back to the finished picture; a missing picture to the board.
+                onError={(bad) => { if (bad !== finalUri) setFrameFailed(true); else setFailed(true); }}
+              />
+            </Animated.View>
+          </View>
+        )}
+        {loaded && (
+          <View style={[s.zoomHint, hintFull && s.zoomHintFull]} pointerEvents="none">
+            <Maximize2 size={12} color="#fff" strokeWidth={2.4} />
+            {hintFull && <Text style={s.zoomHintTxt}>Tap to zoom</Text>}
+          </View>
+        )}
       </Pressable>
       {!!figure.text && <Text style={s.caption}>{figure.text}</Text>}
       <FigureViewer visible={open} onClose={() => setOpen(false)} uri={finalUri} figure={figure} ratio={ratio} />
@@ -75,7 +135,8 @@ export default function FigureBoard({ figure, step, renderFallback }) {
 // between frames (swapping the source of a visible <Image> can show an empty frame
 // on Android while it decodes).
 const FADE_MS = 320;
-function CrossFadeImage({ uri, style, onError }) {
+function CrossFadeImage({ uri, style, onError, onFirstLoad }) {
+  const first = useRef(true);
   const [layers, setLayersState] = useState({ a: uri, b: null, front: 'a' });
   const layersRef = useRef(layers);
   const setLayers = (L) => { layersRef.current = L; setLayersState(L); };
@@ -113,6 +174,7 @@ function CrossFadeImage({ uri, style, onError }) {
 
   const onLoad = (layer) => () => {
     loaded.current[layer] = true;
+    if (first.current) { first.current = false; if (onFirstLoad) onFirstLoad(); }
     const p = pending.current;
     if (p && p.layer === layer && layersRef.current[layer] === p.uri) { pending.current = null; fadeTo(layer); }
   };
@@ -252,9 +314,15 @@ const s = StyleSheet.create({
   // The part she is talking about — the same amber as its highlight in the picture.
   now: { flexShrink: 1, backgroundColor: '#FFF0C2', borderColor: '#E09A00', borderWidth: 1, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 2 },
   nowText: { fontSize: 12, fontWeight: '700', color: '#7A4D00', fontFamily: F.bold },
-  frame: { borderRadius: 10, borderWidth: 1, borderColor: '#E4E4DF', backgroundColor: '#fff', overflow: 'hidden', padding: 4 },
-  img: { width: '100%', maxHeight: 320 },
-  zoomHint: { position: 'absolute', right: 6, bottom: 6, width: 24, height: 24, borderRadius: 12, backgroundColor: 'rgba(17,24,39,0.55)', alignItems: 'center', justifyContent: 'center' },
+  // White paper with a soft lift, so the book figure reads as a printed page on the board.
+  frame: {
+    borderRadius: 12, borderWidth: 1, borderColor: '#E4E4DF', backgroundColor: '#fff', overflow: 'hidden', padding: 6,
+    shadowColor: '#1B2433', shadowOpacity: 0.08, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, elevation: 2,
+  },
+  placeholder: { borderRadius: 8, backgroundColor: '#EEF0F3' },
+  zoomHint: { position: 'absolute', right: 8, bottom: 8, height: 26, minWidth: 26, borderRadius: 13, paddingHorizontal: 7, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(17,24,39,0.62)' },
+  zoomHintFull: { paddingHorizontal: 10 },
+  zoomHintTxt: { color: '#fff', fontSize: 11, marginLeft: 5, fontFamily: F.semi },
   caption: { marginTop: 6, fontSize: 12, lineHeight: 17, fontStyle: 'italic', color: INK2, fontFamily: F.reg },
 });
 

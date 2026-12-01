@@ -1701,7 +1701,11 @@ export default function LiveTeachingPlayer({ lesson, subject, ttsOk = true, star
   // the doubt takes that slot, and only once she has actually drawn something.
   const showDoubtSide = !!qa && boardEls.length > 0;
   const boardHighlight = (curBeat && curBeat.highlight && curBeat.highlight.length) ? curBeat.highlight : keyTerms;
-  const sideW = Math.round(Math.min(380, winW * 0.4));
+  // A real book figure is the main thing on its slide: it gets the larger share of the
+  // board (her notes are short there); drawn boards keep the usual 40 % column.
+  const sideW = scene.boardType === 'figure'
+    ? Math.round(Math.min(620, winW * 0.58))
+    : Math.round(Math.min(380, winW * 0.4));
   // Portrait stacks the speed pill above the call row, so the caption sits higher.
   const ctlTop = portrait ? 16 + 50 + 12 + 50 : 16 + 50;
   const capBottom = (controlsOn ? ctlTop + 16 : 14) + insets.bottom;
