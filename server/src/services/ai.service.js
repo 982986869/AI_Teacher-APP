@@ -12,6 +12,7 @@ const { normalizeAnimation } = require('../utils/slideAnimation')
 const { booksService } = require('./textbooks.service')
 const { bookLessonCache } = require('./bookLessonCache')
 const { PROMPT_VERSION } = require('../prompts/lessonGeneration.prompt')
+const { diagramService } = require('./diagrams')
 
 // Best-effort: resolve the lesson's chapter from its topic so progress can roll up
 // by chapter. Reuses the 99.6%-accurate concept resolver; never blocks generation.
@@ -276,6 +277,8 @@ async function generateLesson({ userId, topic, subject, gradeLevel, board, strea
     } else {
       payload = await getAIProvider().generateLesson(topic, subject, gradeLevel, profile, src, { onProgress: progress })
       generationModel = config.ai.lessonModel
+      // Draw the slides' diagrams once, here, before the lesson is saved or cached.
+      payload = await diagramService.attachDiagrams(payload)
     }
     progress('saving')
 

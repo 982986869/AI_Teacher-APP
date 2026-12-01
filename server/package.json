@@ -31,7 +31,10 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.52.0",
+    "@hpcc-js/wasm-graphviz": "^1.30.0",
     "@prisma/client": "^5.22.0",
+    "@rdkit/rdkit": "^2026.9.3",
+    "@resvg/resvg-js": "^2.6.2",
     "bcryptjs": "^2.4.3",
     "compression": "^1.8.1",
     "cors": "^2.8.5",
@@ -46,7 +49,9 @@
     "nodemailer": "^9.1.1",
     "pdf-parse": "^2.4.5",
     "socket.io": "^4.8.3",
-    "validator": "^13.15.35"
+    "validator": "^13.15.35",
+    "vega": "^6.4.0",
+    "vega-lite": "^6.5.0"
   },
   "devDependencies": {
     "nodemon": "^3.1.7",

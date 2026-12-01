@@ -17,6 +17,7 @@ import { useEventListener } from 'expo';
 import VoicePicker from './VoicePicker';
 import { directLesson } from './teachingDirector';
 import { figureUri } from '../../api/textbooksApi';
+import { diagramFrameList } from './diagramSync';
 import { focusTarget } from './cameraDirector';
 import { freshLearner, observe, assess } from './emotionEngine';
 import { ACTIONS, freshPedagogy, observePedagogy, decideNextAction, personalizedRecap, continuationHint, openingBridge } from './pedagogyEngine';
@@ -714,13 +715,18 @@ export default function LiveTeachingPlayer({ lesson, subject, ttsOk = true, star
   // The Teaching Director choreographs the lesson into scenes-of-beats. The player
   // just executes that timeline (speak this line ↔ draw this board step ↔ this face).
   const scenes = useMemo(() => directLesson(lesson || {}), [lesson]);
-  // Download the lesson's textbook figures up front, so each is already on the phone
+  // Download the lesson's pictures (book figures + drawn diagrams) up front, so each is already on the phone
   // when its slide comes up. Best-effort: a failed prefetch just loads on demand (and
   // a figure that cannot load at all falls back to the slide's ordinary board).
   useEffect(() => {
     scenes.forEach((sc) => {
-      const uri = sc && sc.figure ? figureUri(sc.figure.id) : null;
-      if (uri) Image.prefetch(uri).catch(() => {});
+      if (!sc || !sc.figure) return;
+      // A drawn diagram: every frame it builds through, so each step lands instantly.
+      const frames = sc.figure.diagram ? diagramFrameList(sc.figure) : [0];
+      frames.forEach((f) => {
+        const uri = figureUri(sc.figure, f);
+        if (uri) Image.prefetch(uri).catch(() => {});
+      });
     });
   }, [scenes]);
   // Fallback highlight set — the lesson's key terms. When a beat carries no explicit
@@ -971,7 +977,9 @@ export default function LiveTeachingPlayer({ lesson, subject, ttsOk = true, star
     // in harder on command; otherwise auto-zoom on any board that BUILDS.
     const act = curBeat && curBeat.boardAction && curBeat.boardAction.action;
     const wantZoom = act === 'zoom' || act === 'focus';
-    if (mode !== M.TEACHING || (!ZOOM_BOARDS.includes(scene.boardType) && !wantZoom)) { focusZoom.setValue(1); return undefined; }
+    // A drawn diagram building part by part leans in like any other building board.
+    const building = scene.boardType === 'figure' && scene.figure && Array.isArray(scene.figure.parts) && scene.figure.parts.length > 0;
+    if (mode !== M.TEACHING || (!ZOOM_BOARDS.includes(scene.boardType) && !building && !wantZoom)) { focusZoom.setValue(1); return undefined; }
     const peak = wantZoom ? 1.11 : 1.05;
     const a = Animated.sequence([
       Animated.timing(focusZoom, { toValue: peak, duration: wantZoom ? 540 : 460, easing: Easing.out(Easing.cubic), useNativeDriver: true }),

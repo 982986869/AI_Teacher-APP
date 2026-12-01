@@ -42,3 +42,24 @@ test('a bad figure value is ignored', () => {
 test('a caption that is only the number leaves no caption text', () => {
   assert.equal(normalizeFigure({ id: 3, number: '9.3', caption: 'Figure 9.3' }).text, '');
 });
+
+// ── Diagrams the server drew for a slide (same board, different source) ───────────
+const KEY = '0123456789abcdef0123456789abcdef';
+
+test('a drawn diagram becomes the same picture board, labelled by its kind, not "from your book"', () => {
+  const dg = { diagram: KEY, kind: 'cycle', caption: 'The water cycle', width: 1600, height: 1455 };
+  const scenes = buildScenes({ lessonTitle: 'Water', slides: [slide(1), slide(2, { visualData: { keyPoints: ['sun heats water'], figure: dg } }), slide(3), slide(4)] });
+  const sc = scenes.find((s) => s.slideIndex === 1 && s.boardType === 'figure');
+  assert.ok(sc);
+  assert.deepEqual(sc.figure, { diagram: KEY, kind: 'cycle', label: 'Cycle', text: 'The water cycle', width: 1600, height: 1455 });
+  assert.match(sc.kicker, /SEE IT DRAWN/);
+  assert.doesNotMatch(sc.kicker, /BOOK/);
+  assert.equal(sc.fallbackBoardType, 'concept');
+});
+
+test('a bad diagram key or kind is handled safely', () => {
+  for (const bad of [{ diagram: 'x' }, { diagram: KEY.toUpperCase() }, { diagram: '../../etc/passwd' }, { diagram: `${KEY}0` }]) assert.equal(normalizeFigure(bad), null);
+  assert.equal(normalizeFigure({ diagram: KEY, kind: 'constructor' }).label, 'Diagram');
+  assert.equal(normalizeFigure({ diagram: KEY, kind: 'graph' }).label, 'Graph');
+});
+

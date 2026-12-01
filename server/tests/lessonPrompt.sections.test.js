@@ -20,5 +20,5 @@ test('summary rules: revise slide names topics, not a list of section numbers', 
 })
 
 test('prompt version bumped so cached book lessons regenerate', () => {
-  assert.equal(PROMPT_VERSION, 6)
+  assert.equal(PROMPT_VERSION, 9)
 })

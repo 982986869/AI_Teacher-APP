@@ -35,6 +35,7 @@ const {
   buildKnowledgeMessages,
 } = require('../../prompts/knowledgeAnswer.prompt')
 const { normalizeAnimation } = require('../../utils/slideAnimation')
+const { normalizeDiagramSpec } = require('../../services/diagrams/spec')
 const { trimToLastSentence } = require('../../utils/responseGuard')
 
 const VISUAL_TYPES = ['DIAGRAM', 'CHART', 'EXAMPLE', 'ANALOGY', 'FORMULA', 'NONE']
@@ -680,6 +681,19 @@ function parseAndValidateLesson(raw, { figures } = {}) {
       usedFigs.add(figId)
       const f = figById.get(figId)
       visualData = { ...visualData, figure: { id: f.id, number: f.number, caption: f.caption, width: f.width, height: f.height } }
+    }
+
+    // A diagram the server should draw for this slide (services/diagrams). Only the
+    // cleaned spec is kept, under its own key; attachDiagrams() later draws it or
+    // removes it. A slide that already shows a book figure never gets one.
+    const rawDiagram = slide.diagram !== undefined ? slide.diagram : visualData.diagram
+    if (visualData.diagram !== undefined || visualData.drawSpec !== undefined) {
+      visualData = { ...visualData }; delete visualData.diagram; delete visualData.drawSpec
+    }
+    const drawSpec = visualData.figure ? null : normalizeDiagramSpec(rawDiagram)
+    if (drawSpec) visualData = { ...visualData, drawSpec }
+    else if (rawDiagram != null && !visualData.figure) {
+      console.warn(`[lesson] slide ${i + 1}: diagram dropped (not a drawable spec):`, JSON.stringify(rawDiagram).slice(0, 300))
     }
 
     const check = normalizeCheck(slide.check)

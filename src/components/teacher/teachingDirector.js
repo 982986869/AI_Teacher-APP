@@ -26,6 +26,7 @@
 import { buildScenes } from './teachingScenes';
 import { cameraForBeat } from './cameraDirector';
 import { openerFor } from './teacherPersona';
+import { diagramFrames } from './diagramSync';
 
 // ── the nine reusable choreography templates ──────────────────────────────────
 export const TEMPLATES = [
@@ -268,7 +269,7 @@ function directScene(scene, opts = {}) {
     if ((opts.first || changedMd || ALWAYS_LEAD.has(template)) && mBeats[0] && mBeats[0].say) {
       mBeats[0] = { ...mBeats[0], say: `${openerFor(template)} ${mBeats[0].say}` };
     }
-    return { ...scene, template, beats: mBeats, directed: true };
+    return { ...scene, template, beats: withDiagramFrames(scene, mBeats), directed: true };
   }
 
   const clauses = toClauses(scene.teacherLine);
@@ -316,7 +317,17 @@ function directScene(scene, opts = {}) {
     beats[0] = { ...beats[0], say: `${openerFor(template)} ${beats[0].say}` };
   }
 
-  return { ...scene, template, beats };
+  return { ...scene, template, beats: withDiagramFrames(scene, beats) };
+}
+
+// A diagram the server drew in parts: each beat's board step is the FRAME to show —
+// the parts she has named so far, the one she is naming lit (diagramSync.js). A
+// silent beat keeps the frame of the beat before it.
+function withDiagramFrames(scene, beats) {
+  const fig = scene.boardType === 'figure' && scene.figure;
+  if (!fig || !fig.diagram || !Array.isArray(fig.parts) || !fig.parts.length) return beats;
+  const frames = diagramFrames(beats.map((b) => b.say || ''), fig);
+  return beats.map((b, i) => ({ ...b, boardStep: frames[i] }));
 }
 
 // ── choreograph a whole lesson ────────────────────────────────────────────────
@@ -336,4 +347,4 @@ export function directLesson(lesson) {
 }
 
 // Exposed for tests / tooling: how a single scene would be choreographed.
-export { directScene, templateFor, boardTotalFor };
+export { directScene, templateFor, boardTotalFor, withDiagramFrames };

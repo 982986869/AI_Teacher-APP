@@ -159,6 +159,7 @@ function kickerFor(boardType, idx) {
     case 'proof': return `${idx} · THE PROOF, VISUALLY`;
     case 'annotated': return `${idx} · SEE IT DRAWN`;
     case 'figure': return `${idx} · FROM YOUR BOOK`;
+    case 'drawnDiagram': return `${idx} · SEE IT DRAWN`;
     case 'mistake': return 'COMMON MISTAKE';
     case 'summary': return 'RECAP';
     case 'quickCheck': return 'QUICK CHECK';
@@ -234,18 +235,36 @@ function boardTypeFor(slide, i, total, triangleLesson) {
   return 'concept';
 }
 
-// { id, number, caption, width, height } from the slide, or null. The caption is
-// split into the "Figure 6.1" label and the words after it, which the board prints
-// under the picture.
+// The picture on a slide's board, or null. Two sources, one shape:
+//  - a figure from the student's textbook: { id, number, caption, width, height } —
+//    the caption is split into the "Figure 6.1" label and the words after it;
+//  - a diagram the server drew from the lesson's own description:
+//    { diagram: <32-hex key>, kind, caption, width, height } — labelled by its kind
+//    ("Graph", "Cycle"…), the caption is its title.
+const DIAGRAM_KEY = /^[0-9a-f]{32}$/;
+const DIAGRAM_LABELS = { flow: 'Flowchart', cycle: 'Cycle', tree: 'Classification', molecule: 'Structure', graph: 'Graph' };
+
 export function normalizeFigure(f) {
   if (!f || typeof f !== 'object') return null;
+  const caption = String(f.caption || '').replace(/\s+/g, ' ').trim();
+  const width = Number(f.width) > 0 ? Number(f.width) : 0;
+  const height = Number(f.height) > 0 ? Number(f.height) : 0;
+  if (typeof f.diagram === 'string') {
+    if (!DIAGRAM_KEY.test(f.diagram)) return null;
+    const kind = Object.prototype.hasOwnProperty.call(DIAGRAM_LABELS, f.kind) ? f.kind : '';
+    const out = { diagram: f.diagram, kind, label: DIAGRAM_LABELS[kind] || 'Diagram', text: caption, width, height };
+    // The parts the board builds / highlights as she names them (diagramSync.js).
+    const parts = Array.isArray(f.parts) ? f.parts.slice(0, 10).map((pt) => ({
+      label: String((pt && pt.label) || '').slice(0, 80),
+      keys: Array.isArray(pt && pt.keys) ? pt.keys.filter((k) => typeof k === 'string' && k.trim()).slice(0, 12).map((k) => k.slice(0, 60)) : [],
+    })).filter((pt) => pt.label || pt.keys.length) : [];
+    if (parts.length) { out.parts = parts; out.build = f.build !== false; }
+    return out;
+  }
   const id = Number(f.id);
   if (!Number.isInteger(id) || id <= 0) return null;
   const number = String(f.number || '').trim();
-  const caption = String(f.caption || '').replace(/\s+/g, ' ').trim();
   const text = caption.replace(/^Fig(?:ure)?\.?\s*\d{1,2}\.\d{1,2}\.?\s*/i, '').trim();
-  const width = Number(f.width) > 0 ? Number(f.width) : 0;
-  const height = Number(f.height) > 0 ? Number(f.height) : 0;
   return { id, number, label: number ? `Figure ${number}` : 'Figure', text, width, height };
 }
 
@@ -330,7 +349,8 @@ function buildScene(slide, i, total, triangleLesson) {
   if (fig) {
     scene.fallbackBoardType = boardType;
     scene.boardType = 'figure';
-    scene.kicker = kickerFor('figure', i + 1);
+    // A drawn diagram is not from the book: never call it that.
+    scene.kicker = kickerFor(fig.diagram ? 'drawnDiagram' : 'figure', i + 1);
     scene.figure = fig;
   }
 
@@ -470,7 +490,7 @@ export function buildScenes(lesson) {
   }
 
   // Re-number kickers after any insertion.
-  scenes.forEach((sc, i) => { sc.kicker = kickerFor(sc.boardType, i + 1); });
+  scenes.forEach((sc, i) => { sc.kicker = kickerFor(sc.boardType === 'figure' && sc.figure && sc.figure.diagram ? 'drawnDiagram' : sc.boardType, i + 1); });
 
   // Closing check-in \u2014 a DIFFERENT LLM check if available, else a key-term self-check.
   const endCheck = llmChecks.find((sc) => sc !== usedMid);

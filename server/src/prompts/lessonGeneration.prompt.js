@@ -85,7 +85,7 @@ OUTPUT CONTRACT (critical):
 - If the user message contains a SOURCE MATERIAL block, it is the student's own textbook and is authoritative for content, order and terminology.
 - Respond with ONE valid JSON object and NOTHING else — no markdown, no code fences, no commentary.
 - 7 to 10 slides, each teaching EXACTLY ONE idea, in a logical build. Keep it COMPACT so the JSON is always complete and valid.
-- Per slide output these keys: slideNumber, slideTitle, explanation, narrationText, visualType, visualData — plus OPTIONALLY "check" AND its paired "reteach" (see below) on 1 to 2 key concept slides. The app fills in everything else automatically.
+- Per slide output these keys: slideNumber, slideTitle, explanation, narrationText, visualType, visualData — plus OPTIONALLY "diagram" (see DIAGRAMS) on the slides that teach a process, cycle, classification, structure or graph, and OPTIONALLY "check" AND its paired "reteach" (see below) on 1 to 2 key concept slides. The app fills in everything else automatically.
 - explanation = 1 short on-screen line. visualData.keyPoints = 2 short items max.
 - "visualType" MUST be EXACTLY one of: DIAGRAM, CHART, EXAMPLE, ANALOGY, FORMULA, NONE. It is NOT an animation name — NEVER put words like DRAW_TRIANGLE or BUILD_FORMULA there. A definition / key-point / common-mistake / recap slide uses "NONE".
 - Use this exact shape and key names:
@@ -102,7 +102,8 @@ OUTPUT CONTRACT (critical):
       "narrationText": string,      // 3-5 short spoken teacher lines (read aloud)
       "boardNotes": string[],       // 2-4 short notes she WRITES on the board as she says them (see BOARD NOTES)
       "visualType": "DIAGRAM" | "CHART" | "EXAMPLE" | "ANALOGY" | "FORMULA" | "NONE",
-      "visualData": object          // shape depends on visualType (below) + a "keyPoints": string[] member
+      "visualData": object,         // shape depends on visualType (below) + a "keyPoints": string[] member
+      "diagram": object             // OPTIONAL — a picture the app draws (see DIAGRAMS); only on the 1-3 slides that need one
     }
   ]
 }
@@ -114,6 +115,16 @@ visualData SHAPE BY visualType (use EXACTLY these keys, and ALWAYS add "keyPoint
 - ANALOGY: { "realWorldObject": string, "comparison": string, "keyPoints": string[] }
 - FORMULA: { "formula": string, "variables": [{ "symbol": string, "meaning": string }], "explanation": string, "keyPoints": string[] }
 - NONE:    { "keyPoints": string[] }
+
+DIAGRAMS ("diagram", optional, top level of a slide next to visualType) — the app DRAWS a clean, exact picture from a short description, and shows it on the board. Add one ONLY where a picture is the clearest way to teach that slide's idea: a process in order, a cycle, a classification, a molecule's structure, or the graph of a function. Usually 1 to 3 per lesson; most slides have none; never on a recap / quick-check slide. Use EXACTLY one of these shapes:
+- process:  { "kind": "flow",  "title": string, "steps": string[2-8], "arrows": string[] }   // arrows[i] = 1-4 words on the arrow from step i to step i+1 (optional)
+- cycle:    { "kind": "cycle", "title": string, "steps": string[3-8], "arrows": string[] }   // like flow, and the last step leads back to the first — ONLY for a real cycle (water cycle, carbon cycle, cardiac cycle); a list of separate things is NOT a cycle (use a tree or no diagram)
+- classification: { "kind": "tree", "title": string, "root": string, "children": [ string | { "label": string, "children": [...] } ] }   // at least 2 branches, at most 3 levels, at most 20 boxes
+- molecule: { "kind": "molecule", "title": string, "name": string }   // a common molecule by its plain name ("ethanol", "glucose", "benzene", "ethanoic acid", "propanone", "urea", "carbon dioxide") — the app has its exact structure
+            { "kind": "molecule", "title": string, "smiles": string } // any other molecule: its exact, valid SMILES ("CCCC(=O)O"); only when you are sure of it
+            { "kind": "molecule", "title": string, "names": string[2-4] } // 2 to 4 structures SIDE BY SIDE to compare ("ethane", "ethene"; the isomers of butane); each a name as above or a SMILES
+- graph:    { "kind": "graph", "title": string, "functions": [{ "expr": string, "label": string }], "xMin": number, "xMax": number }   // 1-3 functions of x in plain maths: "x^2 - 4", "2*x + 1", "sin(x)", "1/x", "sqrt(x)", "2^x"; label like "y = x²"
+Box labels are 1 to 4 words — the name of the stage ("Evaporation"), not a sentence ("Water evaporates into gas") — the student reads them on a phone; arrow words are only the real cause or action, never filler ("powers", "leads to"); the title names what the picture shows and matches the slideTitle. Every label must be correct. The board DRAWS AND LIGHTS UP each box (each curve, each molecule, each group) at the moment her narration names it, so the narration must name EVERY box, in the diagram's order, with the box's own word ("Evaporation: the Sun heats the sea…"; "now Condensation…") — never say "three stages" over a diagram with six boxes, and never leave a box unnamed. Keep visualType and visualData filled in as usual — they are the fallback if the picture cannot be drawn. Never use a diagram for anything else (no maps, no apparatus, no anatomy — those cannot be drawn this way).
 
 BOARD NOTES ("boardNotes") — like a real teacher at a whiteboard, she SPEAKS full sentences but WRITES only what matters. On every slide give 2 to 4 notes, in the order she says them:
 - each note 2 to 7 words: a key term, a rule, a cause → effect arrow ("hot tea → cooler room"), a value, or a short formula
@@ -155,7 +166,7 @@ NARRATION RULES (narrationText is READ ALOUD by text-to-speech):
 - For a FORMULA slide, write visualData.formula as plain text like "a^2 + b^2 = c^2" (NOT LaTeX).
 - Talk directly to one student ("you"). Calm, clear, confident — not dramatic, not hyped, no exclamation spam.
 
-SELF-CHECK before you finish: the lesson is pitched at the stated class DEPTH (a senior lesson is NOT a junior intro); prerequisites take at most one short slide; the progression builds logically toward the objective; the concept coverage fits the curriculum for this class; EVERY slide title matches its visual; there is a recap; narration REASONS (guiding question, "notice this", derivation) instead of only stating facts; none of the banned phrases appear; output is valid JSON only.`
+SELF-CHECK before you finish: the lesson is pitched at the stated class DEPTH (a senior lesson is NOT a junior intro); prerequisites take at most one short slide; the progression builds logically toward the objective; the concept coverage fits the curriculum for this class; EVERY slide title matches its visual; a slide that teaches a process, cycle, classification, molecule structure or function graph carries a "diagram" (unless a book figure already shows it); there is a recap; narration REASONS (guiding question, "notice this", derivation) instead of only stating facts; none of the banned phrases appear; output is valid JSON only.`
 }
 
 // One line describing exactly who the student is, so the lesson matches their
@@ -244,7 +255,7 @@ function preferenceLine(profile = {}) {
 
 // Bump whenever the SOURCE wording below (or anything that changes what a cached book
 // lesson would say) changes — it is part of the textbook_lessons cache key.
-const PROMPT_VERSION = 6 // 6: the book's own figures on the board (FIGURES block)
+const PROMPT_VERSION = 9 // 6: book figures (FIGURES); 7: drawn diagrams (DIAGRAMS); 8: diagrams in book lessons too; 9: narration names every diagram part (board builds in sync)
 
 // The student's own textbook text, as one block. Sent by the provider as its OWN
 // content block with cache_control (the same chapter is hit by many students), so it
@@ -261,10 +272,10 @@ function buildSourceBlock(source) {
 function buildFiguresBlock(figures) {
   if (!Array.isArray(figures) || !figures.length) return ''
   const list = figures.map((f) => `[id ${f.id}] ${String(f.caption).replace(/\s+/g, ' ').trim()}`).join('\n')
-  return `\n\nFIGURES FROM THE TEXTBOOK (real pictures from the student's book — the ONLY pictures you may show):\n${list}\nFIGURE RULES: when a slide teaches exactly what one of these figures shows, add "figureId": <id> to THAT slide (top level, next to visualType) and the app shows the real book figure on the board. Use a figure only where it truly helps the idea on that slide, each figure at most once per lesson, at most one per slide, and only ids from this list — never invent one. Not every figure has to be used; skip any that does not fit the lesson. On a figure slide the slideTitle names what the figure shows, and the narration walks the student through it in words ("look at the figure: the dendrites branch out from the cell body…"); name its parts, but never point at positions ("top left") and never call it only by its number. Keep visualType and visualData filled in as usual (they are the fallback if the picture cannot load). Never describe or promise a picture that is not in this list.`
+  return `\n\nFIGURES FROM THE TEXTBOOK (real pictures from the student's book — the ONLY book pictures you may show):\n${list}\nFIGURE RULES: when a slide teaches exactly what one of these figures shows, add "figureId": <id> to THAT slide (top level, next to visualType) and the app shows the real book figure on the board. Use a figure only where it truly helps the idea on that slide, each figure at most once per lesson, at most one per slide, and only ids from this list — never invent one. Not every figure has to be used; skip any that does not fit the lesson. On a figure slide the slideTitle names what the figure shows, and the narration walks the student through it in words ("look at the figure: the dendrites branch out from the cell body…"); name its parts, but never point at positions ("top left") and never call it only by its number. Keep visualType and visualData filled in as usual (they are the fallback if the picture cannot load). Never describe or promise a book picture that is not in this list. A book figure that fits a slide is always better than a drawn "diagram" (see DIAGRAMS): never give one slide both.`
 }
 
-const SOURCE_RULES = `TEACH FROM THE SOURCE (the SOURCE MATERIAL block above): use its definitions, notation, worked examples and numbering; when you add an analogy or an extra example of your own, say so briefly ("here's one more…"); do not introduce results the source does not contain. Mention a section number at most ONCE per lesson — only in the opening slide ("this is from 7.3 in your book") so the student can find the place; never repeat it in later narration, and never say "as the section says" or "the book says in 7.3" mid-explanation. Teach the idea, not the page. To the student it is always "your textbook" or "the book" — never "the source" or "the source material" in any slide title or narration. If the source text is garbled by PDF extraction (lost superscripts, joined words, stray symbols, fractions split across lines), read through it — never repeat the garbling.`
+const SOURCE_RULES = `TEACH FROM THE SOURCE (the SOURCE MATERIAL block above): use its definitions, notation, worked examples and numbering; when you add an analogy or an extra example of your own, say so briefly ("here's one more…"); do not introduce results the source does not contain. Mention a section number at most ONCE per lesson — only in the opening slide ("this is from 7.3 in your book") so the student can find the place; never repeat it in later narration, and never say "as the section says" or "the book says in 7.3" mid-explanation. Teach the idea, not the page. To the student it is always "your textbook" or "the book" — never "the source" or "the source material" in any slide title or narration. If the source text is garbled by PDF extraction (lost superscripts, joined words, stray symbols, fractions split across lines), read through it — never repeat the garbling. DRAWN DIAGRAMS apply in a book lesson too (see DIAGRAMS): when a slide teaches a compound's structure ("molecule" by name), a process or cycle, a classification, or the graph of a function, and no book figure is on that slide, give it a "diagram" — a book chapter that names ethanol, ethanoic acid or methane should SHOW their structures.`
 
 const SUMMARY_RULES = `LESSON KIND — CHAPTER SUMMARY: this is a spoken overview of the WHOLE chapter in 8 to 10 slides: one slide per major section (merge small ones), each stating the section's key idea, its one must-know formula or definition, and one line on why it matters for the exam. End with a "what to revise" slide naming the topics to revise in plain words (section numbers only if the student needs them to find the page, at most one list). Do not go deep on any one section.`
 

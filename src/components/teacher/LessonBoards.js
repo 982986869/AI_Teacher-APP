@@ -527,6 +527,7 @@ function LessonBoard(props) {
     return (
       <FigureBoard
         figure={scene.figure}
+        step={props.step}
         renderFallback={() => <LessonBoardInner {...props} scene={{ ...scene, boardType: scene.fallbackBoardType || 'concept' }} />}
       />
     );

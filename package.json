@@ -7,7 +7,8 @@
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
-    "test:doubt-board": "node --no-warnings --test src/components/teacher/__tests__/doubtBoardLayout.test.mjs"
+    "test:doubt-board": "node --no-warnings --test src/components/teacher/__tests__/doubtBoardLayout.test.mjs",
+    "test:diagram-board": "node --no-warnings --import ./src/components/teacher/__tests__/extlessLoader.mjs --test src/components/teacher/__tests__/diagramSync.test.mjs src/components/teacher/__tests__/figureScene.test.mjs src/components/teacher/__tests__/diagramDirector.test.mjs"
   },
   "dependencies": {
     "@expo-google-fonts/inter": "^0.4.2",

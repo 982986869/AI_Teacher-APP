@@ -79,6 +79,8 @@ router.use('/my-content', require('./myContent'))
 // NCERT's own published figures; the paid part is the lesson that shows them, and the
 // ids only ever reach a client inside a lesson (routes/textbookFigures.js).
 router.use('/textbook-figures', require('./textbookFigures'))
+// Free, same reasoning: diagrams the server drew for a lesson (routes/lessonDiagrams.js).
+router.use('/lesson-diagrams', require('./lessonDiagrams'))
 
 // Paid.
 router.use('/ai',           paid(require('./ai')))

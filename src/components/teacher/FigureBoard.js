@@ -10,41 +10,125 @@ import { F } from './premiumTheme';
 const INK2 = '#5B6472';
 import { figureUri } from '../../api/textbooksApi';
 
-// ── The real figure from the student's NCERT book, on the lesson board ─────────
-// One finished picture (never revealed in steps) with its "Figure 6.1" label and
-// caption. Tapping it opens a full-screen viewer with pinch / double-tap zoom.
-// If the image cannot load, `renderFallback()` draws the board the slide would have
-// had without a figure, so the student never looks at an empty card.
-export default function FigureBoard({ figure, renderFallback }) {
+// ── The real figure from the student's NCERT book (or a diagram the server drew
+// for this slide), on the lesson board ────────────────────────────────────────
+// A book figure is one finished picture with its "Figure 6.1" label and caption.
+// A drawn diagram that comes in parts BUILDS while she speaks: `step` is the frame
+// the Teaching Director chose for this beat (diagramSync.js) — the parts she has
+// named so far, the one she is naming highlighted — and each new frame cross-fades
+// in over the last. Tapping opens the finished picture full screen with pinch /
+// double-tap zoom. If the picture cannot load, `renderFallback()` draws the board the
+// slide would have had without it, so the student never looks at an empty card.
+export default function FigureBoard({ figure, step, renderFallback }) {
   const [failed, setFailed] = useState(false);
+  const [frameFailed, setFrameFailed] = useState(false);
   const [open, setOpen] = useState(false);
-  const uri = figure ? figureUri(figure.id) : null;
-  useEffect(() => { setFailed(false); }, [uri]);
-  if (!uri || failed) return renderFallback ? renderFallback() : null;
+  const parts = figure && figure.diagram && Array.isArray(figure.parts) ? figure.parts : [];
+  const P = parts.length;
+  // The frame for this beat. Before the first beat: the first part of a building
+  // diagram, else the finished picture.
+  const frame = P ? (Number.isInteger(step) && step >= 0 && step <= 2 * P ? step : (figure.build !== false ? 1 : 0)) : 0;
+  const finalUri = figure ? figureUri(figure) : null;
+  const uri = figure ? (frameFailed ? finalUri : figureUri(figure, frame)) : null;
+  useEffect(() => { setFailed(false); setFrameFailed(false); }, [finalUri]);
+  if (!finalUri || failed) return renderFallback ? renderFallback() : null;
   const ratio = figure.width > 0 && figure.height > 0 ? figure.width / figure.height : 4 / 3;
+  // The part she is talking about now (frame numbers: diagramSync.js).
+  const lit = !P || frame === 0 ? -1 : (figure.build !== false && frame <= P ? frame - 1 : frame - P - 1);
+  const litLabel = lit >= 0 && parts[lit] ? parts[lit].label : '';
 
   return (
     <View style={s.wrap}>
-      <Text style={s.label}>{figure.label}</Text>
+      <View style={s.head}>
+        <Text style={s.label}>{figure.label}</Text>
+        {!!litLabel && (
+          <View style={s.now} accessibilityLiveRegion="polite">
+            <Text style={s.nowText} numberOfLines={1}>{litLabel}</Text>
+          </View>
+        )}
+      </View>
       <Pressable
         onPress={() => setOpen(true)}
         accessibilityRole="imagebutton"
         accessibilityLabel={`${figure.label}${figure.text ? `: ${figure.text}` : ''}. Tap to open it full screen and zoom.`}
         style={({ pressed }) => [s.frame, pressed && { opacity: 0.85 }]}
       >
-        <Image
-          source={{ uri }}
+        <CrossFadeImage
+          uri={uri}
           // Contain, never crop: a cut-off label is a wrong figure. Tall figures letterbox.
           style={[s.img, { aspectRatio: ratio }]}
-          resizeMode="contain"
-          onError={() => setFailed(true)}
+          // A missing frame falls back to the finished picture; a missing picture to the board.
+          onError={(bad) => { if (bad !== finalUri) setFrameFailed(true); else setFailed(true); }}
         />
         <View style={s.zoomHint} pointerEvents="none">
           <Maximize2 size={13} color="#fff" strokeWidth={2.4} />
         </View>
       </Pressable>
       {!!figure.text && <Text style={s.caption}>{figure.text}</Text>}
-      <FigureViewer visible={open} onClose={() => setOpen(false)} uri={uri} figure={figure} ratio={ratio} />
+      <FigureViewer visible={open} onClose={() => setOpen(false)} uri={finalUri} figure={figure} ratio={ratio} />
+    </View>
+  );
+}
+
+// Two stacked images. A new `uri` loads into the hidden layer and, once it has
+// loaded, fades in while the old one fades out — so the board never flashes blank
+// between frames (swapping the source of a visible <Image> can show an empty frame
+// on Android while it decodes).
+const FADE_MS = 320;
+function CrossFadeImage({ uri, style, onError }) {
+  const [layers, setLayersState] = useState({ a: uri, b: null, front: 'a' });
+  const layersRef = useRef(layers);
+  const setLayers = (L) => { layersRef.current = L; setLayersState(L); };
+  const loaded = useRef({ a: false, b: false });
+  const opA = useRef(new Animated.Value(1)).current;
+  const opB = useRef(new Animated.Value(0)).current;
+  const pending = useRef(null);
+  const anim = useRef(null);
+
+  const fadeTo = (layer) => {
+    const inV = layer === 'a' ? opA : opB;
+    const outV = layer === 'a' ? opB : opA;
+    if (anim.current) anim.current.stop();
+    anim.current = Animated.parallel([
+      Animated.timing(inV, { toValue: 1, duration: FADE_MS, useNativeDriver: true }),
+      Animated.timing(outV, { toValue: 0, duration: FADE_MS, useNativeDriver: true }),
+    ]);
+    // The new layer is the front from now on, even if a newer frame interrupts the fade.
+    setLayers({ ...layersRef.current, front: layer });
+    anim.current.start();
+  };
+
+  useEffect(() => {
+    const L = layersRef.current;
+    if (uri === L[L.front]) { pending.current = null; return; }
+    const back = L.front === 'a' ? 'b' : 'a';
+    pending.current = { layer: back, uri };
+    if (L[back] === uri && loaded.current[back]) { pending.current = null; fadeTo(back); return; } // already loaded behind
+    loaded.current[back] = false;
+    setLayers({ ...L, [back]: uri });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [uri]);
+
+  useEffect(() => () => { if (anim.current) anim.current.stop(); }, []);
+
+  const onLoad = (layer) => () => {
+    loaded.current[layer] = true;
+    const p = pending.current;
+    if (p && p.layer === layer && layersRef.current[layer] === p.uri) { pending.current = null; fadeTo(layer); }
+  };
+
+  return (
+    <View style={style}>
+      {['a', 'b'].map((layer) => (layers[layer] ? (
+        <Animated.Image
+          key={layer}
+          source={{ uri: layers[layer] }}
+          style={[StyleSheet.absoluteFill, { opacity: layer === 'a' ? opA : opB }]}
+          resizeMode="contain"
+          onLoad={onLoad(layer)}
+          onError={() => onError && onError(layers[layer])}
+        />
+      ) : null))}
     </View>
   );
 }
@@ -163,7 +247,11 @@ function FigureViewer({ visible, onClose, uri, figure, ratio }) {
 
 const s = StyleSheet.create({
   wrap: { width: '100%', alignItems: 'stretch' },
-  label: { fontSize: 11, fontFamily: F.black, fontWeight: '900', letterSpacing: 0.8, color: INK2, textTransform: 'uppercase', marginBottom: 6 },
+  head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 6, minHeight: 20 },
+  label: { fontSize: 11, fontFamily: F.black, fontWeight: '900', letterSpacing: 0.8, color: INK2, textTransform: 'uppercase', flexShrink: 0 },
+  // The part she is talking about — the same amber as its highlight in the picture.
+  now: { flexShrink: 1, backgroundColor: '#FFF0C2', borderColor: '#E09A00', borderWidth: 1, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 2 },
+  nowText: { fontSize: 12, fontWeight: '700', color: '#7A4D00', fontFamily: F.bold },
   frame: { borderRadius: 10, borderWidth: 1, borderColor: '#E4E4DF', backgroundColor: '#fff', overflow: 'hidden', padding: 4 },
   img: { width: '100%', maxHeight: 320 },
   zoomHint: { position: 'absolute', right: 6, bottom: 6, width: 24, height: 24, borderRadius: 12, backgroundColor: 'rgba(17,24,39,0.55)', alignItems: 'center', justifyContent: 'center' },
