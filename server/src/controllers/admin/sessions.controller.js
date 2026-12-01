@@ -231,6 +231,30 @@ async function regenerateLink(req, res, next) {
       before: { meetingLink: cur.meeting_link, meetingProvider: cur.meeting_provider },
       after: { meetingLink: room.joinUrl, meetingProvider: room.provider },
     })
+
+    // THE LESSON MAY NEVER HAVE BEEN ANNOUNCED.
+    //
+    // create() deliberately does not fail a booking when the provider is down — a class
+    // with no link is recoverable, a class that refused to save is not. But onBooked
+    // declines to queue anything without a link, so that lesson had no invite and no
+    // reminder, and pressing this button did not fix it. The booking existed and nobody
+    // was ever told.
+    //
+    // Now it is. onBooked is idempotent — the partial unique index means a lesson that
+    // WAS announced does not get a second invite — so this is safe whether the link is
+    // being filled in for the first time or merely replaced.
+    let mail = null
+    if (rows[0].studentId) {
+      try { mail = await notify.onBooked(cur.id) }
+      catch (e) { console.warn('[sessions] new link but could not queue mail: ' + e.message) }
+
+      // Same reasoning for the calendar entry: a lesson that had no link when it was
+      // booked has no event either, and sync() creates or updates as needed.
+      if (calendarInvite.configured()) {
+        try { await calendarInvite.sync(cur.id) }
+        catch (e) { console.warn('[sessions] new link but no calendar entry: ' + e.message) }
+      }
+    }
     // degradedFrom goes INSIDE data, not in the message: the admin client returns only
     // `data` to its callers, so a warning placed in the message field would be silently
     // dropped — and this particular warning (the paid provider was unavailable, so this
@@ -239,7 +263,8 @@ async function regenerateLink(req, res, next) {
       session: rows[0],
       provider: room.provider,
       degradedFrom: room.degradedFrom || null,
-    }, 'New meeting link created')
+      mail,
+    }, mail && mail.ok ? 'New meeting link created, and everyone has been emailed' : 'New meeting link created')
   } catch (e) { next(e) }
 }
 
@@ -337,6 +362,17 @@ async function remove(req, res, next) {
     // ON DELETE CASCADE does not fire on a soft delete, so the queue would happily go
     // on reminding people about a class that is no longer on anyone's screen.
     await notify.withdrawPending(cur.id, ['invite', 'reminder', 'rescheduled', 'cancelled'])
+
+    // Google knows nothing about our soft delete. Without this the calendar entry
+    // outlives the lesson and sits in the student's, the teacher's and the parents'
+    // calendars looking entirely real — and on the day, somebody turns up.
+    //
+    // Deliberately BEFORE the audit record and tolerant of failure: the lesson is
+    // already gone from our side, and a Google outage must not make it come back.
+    if (calendarInvite.configured()) {
+      try { await calendarInvite.cancel(cur.id) }
+      catch (e) { console.warn('[sessions] deleted but the calendar entry remains: ' + e.message) }
+    }
     await audit.record(req, { module: 'sessions', action: 'remove', targetType: 'session', targetId: cur.id, targetLabel: cur.title })
     return ApiResponse.success(res, { id: cur.id }, 'Removed')
   } catch (e) { next(e) }

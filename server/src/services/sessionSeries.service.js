@@ -22,6 +22,7 @@ const { AppError } = require('../middleware/errorHandler')
 const allocation = require('./allocation.service')
 const pairRoom = require('./pairRoom.service')
 const notify = require('./sessionNotify.service')
+const calendarInvite = require('./calendarInvite.service')
 
 const FREQS = ['once', 'daily', 'weekly', 'monthly']
 
@@ -185,6 +186,15 @@ async function generate(seriesId, { until, queueMail = true } = {}) {
       if (queueMail) {
         try { await notify.onBooked(rows[0].id) }
         catch (e) { console.warn('[series] generated but could not queue mail: ' + e.message) }
+
+        // A recurring lesson deserves a calendar entry as much as a one-off does. It
+        // was missing here because generation came later than the booking path, and a
+        // weekly class that appears in nobody's calendar is the one most likely to be
+        // forgotten — it is the one people stop actively remembering.
+        if (calendarInvite.configured()) {
+          try { await calendarInvite.sync(rows[0].id) }
+          catch (e) { console.warn('[series] no calendar entry for ' + d.on_date + ': ' + e.message) }
+        }
       }
     } catch (e) {
       const m = String(e.message || '')

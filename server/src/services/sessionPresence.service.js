@@ -85,7 +85,7 @@ async function state(sessionId, user, preloaded) {
 
   const rows = await db.$queryRawUnsafe(
     `SELECT role, user_id::text AS user_id,
-            (left_at IS NULL AND last_seen_at > now() - make_interval(secs => $2)) AS present,
+            (left_at IS NULL AND last_seen_at > now() - make_interval(secs => $2::float)) AS present,
             first_seen_at, last_seen_at, left_at
        FROM "session_presence" WHERE session_id = $1::uuid`,
     sessionId, LIVE_WINDOW_SEC)
@@ -160,19 +160,19 @@ async function waitingFor(user) {
             EXISTS (
               SELECT 1 FROM "session_presence" p
                WHERE p.session_id = s.id AND p.role = 'student'
-                 AND p.left_at IS NULL AND p.last_seen_at > now() - make_interval(secs => $2)
+                 AND p.left_at IS NULL AND p.last_seen_at > now() - make_interval(secs => $2::float)
             ) AS student_present,
             EXISTS (
               SELECT 1 FROM "session_presence" p
                WHERE p.session_id = s.id AND p.role = 'teacher'
-                 AND p.left_at IS NULL AND p.last_seen_at > now() - make_interval(secs => $2)
+                 AND p.left_at IS NULL AND p.last_seen_at > now() - make_interval(secs => $2::float)
             ) AS teacher_present
        FROM "sessions" s
        LEFT JOIN "users" st ON st.id = s.student_id
        LEFT JOIN "users" t  ON t.id  = s.teacher_id
       WHERE s.deleted_at IS NULL AND s.status = 'scheduled'
         AND (s.teacher_id = $1::uuid OR s.student_id = $1::uuid)
-        AND s.starts_at BETWEEN now() - make_interval(mins => $3) AND now() + make_interval(mins => $4)
+        AND s.starts_at BETWEEN now() - make_interval(mins => $3::int) AND now() + make_interval(mins => $4::int)
       ORDER BY s.starts_at`,
     user.id, LIVE_WINDOW_SEC, (60 + LOBBY_CLOSES_MIN), LOBBY_OPENS_MIN)
 
