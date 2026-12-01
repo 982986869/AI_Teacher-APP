@@ -152,6 +152,65 @@ async function setRole(req, res, next) {
   } catch (err) { next(err) }
 }
 
+// POST /api/admin/users/teachers  { name, email }  (users.role)
+//
+// Hire a teacher. Covers both cases an operator actually meets:
+//
+//   the person has no account   -> one is created, already a teacher, with a temporary
+//                                  password shown once so it can be handed over.
+//   the person already has one  -> that account is promoted. NOT a second account:
+//                                  two rows for one human means two rooms, two
+//                                  timetables, and lessons that land on the wrong one.
+//
+// Same permission and the same audit entry as setAccountType, because it IS that act —
+// it just also creates the row when there is nothing to promote.
+async function createTeacher(req, res, next) {
+  try {
+    const name = String(req.body.name || '').trim()
+    const email = String(req.body.email || '').trim().toLowerCase()
+    if (!email || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new AppError('A valid email address is required', 422)
+    if (!name) throw new AppError('A name is required — it is what students see on their timetable', 422)
+
+    const existing = await db.$queryRawUnsafe(
+      `SELECT id::text AS id, name, email, account_type, admin_role, deleted_at
+         FROM "users" WHERE lower(email) = $1 LIMIT 1`, email)
+    const found = existing[0]
+
+    if (found) {
+      if (found.deleted_at) throw new AppError(`${email} belongs to a deleted account. Restore it first.`, 409)
+      if (found.account_type === 'teacher') {
+        return ApiResponse.success(res, { id: found.id, email: found.email, created: false, promoted: false },
+          `${found.email} is already a teacher.`)
+      }
+      await db.$executeRawUnsafe(`UPDATE "users" SET account_type = 'teacher' WHERE id = $1::uuid`, found.id)
+      await audit.record(req, {
+        module: 'users', action: 'account-type.change', targetType: 'user', targetId: found.id,
+        targetLabel: found.email, before: { accountType: found.account_type }, after: { accountType: 'teacher' },
+      })
+      return ApiResponse.success(res, { id: found.id, email: found.email, created: false, promoted: true },
+        `${found.email} already had an account — promoted it to teacher rather than creating a second one.`)
+    }
+
+    // role stays STUDENT: that enum means "is this an admin", and a teacher is not one.
+    // account_type is what marks them as teaching staff — the same thing deriveScope reads.
+    const temp = Math.random().toString(36).slice(2, 10) + 'A1'
+    const hash = await bcrypt.hash(temp, 12)
+    const rows = await db.$queryRawUnsafe(
+      `INSERT INTO "users" (id, name, email, "passwordHash", role, account_type, "createdAt", "updatedAt")
+       VALUES (gen_random_uuid(), $1, $2, $3, 'STUDENT', 'teacher', now(), now())
+       RETURNING id::text AS id, name, email`, name, email, hash)
+
+    await audit.record(req, {
+      module: 'users', action: 'teacher.create', targetType: 'user', targetId: rows[0].id,
+      targetLabel: email, after: { name, email, accountType: 'teacher' },
+    })
+
+    // Shown once and never stored in readable form. The operator has to pass it on now.
+    return ApiResponse.created(res, { id: rows[0].id, email, created: true, temporaryPassword: temp },
+      `${email} created as a teacher. Give them the temporary password — it is not shown again.`)
+  } catch (err) { next(err) }
+}
+
 // PATCH /api/admin/users/:id/account-type  { accountType }  (users.role)
 //
 // The ONLY way to make someone a teacher.
@@ -338,4 +397,4 @@ async function meta(req, res, next) {
   } catch (err) { next(err) }
 }
 
-module.exports = { list, detail, setRole, setAccountType, resetPassword, setStatus, setAccess, remove, meta }
+module.exports = { list, detail, setRole, setAccountType, createTeacher, resetPassword, setStatus, setAccess, remove, meta }

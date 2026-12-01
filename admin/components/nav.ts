@@ -52,6 +52,7 @@ export const ROUTE_META: Record<string, { title: string; parent?: string }> = {
   '/people': { title: 'People' },
   '/people/students': { title: 'Students', parent: '/people' },
   '/people/parents': { title: 'Parents', parent: '/people' },
+  '/people/teachers': { title: 'Teachers', parent: '/people' },
   '/people/team': { title: 'Team', parent: '/people' },
   '/cms': { title: 'Content' },
   '/content': { title: 'Content' },
@@ -67,5 +68,8 @@ export const ROUTE_META: Record<string, { title: string; parent?: string }> = {
 export const PEOPLE_AREAS = [
   { key: 'students', label: 'Students', href: '/people/students', icon: GraduationCap, tone: 'indigo' as const, blurb: 'Learners, progress and account actions' },
   { key: 'parents', label: 'Parents', href: '/people/parents', icon: HeartHandshake, tone: 'emerald' as const, blurb: 'Guardians and their linked children' },
+  // Teaching staff are their own area, not a filter on Students: the role carries full
+  // content access, so the list of people holding it has to be short and reviewable.
+  { key: 'teachers', label: 'Teachers', href: '/people/teachers', icon: GraduationCap, tone: 'gold' as const, blurb: 'Staff who can be booked for 1:1 lessons' },
   { key: 'team', label: 'Team', href: '/people/team', icon: UsersRound, tone: 'purple' as const, blurb: 'Admins and staff with portal access' },
 ]

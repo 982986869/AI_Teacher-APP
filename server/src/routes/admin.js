@@ -49,6 +49,9 @@ router.get('/modules', requirePermission('dashboard.view'), require('../controll
 // ─── Users ───────────────────────────────────────────────────────────────────
 router.get('/users/meta', requirePermission('users.view'), usersCtrl.meta)
 router.get('/users', requirePermission('users.view'), usersCtrl.list)
+// BEFORE /users/:id — a literal path declared after a parameterised one is never
+// reached, because ':id' matches the word "teachers" perfectly happily.
+router.post('/users/teachers', requirePermission('users.role'), usersCtrl.createTeacher)
 router.get('/users/:id', requirePermission('users.view'), usersCtrl.detail)
 router.patch('/users/:id/role', requirePermission('users.role'), usersCtrl.setRole)
 // The only route that can make someone a teacher. Self-service was removed: 'teacher'
