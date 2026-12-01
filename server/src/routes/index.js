@@ -87,6 +87,10 @@ router.use('/activities',   paid(require('./activities')))
 router.use('/online-tests', paid(require('./onlineTest')))
 router.use('/offline-tests', paid(require('./offlineTest')))
 router.use('/mock-tests',   paid(require('./mockTests')))
+// The lobby is mounted FIRST and without paid(): a student with a booked lesson must
+// be able to reach it whatever their content plan. Anything it does not match falls
+// through to the paid sessions router below.
+router.use('/sessions',     require('./presence'))
 router.use('/sessions',     paid(require('./sessions')))
 
 router.use('/admin',      require('./admin'))

@@ -7,6 +7,7 @@ const ApiResponse = require('../utils/ApiResponse')
 const { sendMail } = require('../services/mailer')
 const mailTemplates = require('../services/mailTemplates')
 const { GRACE_PERIOD_DAYS } = require('../services/accountDeletion')
+const sessionNotify = require('../services/sessionNotify.service')
 
 // Work that runs on a clock rather than on a person.
 //
@@ -75,4 +76,24 @@ async function deletionDigest(req, res, next) {
   }
 }
 
-module.exports = { requireJobSecret, deletionDigest }
+// POST /api/jobs/session-notifications
+//
+// Drains the 1:1 class mail queue: invites that were queued at booking, and the
+// 10-minutes-before reminders. Poke it every minute — the reminder is only as punctual
+// as the cron that calls this.
+//
+// Safe to call twice and safe to call concurrently: the claim uses FOR UPDATE SKIP
+// LOCKED, so a second caller takes different rows rather than the same ones. Safe to
+// miss too — a missed minute means a late reminder, not a lost one, because the rows
+// stay pending until someone drains them.
+async function sessionNotifications(req, res, next) {
+  try {
+    const limit = Math.min(parseInt(req.body?.limit || req.query?.limit || '50', 10) || 50, 200)
+    const out = await sessionNotify.drain(limit)
+    // Reported rather than logged only: a cron dashboard showing "failed: 4" every run
+    // is how a broken SMTP password gets noticed before a parent complains.
+    return ApiResponse.success(res, out, `Drained ${out.claimed} notification(s)`)
+  } catch (e) { next(e) }
+}
+
+module.exports = { requireJobSecret, deletionDigest, sessionNotifications }

@@ -1,7 +1,7 @@
 'use strict'
 
 const { Router } = require('express')
-const { requireJobSecret, deletionDigest } = require('../controllers/jobs.controller')
+const { requireJobSecret, deletionDigest, sessionNotifications } = require('../controllers/jobs.controller')
 
 const router = Router()
 
@@ -12,5 +12,9 @@ router.use(requireJobSecret)
 
 // POST, not GET: it sends mail. A GET would be fetched by link previewers and crawlers.
 router.post('/deletion-digest', deletionDigest)
+
+// The 1:1 class mail queue. Call this every minute: a reminder promised for ten
+// minutes before the class is only as punctual as the cron that drains it.
+router.post('/session-notifications', sessionNotifications)
 
 module.exports = router

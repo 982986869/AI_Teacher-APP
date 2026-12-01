@@ -8,11 +8,16 @@ const ApiResponse = require('../../utils/ApiResponse')
 const { AppError } = require('../../middleware/errorHandler')
 const audit = require('../../services/admin/audit.service')
 const meeting = require('../../services/meeting')
+const allocation = require('../../services/allocation.service')
+const notify = require('../../services/sessionNotify.service')
+const pairRoom = require('../../services/pairRoom.service')
+const calendarInvite = require('../../services/calendarInvite.service')
 
 const STATUSES = ['scheduled', 'completed', 'cancelled', 'archived']
 const COLS = `id::text AS id, title, subject, chapter, class_level AS "classLevel", board, teacher_name AS "teacherName",
   starts_at AS "startsAt", duration_min AS "durationMin", mode, meeting_link AS "meetingLink", recording_url AS "recordingUrl",
   meeting_provider AS "meetingProvider", meeting_provider_ref AS "meetingProviderRef",
+  teacher_id::text AS "teacherId", student_id::text AS "studentId", audience,
   location, capacity, description, status, created_by_name AS "createdByName", created_at AS "createdAt", updated_at AS "updatedAt"`
 
 const int = (v) => (v === '' || v == null || Number.isNaN(Number(v)) ? null : parseInt(v, 10))
@@ -61,6 +66,41 @@ async function roomFor(meta) {
   }
 }
 
+// Resolve the two people on a 1:1 class.
+//
+// The student is named explicitly — by id or by email, whichever the caller has. The
+// teacher usually is NOT: the pairing already says who teaches this student this
+// subject, and re-picking a teacher on every booking is how a weekly class quietly
+// drifts to a different person. An explicit teacher still wins, for the cover lesson
+// when the usual one is away.
+//
+// Returns null when no student was given at all, which is a legacy class-wide session
+// and still perfectly legal.
+async function pairFor(b) {
+  const named = b.studentId || b.studentEmail
+  if (!named) return null
+
+  const student = await allocation.resolveUser({ id: b.studentId, email: b.studentEmail }, 'student')
+  const subject = String(b.subject || '').trim()
+
+  if (b.teacherId || b.teacherEmail) {
+    const teacher = await allocation.resolveUser({ id: b.teacherId, email: b.teacherEmail }, 'teacher')
+    return { student, teacher, subject, source: 'explicit' }
+  }
+
+  if (!subject) {
+    throw new AppError('A subject is required so the right teacher can be found for this student', 422)
+  }
+  const teacher = await allocation.teacherFor(student.id, subject)
+  if (!teacher) {
+    // Named precisely, because "no teacher" is almost always a missing allocation
+    // rather than a missing person, and the fix is on a different screen.
+    throw new AppError(
+      `No teacher is allocated to ${student.email} for ${subject}. Add the allocation first, or name a teacher on this booking.`, 422)
+  }
+  return { student, teacher, subject, source: 'allocation' }
+}
+
 // POST /api/admin/sessions
 async function create(req, res, next) {
   try {
@@ -69,27 +109,96 @@ async function create(req, res, next) {
     if (!b.startsAt) throw new AppError('A start date and time is required', 422)
 
     const mode = b.mode === 'offline' ? 'offline' : 'online'
+    // Resolved first: if the pairing is wrong there is no point minting a room.
+    const pair = await pairFor(b)
     // An admin who pasted a link keeps it — explicit beats generated, always. Offline
     // sessions have a location, not a room, so they never get one.
     const given = b.meetingLink && String(b.meetingLink).trim()
-    const room = given
-      ? { link: String(b.meetingLink).trim(), provider: 'manual', ref: null }
-      : mode === 'online'
-        ? await roomFor({ title: String(b.title).trim(), startsAt: b.startsAt, durationMin: int(b.durationMin) || 60 })
-        : { link: null, provider: null, ref: null }
+    let room
+    if (given) {
+      // An admin who pasted a link keeps it — explicit beats generated, always.
+      room = { link: String(b.meetingLink).trim(), provider: 'manual', ref: null }
+    } else if (mode !== 'online') {
+      // An offline lesson has a location, not a room.
+      room = { link: null, provider: null, ref: null }
+    } else if (pair) {
+      // The PAIR's permanent room: the same link every time these two meet, and a
+      // different one for every other pair. Learnable because it never changes, private
+      // because only two people are ever in it.
+      //
+      // The link is still copied onto the session row, so the row records where this
+      // particular lesson happened even after the pair's room is later rotated.
+      try {
+        const r = await pairRoom.getOrCreate({
+          teacherId: pair.teacher.id, studentId: pair.student.id, subject: pair.subject,
+          title: `${pair.subject} — ${pair.teacher.name} & ${pair.student.name}`,
+          startsAt: b.startsAt, durationMin: int(b.durationMin) || 60,
+        })
+        room = { link: r.link, provider: r.provider, ref: r.ref }
+      } catch (e) {
+        console.warn('[sessions] could not get the pair room: ' + (e.code || '') + ' ' + e.message)
+        room = { link: null, provider: null, ref: null }
+      }
+    } else {
+      // Legacy class-wide session: a fresh room per class, since there is no pair to
+      // own a permanent one.
+      room = await roomFor({ title: String(b.title).trim(), startsAt: b.startsAt, durationMin: int(b.durationMin) || 60 })
+    }
 
-    const rows = await db.$queryRawUnsafe(
-      `INSERT INTO "sessions" (title, subject, chapter, class_level, board, teacher_name, starts_at, duration_min,
-                               mode, meeting_link, recording_url, location, capacity, description, created_by, created_by_name,
-                               meeting_provider, meeting_provider_ref)
-       VALUES ($1,$2,$3,$4,$5,$6,$7::timestamptz,$8,$9,$10,$11,$12,$13,$14,$15::uuid,$16,$17,$18) RETURNING ${COLS}`,
-      String(b.title).trim(), b.subject || '', b.chapter || '', int(b.classLevel), b.board || null, b.teacherName || '',
-      b.startsAt, int(b.durationMin) || 60, mode, room.link,
-      b.recordingUrl || null, b.location || null, int(b.capacity), b.description || '', req.admin.id, req.admin.name,
-      room.provider, room.ref,
-    )
+    // A 1:1 booking takes its class level and teacher name from the people on it, so
+    // an operator cannot type a class that disagrees with the student's own record.
+    const classLevel = pair ? int(pair.student.class_level) : int(b.classLevel)
+    const teacherName = pair ? pair.teacher.name : (b.teacherName || '')
+
+    let rows
+    try {
+      rows = await db.$queryRawUnsafe(
+        `INSERT INTO "sessions" (title, subject, chapter, class_level, board, teacher_name, starts_at, duration_min,
+                                 mode, meeting_link, recording_url, location, capacity, description, created_by, created_by_name,
+                                 meeting_provider, meeting_provider_ref, teacher_id, student_id, audience)
+         VALUES ($1,$2,$3,$4,$5,$6,$7::timestamptz,$8,$9,$10,$11,$12,$13,$14,$15::uuid,$16,$17,$18,$19::uuid,$20::uuid,$21)
+         RETURNING ${COLS}`,
+        String(b.title).trim(), b.subject || '', b.chapter || '', classLevel, b.board || null, teacherName,
+        b.startsAt, int(b.durationMin) || 60, mode, room.link,
+        b.recordingUrl || null, b.location || null, int(b.capacity), b.description || '', req.admin.id, req.admin.name,
+        room.provider, room.ref,
+        pair ? pair.teacher.id : null, pair ? pair.student.id : null, pair ? 'one_to_one' : 'class',
+      )
+    } catch (e) {
+      // The database refuses to put one person in two places at once. Translate that
+      // into something an operator can act on, rather than a constraint name.
+      const m = String(e.message || '')
+      if (/sessions_teacher_no_overlap/.test(m)) {
+        throw new AppError(`${teacherName} already has a class overlapping that time`, 409)
+      }
+      if (/sessions_student_no_overlap/.test(m)) {
+        throw new AppError(`${pair ? pair.student.name : 'That student'} already has a class overlapping that time`, 409)
+      }
+      throw e
+    }
+
     await audit.record(req, { module: 'sessions', action: 'create', targetType: 'session', targetId: rows[0].id, targetLabel: rows[0].title, after: rows[0] })
-    return ApiResponse.created(res, { session: rows[0] })
+
+    // Queue the invite and the 10-minute reminder for BOTH people, separately
+    // addressed. Deliberately after the audit and outside the insert: a queue that is
+    // briefly unavailable must not undo a booking that already happened.
+    let mail = null
+    let calendar = null
+    if (pair) {
+      try { mail = await notify.onBooked(rows[0].id) }
+      catch (e) { console.warn('[sessions] booked but could not queue mail: ' + e.message) }
+
+      // The calendar entry is a separate, optional nicety: it puts the lesson in
+      // everyone's own calendar. If Google is unconfigured or down the lesson is still
+      // booked and everyone is still emailed, because the queue above does not depend
+      // on this at all.
+      if (calendarInvite.configured()) {
+        try { calendar = await calendarInvite.sync(rows[0].id) }
+        catch (e) { console.warn('[sessions] no calendar entry: ' + (e.code || '') + ' ' + e.message) }
+      }
+    }
+
+    return ApiResponse.created(res, { session: rows[0], mail, calendar })
   } catch (e) { next(e) }
 }
 
@@ -165,7 +274,29 @@ async function update(req, res, next) {
     sets.push('updated_at = now()')
     const rows = await db.$queryRawUnsafe(`UPDATE "sessions" SET ${sets.join(', ')} WHERE id = ${bind(req.params.id)}::uuid RETURNING ${COLS}`, ...p)
     await audit.record(req, { module: 'sessions', action: 'update', targetType: 'session', targetId: cur.id, targetLabel: cur.title, after: rows[0] })
-    return ApiResponse.success(res, { session: rows[0] })
+
+    // A moved class is the one edit the two people MUST be told about, and the one
+    // that makes the pending reminder wrong. Withdraw it and queue a fresh pair.
+    //
+    // Compared as instants, not strings: '2026-11-28T10:05:00Z' and
+    // '2026-11-28T15:35:00+05:30' are the same moment and must not count as a move.
+    let mail = null
+    const moved = req.body.startsAt !== undefined &&
+      new Date(req.body.startsAt).getTime() !== new Date(cur.starts_at).getTime()
+    let calendar = null
+    if (moved && rows[0].studentId) {
+      try { mail = await notify.onRescheduled(cur.id, cur.starts_at) }
+      catch (e) { console.warn('[sessions] rescheduled but could not queue mail: ' + e.message) }
+
+      // PATCHes the existing entry rather than adding a second one, so the lesson moves
+      // in the calendar everyone already has.
+      if (calendarInvite.configured()) {
+        try { calendar = await calendarInvite.sync(cur.id) }
+        catch (e) { console.warn('[sessions] could not move the calendar entry: ' + e.message) }
+      }
+    }
+
+    return ApiResponse.success(res, { session: rows[0], mail, calendar })
   } catch (e) { next(e) }
 }
 
@@ -177,7 +308,24 @@ async function transition(req, res, next) {
     if (!STATUSES.includes(status)) throw new AppError(`status must be one of ${STATUSES.join(', ')}`, 422)
     const rows = await db.$queryRawUnsafe(`UPDATE "sessions" SET status = $2, updated_at = now() WHERE id = $1::uuid RETURNING ${COLS}`, cur.id, status)
     await audit.record(req, { module: 'sessions', action: `status.${status}`, targetType: 'session', targetId: cur.id, targetLabel: cur.title, before: { status: cur.status }, after: { status } })
-    return ApiResponse.success(res, { session: rows[0] }, `Session ${status}`)
+
+    // Cancelling withdraws whatever was still waiting to go. A reminder for a class
+    // that is not happening is worse than no mail at all — it sends someone to an
+    // empty room. 'completed' and 'archived' are left alone: by then the mail has
+    // already served its purpose.
+    let mail = null
+    if (status === 'cancelled' && rows[0].studentId) {
+      try { mail = await notify.onCancelled(cur.id) }
+      catch (e) { console.warn('[sessions] cancelled but could not queue mail: ' + e.message) }
+
+      // A cancelled lesson left in a calendar looks perfectly real on the day.
+      if (calendarInvite.configured()) {
+        try { await calendarInvite.cancel(cur.id) }
+        catch (e) { console.warn('[sessions] could not remove the calendar entry: ' + e.message) }
+      }
+    }
+
+    return ApiResponse.success(res, { session: rows[0], mail }, `Session ${status}`)
   } catch (e) { next(e) }
 }
 
@@ -186,6 +334,9 @@ async function remove(req, res, next) {
   try {
     const cur = await loadOr404(req.params.id)
     await db.$executeRawUnsafe(`UPDATE "sessions" SET deleted_at = now() WHERE id = $1::uuid`, cur.id)
+    // ON DELETE CASCADE does not fire on a soft delete, so the queue would happily go
+    // on reminding people about a class that is no longer on anyone's screen.
+    await notify.withdrawPending(cur.id, ['invite', 'reminder', 'rescheduled', 'cancelled'])
     await audit.record(req, { module: 'sessions', action: 'remove', targetType: 'session', targetId: cur.id, targetLabel: cur.title })
     return ApiResponse.success(res, { id: cur.id }, 'Removed')
   } catch (e) { next(e) }

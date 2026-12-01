@@ -18,6 +18,7 @@ const settingsCtrl = require('../controllers/admin/settings.controller')
 const flagsCtrl = require('../controllers/admin/featureFlags.controller')
 const cmsCtrl = require('../controllers/admin/cms.controller')
 const sessionsCtrl = require('../controllers/admin/sessions.controller')
+const tuitionCtrl = require('../controllers/admin/tuition.controller')
 const testsCtrl = require('../controllers/admin/tests.controller')
 const resCtrl = require('../controllers/admin/resources.controller')
 const parentsCtrl = require('../controllers/admin/parents.controller')
@@ -139,6 +140,30 @@ router.patch('/sessions/:id', requirePermission('content.edit'), sessionsCtrl.up
 router.post('/sessions/:id/status', requirePermission('content.edit'), sessionsCtrl.transition)
 router.post('/sessions/:id/meeting-link', requirePermission('content.edit'), sessionsCtrl.regenerateLink)
 router.delete('/sessions/:id', requirePermission('content.edit'), sessionsCtrl.remove)
+
+// ── 1:1 tuition ───────────────────────────────────────────────────────────────
+// Who teaches whom (allocations) and where each teacher's standing room is. Both are
+// prerequisites for booking a lesson, so they sit beside sessions rather than under it.
+router.get('/tuition/allocations', requirePermission('content.view'), tuitionCtrl.listAllocations)
+router.post('/tuition/allocations', requirePermission('content.edit'), tuitionCtrl.createAllocation)
+router.delete('/tuition/allocations/:id', requirePermission('content.edit'), tuitionCtrl.removeAllocation)
+
+router.get('/tuition/teachers', requirePermission('content.view'), tuitionCtrl.listTeachers)
+router.get('/tuition/students', requirePermission('content.view'), tuitionCtrl.listStudents)
+// A room belongs to a teacher-student PAIR, so both routes hang off the allocation.
+// ensure mints one if the pair has none; rotate replaces one that has leaked. Two
+// separate routes because they are two very different acts.
+router.post('/tuition/allocations/room', requirePermission('content.edit'), tuitionCtrl.ensureRoom)
+router.post('/tuition/allocations/:id/room/rotate', requirePermission('content.edit'), tuitionCtrl.rotateRoom)
+
+// The month grid behind "Schedule Call": pick a teacher, then look at their month.
+router.get('/tuition/calendar', requirePermission('content.view'), tuitionCtrl.calendar)
+
+// Regular (recurring) lessons. A series is the RULE; the lessons are generated rows.
+router.get('/tuition/series', requirePermission('content.view'), tuitionCtrl.listSeries)
+router.post('/tuition/series', requirePermission('content.edit'), tuitionCtrl.createSeries)
+router.post('/tuition/series/:id/generate', requirePermission('content.edit'), tuitionCtrl.regenerateSeries)
+router.post('/tuition/series/:id/status', requirePermission('content.edit'), tuitionCtrl.setSeriesStatus)
 
 // ── Tests (Mock Tests) ──────────────────────────────────────────────────────────
 router.get('/tests', requirePermission('content.view'), testsCtrl.list)

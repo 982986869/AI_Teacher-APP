@@ -89,10 +89,15 @@ async function call(path, { method = 'GET', query = {}, body } = {}) {
   const text = await res.text()
   if (!res.ok) {
     const e = new Error('Google Calendar ' + method + ' ' + path + ' failed (' + res.status + '): ' + text.slice(0, 400))
-    e.code = res.status === 429 || res.status === 403 ? 'MEETING_PROVIDER_RATE_LIMITED'
-      : res.status === 401 ? 'MEETING_PROVIDER_UNAUTHORIZED'
+    // 429 is "slow down". 403 is NOT: Google returns it for an insufficient scope or a
+    // disabled API, and calling that rate-limiting sends an operator off to wait for a
+    // quota that was never the problem. Only treat 403 as a quota issue when Google
+    // says so in the body.
+    const quota403 = res.status === 403 && /rateLimitExceeded|quotaExceeded|userRateLimit/i.test(text)
+    e.code = res.status === 429 || quota403 ? 'MEETING_PROVIDER_RATE_LIMITED'
+      : res.status === 401 || res.status === 403 ? 'MEETING_PROVIDER_UNAUTHORIZED'
         : 'MEETING_PROVIDER_FAILED'
-    e.retryable = res.status === 429 || res.status >= 500
+    e.retryable = res.status === 429 || quota403 || res.status >= 500
     e.status = res.status
     throw e
   }
@@ -186,9 +191,24 @@ async function createRoom({ title, startsAt, durationMin, sessionId } = {}) {
 // documents no other way to know, so the admin screen can ask instead of guessing.
 async function canCreateMeet() {
   const calendarId = (config.meetings.gcal.calendarId) || 'primary'
-  const cal = await call('/calendars/' + encodeURIComponent(calendarId))
-  const types = (cal && cal.conferenceProperties && cal.conferenceProperties.allowedConferenceSolutionTypes) || []
-  return { calendarId, allowed: types, ok: types.includes('hangoutsMeet') }
+  try {
+    const cal = await call('/calendars/' + encodeURIComponent(calendarId))
+    const types = (cal && cal.conferenceProperties && cal.conferenceProperties.allowedConferenceSolutionTypes) || []
+    return { calendarId, allowed: types, ok: types.includes('hangoutsMeet') }
+  } catch (e) {
+    // Reading calendar METADATA needs calendar.readonly; this token holds only
+    // calendar.events, which is all that creating a lesson actually requires. Widening
+    // the scope just to run a pre-flight check would be the tail wagging the dog.
+    //
+    // So an unanswerable check reports itself as unanswerable — never as a failure. The
+    // honest test of whether Meet works is creating a room, and createRoom already says
+    // precisely what to do if Google attaches no link.
+    if (e.code === 'MEETING_PROVIDER_UNAUTHORIZED') {
+      return { calendarId, allowed: null, ok: null, unknown: true,
+        reason: 'needs the calendar.readonly scope to check; room creation does not need it' }
+    }
+    throw e
+  }
 }
 
 function configured() {

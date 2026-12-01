@@ -284,4 +284,8 @@ function parentLinked({ childName, parentName, parentEmail }) {
 module.exports = {
   accountDeleted, reactivate, adminDigest, trialBooked, trialBookedTeam,
   childLinked, parentLinked,
+  // Exported so sessionMailTemplates can reuse the same shell and paragraph style.
+  // One layout, one place to change it — mail clients punish inconsistency far more
+  // than a slightly wider export surface does.
+  layout, p, hello, shortDay,
 }
