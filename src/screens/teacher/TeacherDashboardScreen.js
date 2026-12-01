@@ -244,6 +244,15 @@ function MyStudents({ students, now }) {
             <Text style={st.rowNext} numberOfLines={1}>
               {s.nextLessonAt ? `Next: ${whenText({ startsAt: s.nextLessonAt }, now)}` : 'No lesson booked'}
             </Text>
+            {/* The link in full, not only behind a button. A teacher reads it out, puts
+                it in a message, or types it into a laptop — and a long-press on a
+                button nobody knows to long-press is not a way to find it.
+                selectable gives native copy with no extra dependency. */}
+            {!!s.roomLink && (
+              <Text style={st.rowLink} selectable numberOfLines={1} ellipsizeMode="middle">
+                {String(s.roomLink).replace(/^https?:\/\//, '')}
+              </Text>
+            )}
           </View>
           {s.roomLink ? (
             <Pressable
@@ -259,7 +268,7 @@ function MyStudents({ students, now }) {
           ) : <Text style={st.rowSub}>No room yet</Text>}
         </View>
       ))}
-      {students.some((s) => s.roomLink) && <Text style={st.hint}>Each student's room link never changes. Long-press Room to share or copy it.</Text>}
+      {students.some((s) => s.roomLink) && <Text style={st.hint}>Each student&apos;s room link never changes — long-press the link to copy it, or long-press Room to share.</Text>}
     </Section>
   );
 }
@@ -356,6 +365,9 @@ const st = StyleSheet.create({
   rowTitle: { fontFamily: F.semi, fontSize: 15, color: T.ink },
   rowSub: { fontFamily: F.reg, fontSize: 13, color: T.soft, marginTop: 1 },
   rowNext: { fontFamily: F.semi, fontSize: 13, color: T.violet, marginTop: 2 },
+  // Quieter than everything above it: the link is reference material, not the thing a
+  // teacher scans the row for.
+  rowLink: { fontFamily: F.reg, fontSize: 11, color: T.dim, marginTop: 4 },
   rowLast: { borderBottomWidth: 0 },
   muted: { color: T.dim },
   room: { flexDirection: 'row', alignItems: 'center', gap: 5, height: 32, paddingHorizontal: 12, borderRadius: RADIUS.full, backgroundColor: T.yellowSoft, borderWidth: 1, borderColor: T.yellowEdge },

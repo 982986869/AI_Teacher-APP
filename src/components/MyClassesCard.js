@@ -4,9 +4,9 @@
 // until it ends (the same rule the teacher has). Hidden when the student has no teacher.
 // Data: GET /api/my-classes (only this student's own pairs).
 import React, { useCallback, useEffect, useState } from 'react';
-import { View, Text, StyleSheet, Pressable, Linking } from 'react-native';
+import { View, Text, StyleSheet, Pressable, Linking, Share } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
-import { Video, GraduationCap } from 'lucide-react-native';
+import { Video, GraduationCap, Link2, Share2 } from 'lucide-react-native';
 import { getMyClasses } from '../api/teachingApi';
 import { lessonState, whenText, timeIST } from '../screens/teacher/teacherTime';
 import { DAY, DFONT as F } from '../theme/dayTheme';
@@ -44,7 +44,8 @@ export default function MyClassesCard() {
         const state = l ? lessonState(l, now) : null;
         const live = state === 'joinable' && !!c.roomLink;
         return (
-          <View key={c.assignmentId} style={mc.row}>
+          <View key={c.assignmentId} style={mc.rowWrap}>
+            <View style={mc.row}>
             <View style={{ flex: 1, minWidth: 0 }}>
               <Text style={mc.subject} numberOfLines={1}>{c.subject} <Text style={mc.teacher}>· {c.teacherName}</Text></Text>
               <Text style={[mc.when, live && { color: DAY.green }]} numberOfLines={1}>
@@ -65,6 +66,31 @@ export default function MyClassesCard() {
                 <Text style={[mc.joinText, !live && { color: DAY.inkDim }]}>{live ? 'Join' : `Opens ${timeIST(l.joinOpensAt)}`}</Text>
               </Pressable>
             )}
+            </View>
+
+            {/* The room link, in full and always visible.
+                Join is deliberately time-gated, which left the link itself unreachable
+                for all the hours a student might want it — to save, to send to a parent,
+                or to open on a laptop instead of the phone. The link is permanent for
+                this pair, so there is nothing to protect by hiding it between lessons.
+                selectable gives native long-press-to-copy with no extra dependency. */}
+            {!!c.roomLink && (
+              <View style={mc.linkRow}>
+                <Link2 size={12} color={DAY.inkDim} strokeWidth={2.2} />
+                <Text style={mc.linkText} selectable numberOfLines={1} ellipsizeMode="middle">
+                  {String(c.roomLink).replace(/^https?:\/\//, '')}
+                </Text>
+                <Pressable
+                  onPress={() => Share.share({ message: c.roomLink, title: `${c.subject} room` }).catch(() => {})}
+                  hitSlop={8}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Share your ${c.subject} room link`}
+                  style={({ pressed }) => [mc.linkBtn, pressed && { opacity: 0.6 }]}
+                >
+                  <Share2 size={13} color={DAY.violet || DAY.ink} strokeWidth={2.2} />
+                </Pressable>
+              </View>
+            )}
           </View>
         );
       })}
@@ -82,7 +108,15 @@ const mc = StyleSheet.create({
   icon: { width: 44, height: 44, borderRadius: 12, backgroundColor: DAY.greenSoft, alignItems: 'center', justifyContent: 'center' },
   eyebrow: { fontFamily: F.bold, fontSize: 11, color: DAY.green, letterSpacing: 1.1 },
   title: { fontFamily: F.xbold, fontSize: 15, color: DAY.ink, marginTop: 3 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: DAY.cardEdge },
+  // The hairline moved to the wrapper so the link row sits INSIDE the same class block
+  // rather than being separated from the class it belongs to.
+  rowWrap: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: DAY.cardEdge, paddingVertical: 12 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  linkRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 8 },
+  // Monospace so a room id can be read character by character when someone is typing
+  // it into a laptop.
+  linkText: { flex: 1, fontFamily: F.reg, fontSize: 11, color: DAY.inkDim, fontVariant: ['tabular-nums'] },
+  linkBtn: { padding: 4 },
   subject: { fontFamily: F.bold, fontSize: 14, color: DAY.ink },
   teacher: { fontFamily: F.reg, color: DAY.inkSoft },
   when: { fontFamily: F.semi, fontSize: 12, color: DAY.inkSoft, marginTop: 3 },
