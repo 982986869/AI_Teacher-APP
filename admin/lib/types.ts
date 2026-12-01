@@ -232,3 +232,86 @@ export interface AuditEntry {
 
 // Support tickets are worked from the in-app console (src/screens/admin/support), not
 // this portal — the ticket types that used to live here left with the /support page.
+
+// ── 1:1 tuition ──────────────────────────────────────────────────────────────
+
+// A teacher and their standing room. The room is minted on their first booking, so
+// `meetingLink` is null for a teacher nobody has booked yet — which is a normal state,
+// not an error, and the Schedule screen says so.
+// A teacher has no room of their own: a room belongs to a teacher-student PAIR, so
+// what a teacher has is a number of pairings, each with its own.
+export interface TuitionTeacher {
+  id: string
+  name: string | null
+  email: string | null
+  pairCount: number
+  upcomingCount: number
+}
+
+export interface TuitionStudent {
+  id: string
+  name: string | null
+  email: string | null
+  classLevel: number | null
+  board: string | null
+}
+
+// Who teaches whom, for what. The pairing is what lets a booking name only the student
+// and the subject and still know which teacher to put in the room.
+export interface Allocation {
+  id: string
+  subject: string
+  addedAt: string
+  // The pair's permanent room. Null until their first lesson is booked.
+  meetingLink: string | null
+  meetingProvider: string | null
+  teacherId: string
+  teacherName: string | null
+  teacherEmail: string | null
+  studentId: string
+  studentName: string | null
+  studentEmail: string | null
+  studentClass: number | null
+}
+
+// One lesson as the month grid needs it: people by name, because a calendar cell has
+// no room for a UUID.
+export interface CalendarLesson {
+  id: string
+  title: string
+  subject: string | null
+  status: string
+  mode: string
+  startsAt: string
+  endsAt: string | null
+  durationMin: number
+  meetingLink: string | null
+  audience: string | null
+  seriesId: string | null
+  teacherId: string | null
+  teacherName: string | null
+  studentId: string | null
+  studentName: string | null
+  studentEmail: string | null
+}
+
+// The RULE behind a recurring lesson. byWeekday uses Postgres' dow: 0 = Sunday.
+export interface LessonSeries {
+  id: string
+  title: string
+  subject: string
+  freq: 'once' | 'daily' | 'weekly' | 'monthly'
+  byWeekday: number[]
+  timeOfDay: string
+  durationMin: number
+  startsOn: string
+  endsOn: string | null
+  status: 'active' | 'paused' | 'ended'
+  timezone: string
+  teacherId: string | null
+  teacherName: string | null
+  studentId: string | null
+  studentName: string | null
+  studentEmail: string | null
+  upcomingCount: number
+}
