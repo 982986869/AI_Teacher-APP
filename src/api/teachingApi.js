@@ -11,6 +11,18 @@ export const getTeacherDashboard = () => axiosInstance.get('/api/teaching/dashbo
 // [{ assignmentId, studentName, classLevel, subject, roomLink, nextLessonAt, homework: { given, done, overdue } }]
 export const getMyClass = () => axiosInstance.get('/api/teaching/class').then((r) => data(r).students || []);
 
+// The same lessons the admin's Schedule Call shows for this teacher, IST days from..to
+// ('YYYY-MM-DD', at most 62 days). Cancelled ones too.
+// [{ id, assignmentId, studentId, studentName, title, subject, classLevel, startsAt, endsAt,
+//    joinOpensAt, roomLink, date, state, status, repeating, movedAt, canReschedule }]
+export const getTeacherCalendar = (from, to) =>
+  axiosInstance.get('/api/teaching/calendar', { params: { from, to } }).then((r) => data(r).lessons || []);
+
+// Moves one of the teacher's lessons now: { startsAt (ISO), reason }. The server emails the
+// student, their parents and the teacher. → { lesson, previousStartsAt, mail: { queued } }
+export const rescheduleLesson = (id, body) =>
+  axiosInstance.post(`/api/teaching/lessons/${id}/reschedule`, body).then(data);
+
 export const getTeacherHomework = (assignmentId) =>
   axiosInstance.get('/api/teaching/homework', { params: assignmentId ? { assignmentId } : {} }).then((r) => data(r).homework || []);
 

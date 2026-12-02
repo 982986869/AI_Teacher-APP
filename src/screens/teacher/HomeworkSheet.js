@@ -238,7 +238,7 @@ export default function HomeworkSheet({ visible, onClose, onSaved, students = []
 const sh = StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.38)', justifyContent: 'flex-end' },
   kav: { width: '100%' },
-  sheet: { backgroundColor: T.page, borderTopLeftRadius: RADIUS.xl, borderTopRightRadius: RADIUS.xl, paddingHorizontal: SPACING.md + 4, paddingTop: SPACING.md, maxHeight: '92%' },
+  sheet: { backgroundColor: T.card, borderTopLeftRadius: RADIUS.xl, borderTopRightRadius: RADIUS.xl, paddingHorizontal: SPACING.md + 4, paddingTop: SPACING.md, maxHeight: '92%' },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: SPACING.xs },
   title: { fontFamily: F.xbold, fontSize: 21, color: T.ink },
   close: { width: 36, height: 36, borderRadius: 18, backgroundColor: T.fill, alignItems: 'center', justifyContent: 'center' },
