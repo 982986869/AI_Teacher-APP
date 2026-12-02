@@ -85,6 +85,10 @@ data/examin8/*/raw/practice/
 data/examin8/*/normalized/important_questions.json
 data/examin8/*/normalized/pyq.json
 data/examin8/*/normalized/practice.json
+# Safety copies written by the answer scripts before they edit a normalized file.
+# Local undo only — the same size as the file they back up, and worthless once
+# the edit is confirmed.
+data/examin8/*/normalized/*.bak
 
 # Examin8 Class 10 Mock Tests fetch cache — raw graded-result JSON + large normalized.
 # DB (mock_tests + mock_test_questions, class_level=10) is the source of truth.
