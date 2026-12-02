@@ -208,15 +208,28 @@ async function onBooked(sessionId) {
 // Moved: the old reminder is now wrong, so withdraw it before queueing the new one.
 // Withdrawn, not deleted — "why did nobody get a reminder" is a question asked about
 // classes that moved, and the answer should be visible in the table.
-async function onRescheduled(sessionId, previousStartsAt) {
+//
+// `extra` rides along to the template: { reason, movedByRole, movedByName } when a teacher
+// moved their own lesson (the student is told who moved it and why).
+async function onRescheduled(sessionId, previousStartsAt, extra = {}) {
   const s = await partiesFor(sessionId)
   if (!s) return { ok: false, reason: 'session not found' }
 
-  await withdrawPending(sessionId, ['reminder', 'invite'])
+  // A move notice still waiting to go out (e.g. mail was down) describes a time that no
+  // longer holds. Replace it rather than let the unique index keep the stale one — but
+  // keep ITS "was" time: whoever is waiting for it never heard about the middle move.
+  const [waiting] = await db.$queryRawUnsafe(
+    `SELECT payload->>'previousStartsAt' AS was FROM "session_notifications"
+      WHERE session_id = $1::uuid AND kind = 'rescheduled' AND status = 'pending' AND withdrawn_at IS NULL
+        AND payload ? 'previousStartsAt'
+      ORDER BY due_at LIMIT 1`, sessionId)
+  const was = (waiting && waiting.was) || previousStartsAt
+
+  await withdrawPending(sessionId, ['reminder', 'invite', 'rescheduled'])
   const start = new Date(s.starts_at).getTime()
   const remindAt = new Date(Math.max(Date.now(), start - REMINDER_MIN * 60000))
 
-  const notice = await enqueue(sessionId, 'rescheduled', new Date(), { previousStartsAt })
+  const notice = await enqueue(sessionId, 'rescheduled', new Date(), { ...extra, previousStartsAt: was })
   const reminder = await enqueue(sessionId, 'reminder', remindAt)
   kick()   // "your class has moved" is useless late
   return { ok: true, notice, reminder }

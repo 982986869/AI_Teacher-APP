@@ -100,9 +100,65 @@ test('a pair lesson never shows in the class Sessions list', async () => {
   delete require.cache[require.resolve('../src/controllers/sessions.controller')]
   const { forStudent } = require('../src/controllers/sessions.controller')
   await forStudent({ scope: { classNum: 10 } }, { status() { return this }, json() { return this } }, (e) => { throw e })
-  assert.match(seen[0], /assignment_id IS NULL/)
+  // A class session has no student on it and is not meant for one student; anything with
+  // a student goes only to that student.
+  assert.match(seen[0], /s\.student_id IS NULL AND s\.assignment_id IS NULL/)
+  assert.match(seen[0], /<> 'one_to_one'/)
+  assert.match(seen[0], /OR s\.student_id = \$\d+::uuid/)
   delete require.cache[dbPath]
   delete require.cache[require.resolve('../src/controllers/sessions.controller')]
+})
+
+test('reschedule input: a real future instant with a zone, and a reason; no cut-off before the lesson', () => {
+  const { cleanReschedule, REASON_MAX } = require('../src/services/teaching/teaching.service')
+  const ok = cleanReschedule({ startsAt: '2026-11-28T10:30:00Z', reason: '  Student  asked ' }, NOW)
+  assert.equal(ok.to.toISOString(), '2026-11-28T10:30:00.000Z')
+  assert.equal(ok.reason, 'Student asked')
+  assert.equal(cleanReschedule({ startsAt: '2026-11-29T16:00:00+05:30', reason: 'x' }, NOW).to.toISOString(), '2026-11-29T10:30:00.000Z')
+  const bad = [
+    [{ reason: 'x' }, /new date and time/],
+    [{ startsAt: '2026-11-29 16:00', reason: 'x' }, /new date and time/],        // no zone
+    [{ startsAt: '2026-11-28T09:59:00Z', reason: 'x' }, /future/],               // past
+    [{ startsAt: '2028-01-01T10:00:00Z', reason: 'x' }, /next year/],
+    [{ startsAt: '2026-11-29T10:00:00Z', reason: '   ' }, /reason/],
+    [{ startsAt: '2026-11-29T10:00:00Z', reason: 'x'.repeat(REASON_MAX + 1) }, /at most/],
+  ]
+  for (const [body, re] of bad) assert.throws(() => cleanReschedule(body, NOW), (e) => e.statusCode === 422 && re.test(e.message), JSON.stringify(body))
+})
+
+test('a lesson says whether it can still be moved, whether it repeats, and when it was moved', () => {
+  const l = lessonOut(lesson('x', '2026-11-28T08:00:00Z', 60, { status: 'scheduled', seriesId: 'ser1', movedAt: '2026-11-27T09:00:00Z', studentId: 's1' }), NOW)
+  assert.equal(l.state, 'over')
+  assert.equal(l.canReschedule, true)            // a missed lesson can still be moved
+  assert.equal(l.repeating, true)
+  assert.equal(l.movedAt, '2026-11-27T09:00:00.000Z')
+  assert.equal(l.studentId, 's1')
+  assert.equal(lessonOut(lesson('y', '2026-11-29T08:00:00Z', 60, { status: 'cancelled' }), NOW).canReschedule, false)
+  assert.equal(lessonOut(lesson('z', '2026-11-29T08:00:00Z'), NOW).status, 'scheduled')
+})
+
+test('the "class moved" email names the teacher and their reason, escaped; the teacher gets a confirmation', () => {
+  const { BY_KIND } = require('../src/services/sessionMailTemplates')
+  const base = {
+    studentName: 'Aarav', studentClass: 9, teacherName: 'Swati', subject: 'Maths',
+    startsAt: new Date('2026-12-03T11:30:00Z'), durationMin: 60, joinUrl: 'https://meet.example/room',
+    previousStartsAt: '2026-12-02T11:30:00Z', reason: 'Exam <b>week</b> & "travel"', movedByRole: 'teacher', movedByName: 'Swati',
+  }
+  const student = BY_KIND.rescheduled({ ...base, role: 'student', name: 'Aarav' })
+  assert.match(student.text, /Your class has been moved by Swati\./)
+  assert.match(student.text, /Reason: Exam <b>week<\/b> & "travel"/)
+  assert.match(student.text, /Was: /)
+  assert.match(student.html, /Exam &lt;b&gt;week&lt;\/b&gt; &amp; &quot;travel&quot;/)
+  assert.ok(!student.html.includes('<b>week</b>'))
+  assert.match(student.subject, /Class moved to/)
+  const parent = BY_KIND.rescheduled({ ...base, role: 'parent', name: 'Mrs Rao' })
+  assert.match(parent.text, /Your child’s class has been moved by Swati\./)
+  const teacher = BY_KIND.rescheduled({ ...base, role: 'teacher', name: 'Swati' })
+  assert.match(teacher.text, /You moved this class/)
+  // An admin's move reads as before, with no reason line.
+  const byAdmin = BY_KIND.rescheduled({ ...base, role: 'student', name: 'Aarav', reason: undefined, movedByRole: undefined })
+  assert.match(byAdmin.text, /Your class has been moved\./)
+  assert.ok(!/Reason:/.test(byAdmin.text))
 })
 
 test('homework photos: only this server\'s homework uploads, at most 5, no duplicates', () => {

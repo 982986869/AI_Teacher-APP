@@ -6,6 +6,9 @@ const ApiResponse = require('../utils/ApiResponse')
 const { AppError } = require('../middleware/errorHandler')
 const { teachingService } = require('../services/teaching/teaching.service')
 const { uploadImage } = require('../services/storage')
+const notify = require('../services/sessionNotify.service')
+const calendarInvite = require('../services/calendarInvite.service')
+const audit = require('../services/admin/audit.service')
 
 // Photos a phone camera or gallery gives us. (HEIC is converted to JPEG by the picker.)
 const PHOTO_MIME = new Set(['image/jpeg', 'image/jpg', 'image/png', 'image/webp'])
@@ -17,6 +20,44 @@ const wrap = (fn) => async (req, res, next) => {
 // ── teacher ─────────────────────────────────────────────────────────────────────
 const dashboard = wrap(async (req, res) =>
   ApiResponse.success(res, await teachingService.dashboard(req.user.id)))
+
+// The same lessons the admin's Schedule Call shows for this teacher. ?from=&to= (IST days).
+const calendar = wrap(async (req, res) =>
+  ApiResponse.success(res, await teachingService.calendar(req.user.id, { from: req.query.from, to: req.query.to })))
+
+// { startsAt, reason } — moves one of the teacher's own lessons straight away (no admin
+// approval, no cut-off), then tells the student, their parents and the teacher by email,
+// re-queues the 10-minute reminder and moves the Google Calendar entry. The admin sees
+// the new time on Schedule Call and the move in the audit log.
+const reschedule = wrap(async (req, res) => {
+  const me = req.user
+  const out = await teachingService.reschedule(me.id, req.params.id, req.body, new Date(), { teacherName: me.name || null })
+
+  // In the admin's audit log, with the teacher as the actor. Best-effort (audit never throws).
+  await audit.record({ admin: { id: me.id, name: me.name, email: me.email, role: 'teacher' }, headers: req.headers, socket: req.socket }, {
+    module: 'sessions', action: 'reschedule', targetType: 'session', targetId: out.lesson.id, targetLabel: out.label,
+    before: { startsAt: out.previousStartsAt }, after: { startsAt: out.lesson.startsAt, reason: out.reason },
+  })
+
+  // The mail and the calendar entry are consequences of the move: if either is briefly
+  // unavailable the lesson has still moved, and the reply says what happened to them.
+  let mail = { queued: false, reason: 'no student on this lesson' }
+  if (out.studentId) {
+    try {
+      const r = await notify.onRescheduled(out.lesson.id, out.previousStartsAt, {
+        reason: out.reason, movedByRole: 'teacher', movedByName: me.name || null,
+      })
+      mail = { queued: !!(r && r.ok), reason: r && !r.ok ? r.reason : undefined }
+    } catch (e) {
+      console.warn('[teaching] moved but could not queue mail: ' + e.message)
+      mail = { queued: false, reason: 'mail queue unavailable' }
+    }
+    if (calendarInvite.configured()) {
+      try { await calendarInvite.sync(out.lesson.id) } catch (e) { console.warn('[teaching] could not move the calendar entry: ' + e.message) }
+    }
+  }
+  return ApiResponse.success(res, { lesson: out.lesson, previousStartsAt: out.previousStartsAt, mail }, 'Lesson moved.')
+})
 
 const myClass = wrap(async (req, res) =>
   ApiResponse.success(res, { students: await teachingService.myClass(req.user.id) }))
@@ -64,4 +105,4 @@ const markDone = wrap(async (req, res) =>
 const markNotDone = wrap(async (req, res) =>
   ApiResponse.success(res, { homework: await teachingService.markHomework(req.user.id, req.params.id, false) }))
 
-module.exports = { dashboard, myClass, listHomework, giveHomework, editHomework, checkHomework, myClasses, myHomework, submitHomework, uploadPhoto, markDone, markNotDone }
+module.exports = { dashboard, calendar, reschedule, myClass, listHomework, giveHomework, editHomework, checkHomework, myClasses, myHomework, submitHomework, uploadPhoto, markDone, markNotDone }

@@ -36,10 +36,15 @@ function lessonOut(row, now) {
   const joinOpensAt = new Date(startsAt.getTime() - JOIN_EARLY_MS)
   const t = toDate(now).getTime()
   const state = t >= endsAt.getTime() ? 'over' : t >= joinOpensAt.getTime() ? 'joinable' : 'upcoming'
+  const status = row.status || 'scheduled'
   return {
     id: String(row.id),
+    // The pair (teacher_students row) this lesson belongs to, when there is one.
     assignmentId: row.assignmentId ? String(row.assignmentId) : null,
+    studentId: row.studentId ? String(row.studentId) : null,
     studentName: row.studentName || '',
+    // What to call a lesson with no student on it (a class session).
+    title: row.title || '',
     subject: row.subject || '',
     classLevel: row.classLevel != null ? Number(row.classLevel) : null,
     startsAt: startsAt.toISOString(),
@@ -48,6 +53,14 @@ function lessonOut(row, now) {
     roomLink: row.roomLink || null,
     date: istDateKey(startsAt),
     state,
+    // scheduled | completed | cancelled | archived — as the admin's calendar shows it.
+    status,
+    // Part of a weekly series (moving it moves only this one date).
+    repeating: !!row.seriesId,
+    // When it was last moved (by the teacher or an admin), or null.
+    movedAt: row.movedAt ? toDate(row.movedAt).toISOString() : null,
+    // A teacher may move any lesson of theirs that is still on — no cut-off before it.
+    canReschedule: status === 'scheduled',
   }
 }
 
@@ -76,7 +89,7 @@ function buildDashboard({ now, pairs = [], lessons = [], nextRow = null }) {
     assignmentId: String(p.assignmentId),
     studentId: String(p.studentId),
     studentName: p.studentName || '',
-    classLevel: Number(p.classLevel),
+    classLevel: p.classLevel != null ? Number(p.classLevel) : null,
     subject: p.subject,
     roomLink: p.roomLink || null,
     nextLessonAt: nextByPair.get(String(p.assignmentId)) || (p.nextLessonAt ? toDate(p.nextLessonAt).toISOString() : null),

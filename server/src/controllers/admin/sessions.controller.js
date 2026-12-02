@@ -309,6 +309,17 @@ async function update(req, res, next) {
     const moved = req.body.startsAt !== undefined &&
       new Date(req.body.startsAt).getTime() !== new Date(cur.starts_at).getTime()
     let calendar = null
+    if (moved) {
+      // The lesson's move history (session_reschedules), shared with moves teachers make
+      // from their app — so the teacher's calendar can say a lesson was moved, and by whom.
+      try {
+        await db.$executeRawUnsafe(
+          `INSERT INTO session_reschedules (session_id, moved_by, moved_by_name, moved_by_role, from_starts_at, to_starts_at, reason)
+           VALUES ($1::uuid, $2::uuid, $3, 'admin', $4, $5::timestamptz, $6)`,
+          cur.id, (req.admin && req.admin.id) || null, (req.admin && req.admin.name) || null, cur.starts_at, req.body.startsAt,
+          typeof req.body.moveReason === 'string' ? req.body.moveReason.trim().slice(0, 300) : '')
+      } catch (e) { console.warn('[sessions] moved but could not record the move: ' + e.message) }
+    }
     if (moved && rows[0].studentId) {
       try { mail = await notify.onRescheduled(cur.id, cur.starts_at) }
       catch (e) { console.warn('[sessions] rescheduled but could not queue mail: ' + e.message) }

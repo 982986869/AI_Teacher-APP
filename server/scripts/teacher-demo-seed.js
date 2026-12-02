@@ -14,7 +14,9 @@
 //   - lessons: one in 25 minutes, one earlier today (finished), one late tonight, and a
 //     few across the week — so every part of the dashboard has something in it
 //   - homework: one due soon, one done, one overdue
-// --remove deletes the pairs (their homework goes with them) and the lessons it made.
+// Pairs go into teacher_students (the admin's allocations) and lessons carry teacher_id +
+// student_id, exactly as Schedule Call books them.
+// --remove deletes the pairs, their homework and the lessons it made.
 // It does not undo "teacher": do that from the admin's user page.
 
 try { require('dotenv').config() } catch (_) { /* optional */ }
@@ -66,7 +68,8 @@ async function main() {
   if (has('remove')) {
     const ids = students.map((s) => s.id)
     const n1 = await db.$executeRawUnsafe(`DELETE FROM sessions WHERE description = $1 AND teacher_id = $2::uuid`, MARK, teacher.id)
-    const n2 = await db.$executeRawUnsafe(`DELETE FROM teacher_assignments WHERE teacher_id = $1::uuid AND student_id = ANY($2::uuid[])`, teacher.id, ids)
+    await db.$executeRawUnsafe(`DELETE FROM homework WHERE teacher_id = $1::uuid AND student_id = ANY($2::uuid[])`, teacher.id, ids)
+    const n2 = await db.$executeRawUnsafe(`DELETE FROM teacher_students WHERE "teacherId" = $1::uuid AND "studentId" = ANY($2::uuid[])`, teacher.id, ids)
     console.log(`Removed ${n1} lesson(s) and ${n2} pair(s). ${teacher.name} is still a teacher (change that from the admin user page).`)
     return
   }
@@ -89,37 +92,45 @@ async function main() {
     const s = students[i]
     const subject = subjects[i % subjects.length]
     const cls = normalizeClass(s.grade) || 10
+    // The pair lives where the admin's allocations live (teacher_students). Each pair's
+    // room must be unique, so a shared --room gets a per-student marker on the end.
+    const pairRoom = `${room}${room.includes('?') ? '&' : '?'}pair=${s.id.slice(0, 8)}`
     await db.$executeRawUnsafe(
-      `UPDATE teacher_assignments SET status = 'ended', ends_on = current_date, updated_at = now()
-        WHERE student_id = $1::uuid AND lower(subject) = lower($2) AND status = 'active' AND teacher_id <> $3::uuid`, s.id, subject, teacher.id)
-    let [pair] = await db.$queryRawUnsafe(
-      `SELECT id::text AS id FROM teacher_assignments WHERE student_id = $1::uuid AND teacher_id = $2::uuid AND lower(subject) = lower($3) AND status = 'active'`,
-      s.id, teacher.id, subject)
-    if (!pair) {
-      ;[pair] = await db.$queryRawUnsafe(
-        `INSERT INTO teacher_assignments (student_id, teacher_id, class_level, subject, room_link)
-         VALUES ($1::uuid, $2::uuid, $3, $4, $5) RETURNING id::text AS id`, s.id, teacher.id, cls, subject, room)
-    }
+      `INSERT INTO teacher_students (id, "teacherId", "studentId", subject, "addedAt", meeting_link, meeting_provider, room_created_at)
+       VALUES (gen_random_uuid(), $1::uuid, $2::uuid, $3, now(), $4, 'manual', now())
+       ON CONFLICT DO NOTHING`, teacher.id, s.id, subject, pairRoom)
+    const [pair] = await db.$queryRawUnsafe(
+      `SELECT id::text AS id, COALESCE(meeting_link, $4) AS room FROM teacher_students
+        WHERE "teacherId" = $1::uuid AND "studentId" = $2::uuid AND subject = $3`, teacher.id, s.id, subject, pairRoom)
 
     // The first student gets today's lessons; everyone gets some of the week.
     const plan = i === 0
       ? [[at(25 * MIN), 60, 'scheduled'], [at(-3 * HOUR), 45, 'completed'], [ist(0, 21, 30), 60, 'scheduled'], [ist(2, 17), 60, 'scheduled'], [ist(9, 17), 60, 'scheduled']]
       : [[ist(1, 16), 60, 'scheduled'], [ist(4, 18), 45, 'scheduled']]
+    let made = 0
     for (const [startsAt, min, status] of plan) {
-      await db.$executeRawUnsafe(
-        `INSERT INTO sessions (title, subject, class_level, teacher_name, starts_at, duration_min, status, assignment_id, teacher_id, description)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8::uuid, $9::uuid, $10)`,
-        `${subject} with ${s.name}`, subject, cls, teacher.name, startsAt, min, status, pair.id, teacher.id, MARK)
+      try {
+        // Booked the way Schedule Call books a 1:1 lesson: teacher + student on the row.
+        await db.$executeRawUnsafe(
+          `INSERT INTO sessions (title, subject, class_level, teacher_name, starts_at, duration_min, status, teacher_id, student_id,
+                                 audience, meeting_link, meeting_provider, description)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8::uuid, $9::uuid, 'one_to_one', $10, 'manual', $11)`,
+          `${subject} with ${s.name}`, subject, cls, teacher.name, startsAt, min, status, teacher.id, s.id, pair.room, MARK)
+        made += 1
+      } catch (e) {
+        // The overlap guards refuse a lesson on top of another; skip it, the rest still help.
+        console.log(`  skipped a lesson at ${startsAt.toISOString()}: ${/overlap/.test(e.message) ? 'it overlaps another lesson' : e.message}`)
+      }
     }
 
     const date = (days) => new Date(now + 330 * MIN + days * DAY).toISOString().slice(0, 10)
     await db.$executeRawUnsafe(
-      `INSERT INTO homework (assignment_id, title, details, due_on, status, done_at, created_by) VALUES
-         ($1::uuid, $2, 'Questions 1 to 5 at the end of the section.', $3::date, 'assigned', NULL, $6::uuid),
-         ($1::uuid, $4, 'Write the answers in your notebook.', $5::date, 'done', now(), $6::uuid),
-         ($1::uuid, 'Revise last week''s notes', '', $7::date, 'assigned', NULL, $6::uuid)`,
-      pair.id, `${subject}: practice questions`, date(2), `${subject}: chapter summary`, date(-1), teacher.id, date(-2))
-    console.log(`Pair: ${s.name} · ${subject} · Class ${cls} — ${plan.length} lessons, 3 homework`)
+      `INSERT INTO homework (teacher_id, student_id, subject, title, details, due_on, status, done_at, created_by) VALUES
+         ($6::uuid, $1::uuid, $8, $2, 'Questions 1 to 5 at the end of the section.', $3::date, 'assigned', NULL, $6::uuid),
+         ($6::uuid, $1::uuid, $8, $4, 'Write the answers in your notebook.', $5::date, 'done', now(), $6::uuid),
+         ($6::uuid, $1::uuid, $8, 'Revise last week''s notes', '', $7::date, 'assigned', NULL, $6::uuid)`,
+      s.id, `${subject}: practice questions`, date(2), `${subject}: chapter summary`, date(-1), teacher.id, date(-2), subject)
+    console.log(`Pair: ${s.name} · ${subject} · Class ${cls} — ${made} lessons, 3 homework`)
   }
   console.log(`Done. Log in as ${teacherEmail} to see the teacher dashboard.`)
 }

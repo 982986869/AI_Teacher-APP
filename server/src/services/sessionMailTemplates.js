@@ -164,17 +164,28 @@ function sessionReminder(args) {
 // time leaves the reader unsure whether it is a change or a duplicate of the booking
 // they already have — and that doubt is what produces a missed class.
 
+// When the teacher moved it themselves, the student and parents are told so, with the
+// teacher's reason; the teacher's own copy just confirms it. The reason is the teacher's
+// free text, so it is escaped before it goes into the HTML.
+const escHtml = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+
 function sessionRescheduled(args) {
-  const { role, name, startsAt, durationMin, joinUrl, previousStartsAt } = args
+  const { role, name, startsAt, durationMin, joinUrl, previousStartsAt, reason, movedByRole, movedByName } = args
   const what = counterpart(role, args)
   const w = when(startsAt, durationMin)
   const was = previousStartsAt ? `${istDate(previousStartsAt)}, ${istTime(previousStartsAt)} (IST)` : null
+  const byTeacher = movedByRole === 'teacher'
+  const why = typeof reason === 'string' && reason.trim() ? reason.trim() : null
+  const headline = byTeacher && role !== 'teacher'
+    ? `${theirs(role)} has been moved by ${movedByName || 'the teacher'}.`
+    : byTeacher ? 'You moved this class. Here are the new details.' : `${theirs(role)} has been moved.`
 
   const text = [
     hello(name), '',
-    `${theirs(role)} has been moved.`, '',
+    headline, '',
     ...(was ? [`Was: ${was}`] : []),
     ...lessonLines(args),
+    ...(why ? [`Reason: ${why}`] : []),
     '',
     'The earlier reminder has been cancelled. You will get a new one 10 minutes before the new time.', '',
     'Ailernova',
@@ -182,10 +193,11 @@ function sessionRescheduled(args) {
 
   const html = layout([
     p(hello(name)),
-    p(`${theirs(role)} has been moved.`),
+    p(byTeacher ? escHtml(headline) : headline),
     detailBox([
       ...(was ? [['Was', `<span style="text-decoration:line-through;color:#8a8a94;">${was}</span>`]] : []),
       ...lessonRows(args).filter(Boolean),
+      ...(why ? [['Reason', escHtml(why)]] : []),
     ]),
     joinBlock(joinUrl, 'Join at the new time'),
     p('The earlier reminder has been cancelled. You will get a new one 10 minutes before the new time.'),

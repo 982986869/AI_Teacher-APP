@@ -10,6 +10,8 @@ const router = Router()
 router.use(authenticate, requireTeacher)
 
 router.get('/dashboard', ctrl.dashboard)        // next lesson, today, this week, my students
+router.get('/calendar', ctrl.calendar)          // ?from=YYYY-MM-DD&to=YYYY-MM-DD — the admin's calendar, for this teacher
+router.post('/lessons/:id/reschedule', ctrl.reschedule) // { startsAt, reason } — moves now, mails the student
 router.get('/class', ctrl.myClass)              // each pair with its homework counts
 router.get('/homework', ctrl.listHomework)      // ?assignmentId= for one student
 router.post('/homework', ctrl.giveHomework)     // { assignmentId, title, details, dueOn }
