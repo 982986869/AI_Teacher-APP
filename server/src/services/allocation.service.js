@@ -124,6 +124,29 @@ async function allocate({ teacher, student, subject }) {
      ON CONFLICT ("teacherId", "studentId", subject) DO UPDATE SET subject = EXCLUDED.subject
      RETURNING id::text AS id`, t.id, s.id, subj)
 
+  // KEEP teacher_assignments IN STEP.
+  //
+  // Two tables describe the same fact, from two branches that landed together:
+  // teacher_students (written here, by Schedule Call) and teacher_assignments (read by
+  // the student and teacher apps). Nothing in the codebase ever wrote the second one —
+  // only a demo-seed script — so the dashboards read an empty table and showed nothing,
+  // however many pairings an admin made.
+  //
+  // Writing both is not the end state; one of them should be retired deliberately. But
+  // it is the honest fix today, because the alternative is rewriting someone else's
+  // shipped app screens to chase a rename.
+  //
+  // class_level is NOT NULL there, and users.grade is prose ("Class 8"), so a student
+  // with no parsable grade cannot have a row — skipped rather than guessed, because a
+  // wrong class puts a child in the wrong lesson.
+  if (s.class_level != null) {
+    await db.$executeRawUnsafe(
+      `INSERT INTO "teacher_assignments" (student_id, teacher_id, class_level, subject, status)
+       VALUES ($1::uuid, $2::uuid, $3, $4, 'active')
+       ON CONFLICT DO NOTHING`,
+      s.id, t.id, s.class_level, subj)
+  }
+
   return {
     id: rows[0].id,
     subject: subj,

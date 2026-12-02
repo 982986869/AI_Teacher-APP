@@ -69,11 +69,30 @@ async function getOrCreate({ teacherId, studentId, subject, title, startsAt, dur
     pairing.id, room.joinUrl, room.provider, room.providerRef || null)
 
   if (saved[0]) {
+    // The apps read teacher_assignments.room_link, not this table. Mirror it, or the
+    // student and teacher dashboards show a lesson with no way to join it.
+    await mirrorRoom(teacherId, studentId, saved[0].link)
     return { link: saved[0].link, provider: saved[0].provider, ref: saved[0].ref, created: true, pairingId: pairing.id }
   }
 
   const again = await findPairing(teacherId, studentId, subject)
   return { link: again.link, provider: again.provider, ref: again.ref, created: false, pairingId: again.id }
+}
+
+// Copy a pair's room onto teacher_assignments, which is what /my-classes and
+// /teaching/dashboard actually read. Scoped to the pair rather than the subject
+// because that table has one row per subject and they share the pair's room.
+async function mirrorRoom(teacherId, studentId, link) {
+  if (!link) return
+  try {
+    await db.$executeRawUnsafe(
+      `UPDATE "teacher_assignments" SET room_link = $3, updated_at = now()
+        WHERE teacher_id = $1::uuid AND student_id = $2::uuid AND status = 'active'`,
+      teacherId, studentId, link)
+  } catch (e) {
+    // Never fail a booking over the mirror: the lesson and its room are already real.
+    console.warn('[pairRoom] could not mirror the room onto teacher_assignments: ' + e.message)
+  }
 }
 
 // Replace a pair's room. The reason to do this is that the link reached someone outside
@@ -102,6 +121,8 @@ async function rotate(pairingId) {
       WHERE id = $1::uuid`,
     pairingId, room.joinUrl, room.provider, room.providerRef || null)
 
+  await mirrorRoom(pair.teacherId, pair.studentId, room.joinUrl)
+
   const moved = await db.$executeRawUnsafe(
     `UPDATE "sessions"
         SET meeting_link = $4, meeting_provider = $5, meeting_provider_ref = $6, updated_at = now()
@@ -114,4 +135,4 @@ async function rotate(pairingId) {
   return { pairingId, link: room.joinUrl, previousLink: pair.link || null, upcomingRepointed: moved }
 }
 
-module.exports = { getOrCreate, rotate, findPairing }
+module.exports = { getOrCreate, rotate, findPairing, mirrorRoom }
