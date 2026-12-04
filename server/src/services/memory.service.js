@@ -151,11 +151,14 @@ async function getStrongChapters(userId, { limit = 5 } = {}) {
 
 // Recent activity feed = the latest learning events (doubt / mistake / quiz) from
 // the event log already written by recordEvent. Read-only; no new logging.
+// The same table also holds 'login' rows (auth.controller's recordLogin, for the admin's
+// sign-in analytics). A sign-in is not learning: left in, it filled the student's Home
+// and the parent's timeline with "Learning activity" rows every time the app was opened.
 async function getRecentActivity(userId, { limit = 8 } = {}) {
   const rows = await db.$queryRaw`
     SELECT type, subject, chapter, detail, "createdAt"
     FROM student_events
-    WHERE "userId" = ${userId}::uuid
+    WHERE "userId" = ${userId}::uuid AND type <> 'login'
     ORDER BY "createdAt" DESC
     LIMIT ${limit}`
   return rows.map((r) => ({

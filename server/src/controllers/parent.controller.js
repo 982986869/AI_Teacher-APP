@@ -219,6 +219,47 @@ async function unlinkChild(req, res, next) {
   } catch (err) { next(err) }
 }
 
+// ── Learning days (the Weekly Goal) ─────────────────────────────────────────────
+// A day counts when the student did ANY real learning on it, not only AI Gym: before,
+// a week of lessons, practice and doubts showed "0 days". Days are India dates (IST),
+// so a 1 AM session counts for the day the student lived it, whatever the server's
+// clock. Sign-ins are not learning ('login' rows in student_events are skipped).
+// Each source is its own query and failures are swallowed, so a table missing in one
+// environment drops that source only. `naive` = timestamp WITHOUT time zone, stored UTC.
+const LEARNING_SOURCES = [
+  { table: 'brain_gym_sessions', user: 'userId', at: 'createdAt', naive: true },   // AI Gym
+  { table: 'lessons', user: 'userId', at: 'createdAt', naive: true },              // AI Teacher lesson started
+  { table: 'lesson_progress', user: 'userId', at: 'updatedAt' },                   // lesson slides
+  { table: 'student_events', user: 'userId', at: 'createdAt', where: `AND type <> 'login'` }, // doubts, quizzes, mistakes
+  { table: 'question_attempts', user: 'userId', at: 'createdAt' },                 // practice questions
+  { table: 'mcq_attempts', user: 'user_id', at: 'created_at' },
+  { table: 'ot_attempts', user: 'user_id', at: 'created_at' },                     // online tests
+  { table: 'mock_test_attempts', user: 'user_id', at: 'created_at' },
+  { table: 'offline_test_attempts', user: 'user_id', at: 'created_at' },
+  { table: 'arena_matches', user: 'userId', at: 'createdAt' },
+  { table: 'homework', user: 'student_id', at: 'submitted_at' },                   // homework handed in
+  { table: 'homework', user: 'student_id', at: 'done_at' },                        // homework ticked done
+]
+async function learningDaysIST(userId, { days = 13 } = {}) {
+  const sets = await Promise.all(LEARNING_SOURCES.map((src) => {
+    const ist = src.naive
+      ? `(("${src.at}" AT TIME ZONE 'UTC') AT TIME ZONE 'Asia/Kolkata')`
+      : `("${src.at}" AT TIME ZONE 'Asia/Kolkata')`
+    return db.$queryRawUnsafe(
+      `SELECT DISTINCT (${ist})::date::text AS d FROM "${src.table}"
+        WHERE "${src.user}" = $1::uuid AND "${src.at}" >= now() - ($2::int * interval '1 day') ${src.where || ''}`,
+      userId, days,
+    ).then((rows) => rows.map((r) => r.d)).catch(() => [])
+  }))
+  return new Set(sets.flat())
+}
+
+// India date helpers that do not depend on the server's TZ setting.
+const IST_MS = 330 * 60 * 1000
+function istDayKey(offsetDays = 0, fromMs = Date.now()) {
+  return new Date(fromMs + IST_MS + offsetDays * 86400000).toISOString().slice(0, 10)
+}
+
 // GET /api/parent/report — progress summary (read-only).
 // Two callers, one endpoint:
 //   • parent account  → their linked child (no link yet → { linked:false } → LinkChild)
@@ -255,14 +296,14 @@ async function report(req, res, next) {
     // failing signal never breaks the report; the client renders an empty state).
     const [progress, arenaHist, weakAreas, improving, recentActivity, weekRows,
       lessonRows, recentLessonRows, doubtRows, journeyRows, calendarRows, twRows, lwRows,
-      mistakeRows, lbRes] = await Promise.all([
+      mistakeRows, lbRes, learnDays] = await Promise.all([
       braingym.getProgress(childId).catch(() => null),
       arena.history({ userId: childId, limit: 10 }).catch(() => null),
       memory.getWeakChapters(childId, { limit: 4 }).catch(() => []),
       memory.getStrongChapters(childId, { limit: 3 }).catch(() => []),
       memory.getRecentActivity(childId, { limit: 8 }).catch(() => []),
       db.$queryRawUnsafe(
-        `SELECT (("createdAt" AT TIME ZONE 'UTC')::date) AS d,
+        `SELECT ((("createdAt" AT TIME ZONE 'UTC') AT TIME ZONE 'Asia/Kolkata')::date)::text AS d,
                 COUNT(*)::int AS quizzes, COALESCE(SUM("xpEarned"),0)::int AS xp,
                 COALESCE(SUM("correctCount"),0)::int AS correct,
                 COALESCE(SUM("totalQuestions"),0)::int AS total
@@ -307,7 +348,7 @@ async function report(req, res, next) {
                FROM "brain_gym_sessions" WHERE "userId" = $1::uuid AND "createdAt" >= now() - interval '41 days'
              UNION ALL
              SELECT (("createdAt" AT TIME ZONE 'UTC')::date) d, 0 AS q, 0 AS xp, true AS evt
-               FROM "student_events" WHERE "userId" = $1::uuid AND "createdAt" >= now() - interval '41 days'
+               FROM "student_events" WHERE "userId" = $1::uuid AND "createdAt" >= now() - interval '41 days' AND type <> 'login'
            ) u GROUP BY d`,
         childId,
       ).catch(() => []),
@@ -332,6 +373,7 @@ async function report(req, res, next) {
       // mistake_book may not exist in some envs → [] ; leaderboard is optional → null.
       db.$queryRawUnsafe(`SELECT COUNT(*)::int AS n FROM "mistake_book" WHERE "userId" = $1::uuid AND status = 'unresolved'`, childId).catch(() => []),
       braingym.getLeaderboard({ period: 'all', userId: childId, limit: 1 }).catch(() => null),
+      learningDaysIST(childId, { days: 13 }).catch(() => new Set()),
     ])
     const mistakes = (mistakeRows && mistakeRows[0] && mistakeRows[0].n) || 0
 
@@ -343,25 +385,28 @@ async function report(req, res, next) {
     // Weekly activity — a real Sun→Sat bar series for THIS week (quizzes + XP per day).
     const byDay = {}
     for (const r of (weekRows || [])) {
-      byDay[new Date(r.d).toISOString().slice(0, 10)] = {
+      byDay[String(r.d).slice(0, 10)] = {
         quizzes: Number(r.quizzes) || 0, xp: Number(r.xp) || 0,
         correct: Number(r.correct) || 0, total: Number(r.total) || 0,
       }
     }
+    // The week is Sun→Sat in India time (see learningDaysIST). `active` = any real learning
+    // that day; quizzes/xp stay AI Gym-only because the XP goal and cards read them.
     const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
-    const today = new Date(); today.setHours(0, 0, 0, 0)
-    const weekStart = new Date(today); weekStart.setDate(today.getDate() - today.getDay())
+    const todayKey = istDayKey(0)
+    const todayDow = new Date(todayKey + 'T00:00:00Z').getUTCDay()
     const weeklyActivity = []
     const wk = { quizzes: 0, xp: 0, correct: 0, total: 0, activeDays: 0 }
     for (let i = 0; i < 7; i++) {
-      const d = new Date(weekStart); d.setDate(weekStart.getDate() + i)
-      const cell = byDay[d.toISOString().slice(0, 10)] || { quizzes: 0, xp: 0, correct: 0, total: 0 }
+      const key = istDayKey(i - todayDow)
+      const cell = byDay[key] || { quizzes: 0, xp: 0, correct: 0, total: 0 }
+      const active = cell.quizzes > 0 || (learnDays instanceof Set && learnDays.has(key))
       weeklyActivity.push({
-        day: DOW[d.getDay()], date: d.getDate(), quizzes: cell.quizzes, xp: cell.xp,
-        isToday: d.getTime() === today.getTime(), isFuture: d.getTime() > today.getTime(),
+        day: DOW[i], date: Number(key.slice(8, 10)), quizzes: cell.quizzes, xp: cell.xp, active,
+        isToday: key === todayKey, isFuture: key > todayKey,
       })
       wk.quizzes += cell.quizzes; wk.xp += cell.xp; wk.correct += cell.correct; wk.total += cell.total
-      if (cell.quizzes > 0) wk.activeDays += 1
+      if (active && key <= todayKey) wk.activeDays += 1
     }
     const todayCell = weeklyActivity.find((w) => w.isToday) || { quizzes: 0, xp: 0 }
 

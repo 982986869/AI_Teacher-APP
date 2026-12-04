@@ -10,15 +10,31 @@
 const ApiResponse = require('../../utils/ApiResponse')
 const { AppError } = require('../../middleware/errorHandler')
 const books = require('../../services/books.service')
+const bookGenerate = require('../../services/bookGenerate.service')
 const bookConcepts = require('../../services/bookConcepts.service')
 const generator = require('../../services/bookGenerate.service')
 const audit = require('../../services/admin/audit.service')
 
 const isUuid = (s) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(s || ''))
 
+// `generating`: a background run is making sections for this book right now.
+const withRunState = (b) => ({ ...b, generating: bookGenerate.isGenerating(b.id) })
+
 async function list(req, res, next) {
   try {
-    return ApiResponse.success(res, await books.list({ search: req.query.search, status: req.query.status }))
+    const rows = await books.list({ search: req.query.search, status: req.query.status })
+    return ApiResponse.success(res, rows.map(withRunState))
+  } catch (e) { return next(e) }
+}
+
+// GET /api/admin/books/:id — one book in the list's shape (Student Content shows the same
+// book card as Books for a PDF given with AI study material).
+async function one(req, res, next) {
+  try {
+    if (!isUuid(req.params.id)) throw new AppError('Invalid book', 400)
+    const rows = await books.list({ id: req.params.id })
+    if (!rows[0]) throw new AppError('Book not found', 404)
+    return ApiResponse.success(res, withRunState(rows[0]))
   } catch (e) { return next(e) }
 }
 
@@ -47,7 +63,11 @@ async function upload(req, res, next) {
     }
 
     audit.record(req, { module: 'content', action: 'book.upload', targetType: 'book', after: { bookId: out.bookId, title, pages: out.pages, chapters: out.chapters } }).catch(() => {})
-    return ApiResponse.created(res, out, `Extracted ${out.pages} pages into ${out.chapters} chapter${out.chapters === 1 ? '' : 's'}.`)
+    // Step 1 only: the chapters. Nothing is generated yet — the admin first checks how many
+    // chapters were found and their names (rename / merge / split), then presses Generate
+    // (POST /books/:id/generate-missing). Generating straight from a wrong split wasted AI
+    // calls and made a quiz per exercise question.
+    return ApiResponse.created(res, out, `Found ${out.chapters} chapter${out.chapters === 1 ? '' : 's'} in ${out.pages} pages. Check them, then press Generate for notes, resources, practice and quiz.`)
   } catch (e) { return next(e) }
 }
 
@@ -120,6 +140,8 @@ async function setStatus(req, res, next) {
     const status = String(req.body.status || '')
     if (!['draft', 'published'].includes(status)) throw new AppError('status must be draft or published', 422)
     await books.setContentStatus(req.params.id, status)
+    // Published → its chapter and book switch on too (books.service releaseContent).
+    if (status === 'published') await books.releaseContent(req.params.id)
     audit.record(req, { module: 'content', action: 'book.content.status', targetType: 'book', after: { id: req.params.id, status } }).catch(() => {})
     return ApiResponse.success(res, { id: req.params.id, status }, status === 'published' ? 'Published to students' : 'Moved back to draft')
   } catch (e) { return next(e) }
@@ -252,4 +274,67 @@ async function remove(req, res, next) {
   } catch (e) { return next(e) }
 }
 
-module.exports = { list, meta, upload, updateContent, editChapter, chapterText, reads, chapters, generate, content, setStatus, setChapterVisible, concepts, relinkConcepts, publish, update, remove }
+// ─── Who a book is shared with ──────────────────────────────────────────────
+// A book reaches ONLY the students listed here (plus the publish/visible gates).
+
+// GET /api/admin/books/:id/recipients
+async function listRecipients(req, res, next) {
+  try {
+    if (!isUuid(req.params.id)) throw new AppError('Invalid book', 400)
+    return ApiResponse.success(res, await books.recipients(req.params.id))
+  } catch (e) { return next(e) }
+}
+
+// POST /api/admin/books/:id/recipients  { studentIds: [] }
+async function addRecipients(req, res, next) {
+  try {
+    if (!isUuid(req.params.id)) throw new AppError('Invalid book', 400)
+    const ids = Array.isArray(req.body.studentIds) ? req.body.studentIds : []
+    if (!ids.length) throw new AppError('Pick at least one student', 422)
+    const added = await books.addRecipients(req.params.id, ids, (req.admin && req.admin.id) || null)
+    audit.record(req, { module: 'content', action: 'book.share', targetType: 'book', targetId: req.params.id, after: { added, studentIds: ids } }).catch(() => {})
+    return ApiResponse.success(res, { added, recipients: await books.recipients(req.params.id) },
+      added ? `Shared with ${added} student${added === 1 ? '' : 's'}` : 'Already shared with them')
+  } catch (e) { return next(e) }
+}
+
+// DELETE /api/admin/books/:id/recipients/:studentId
+async function removeRecipient(req, res, next) {
+  try {
+    if (!isUuid(req.params.id) || !isUuid(req.params.studentId)) throw new AppError('Invalid id', 400)
+    const n = await books.removeRecipient(req.params.id, req.params.studentId)
+    if (!n) throw new AppError('That student was not on this book', 404)
+    audit.record(req, { module: 'content', action: 'book.unshare', targetType: 'book', targetId: req.params.id, after: { studentId: req.params.studentId } }).catch(() => {})
+    return ApiResponse.success(res, { removed: true }, 'Removed')
+  } catch (e) { return next(e) }
+}
+
+// POST /api/admin/books/:id/publish-ready — after review, release everything generated.
+async function publishReady(req, res, next) {
+  try {
+    if (!isUuid(req.params.id)) throw new AppError('Invalid book', 400)
+    const out = await books.publishReady(req.params.id)
+    if (!out.live) throw new AppError('Nothing has been generated yet — generate the notes, practice or quiz first.', 422)
+    audit.record(req, { module: 'content', action: 'book.publish_ready', targetType: 'book', targetId: req.params.id, after: out }).catch(() => {})
+    return ApiResponse.success(res, out, out.sections ? `Published ${out.sections} section${out.sections === 1 ? '' : 's'}` : 'Everything was already published')
+  } catch (e) { return next(e) }
+}
+
+// POST /admin/books/:id/generate-missing — run generation again for this book. It only
+// makes what is missing (a run the AI credits or a server restart cut short); finished
+// sections are never redone or overwritten. Runs in the background like the upload's run.
+async function generateMissing(req, res, next) {
+  try {
+    if (!isUuid(req.params.id)) throw new AppError('Invalid book', 400)
+    const st = await books.aiStatus(req.params.id)
+    if (!st) throw new AppError('Book not found', 404)
+    if (st.status !== 'ready') throw new AppError('The PDF has not been read yet, so there is nothing to generate from.', 422)
+    if (!st.missing) return ApiResponse.success(res, { started: false, missing: 0 }, 'Everything is already generated')
+    const started = bookGenerate.startBookGeneration(req.params.id)
+    audit.record(req, { module: 'content', action: 'book.generate_missing', targetType: 'book', targetId: req.params.id, after: { missing: st.missing } }).catch(() => {})
+    return ApiResponse.success(res, { started, missing: st.missing },
+      started ? `Generating ${st.missing} missing section${st.missing === 1 ? '' : 's'} in the background` : 'Already generating')
+  } catch (e) { return next(e) }
+}
+
+module.exports = { one, generateMissing, publishReady, list, meta, upload, updateContent, editChapter, chapterText, reads, chapters, generate, content, setStatus, setChapterVisible, concepts, relinkConcepts, publish, update, remove, listRecipients, addRecipients, removeRecipient }

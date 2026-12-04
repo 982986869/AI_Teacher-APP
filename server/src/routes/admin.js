@@ -219,9 +219,16 @@ router.post('/resources/upload-image', requirePermission('content.edit'), imageU
 // and all of them are behind content permissions — the student side is read-only.
 router.get('/books', requirePermission('content.view'), booksCtrl.list)
 router.get('/books/meta', requirePermission('content.view'), booksCtrl.meta)   // before /books/:id
+router.get('/books/:id', requirePermission('content.view'), booksCtrl.one)
 router.post('/books', requirePermission('content.edit'), pdfUpload.single('file'), booksCtrl.upload)
 router.get('/books/:id/chapters', requirePermission('content.view'), booksCtrl.chapters)
 router.get('/books/:id/reads', requirePermission('content.view'), booksCtrl.reads)
+// Who a book is shared with — a book reaches only these students.
+router.get('/books/:id/recipients', requirePermission('content.view'), booksCtrl.listRecipients)
+router.post('/books/:id/publish-ready', requirePermission('content.edit'), booksCtrl.publishReady)
+router.post('/books/:id/generate-missing', requirePermission('content.edit'), booksCtrl.generateMissing)
+router.post('/books/:id/recipients', requirePermission('content.edit'), booksCtrl.addRecipients)
+router.delete('/books/:id/recipients/:studentId', requirePermission('content.edit'), booksCtrl.removeRecipient)
 router.patch('/books/:id', requirePermission('content.edit'), booksCtrl.update)
 router.post('/books/:id/publish', requirePermission('content.edit'), booksCtrl.publish)
 router.delete('/books/:id', requirePermission('content.edit'), booksCtrl.remove)
