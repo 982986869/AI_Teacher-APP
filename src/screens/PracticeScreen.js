@@ -1253,10 +1253,11 @@ const PracticeScreen = () => {
         <Text style={d.headerSub}>Test yourself, chapter by chapter</Text>
       </View>
 
-      {/* Any student may look at any class. The server honours ?class= for all of
-          them now, so the switcher is no longer hidden once a class is saved —
-          selectedClass seeds from their own class and is theirs to change. */}
-      <ClassTabs value={selectedClass} onChange={setSelectedClass} />
+      {/* A student practises their own class, so the switcher is for testers only
+          — they cover every class from one login. For everyone else selectedClass
+          is their saved class and cannot be changed, so tabs would be decoration
+          that does nothing. */}
+      {scope?.tester && <ClassTabs value={selectedClass} onChange={setSelectedClass} />}
 
       {/* No content seeded for the selected class (e.g. Class 7) → premium empty
           state for everyone, never another class's content. selectedClass is the

@@ -64,13 +64,16 @@ const fmtShort = (d)   => d.toLocaleDateString('en-IN', { day: 'numeric', month:
 const AITeacherScreen = ({ initialSubject = 'Physics', initialTopic = '', onBack }) => {
   const teacher = useTeacherIdentity();
   const { user, scope, selectedClass } = useAuth();
-  // The class being browsed: the home page's class chip when set, else the profile class.
-  // The textbooks follow it (a Class 10 student can open the Class 9 books), and a book
-  // lesson is taught at the book's class by the server.
+  // The class whose textbooks are shown: the student's own, always. Only a tester
+  // follows the class chip, because only a tester has one. The server applies the
+  // same rule to /api/books, so for a student this is the class it would answer
+  // with anyway — computing it here keeps the heading honest rather than letting a
+  // stale picked class label someone else's year.
   const browseClass = useMemo(() => {
+    if (!scope?.tester) return scope?.classNum || null;
     const m = String(selectedClass || '').match(/\d{1,2}/);
     return m ? parseInt(m[0], 10) : (scope?.classNum || null);
-  }, [selectedClass, scope?.classNum]);
+  }, [selectedClass, scope?.classNum, scope?.tester]);
   const firstName = user?.name?.split(' ')[0] || 'Student';
   const subjects = SUBJECTS;
 

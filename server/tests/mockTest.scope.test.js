@@ -1,8 +1,11 @@
 'use strict'
-// Opening a mock test while browsing another class (?class=). The list already honours
-// ?class=; opening the test must too, and the senior-class stream check must only apply
-// to the student's OWN class (the rule assertSubjectAllowed uses), or a Class 11 student
-// browsing Class 9 gets "not part of your syllabus" on every test.
+// Which mock test a student may open: their own class's, and no other — asking for
+// another class with ?class= does not change the answer. Testers still roam, because
+// one QA login has to cover every class.
+//
+// The stream check is the second half of this: it applies only to the student's OWN
+// class (the rule assertSubjectAllowed uses), or a tester looking at Class 9 would get
+// "not part of your syllabus" on every test.
 const test = require('node:test')
 const assert = require('node:assert/strict')
 
@@ -19,6 +22,8 @@ svc.getTestMeta = async (id) => TESTS[id] || null
 svc.getQuestions = async (id) => ({ questions: [{ id: 1 }], total: 1, testId: id })
 
 const student = (classNum, stream = null) => ({ role: 'student', classNum, stream })
+// An allowlisted QA account: same shape, plus the flag deriveScope sets for them.
+const tester = (classNum, stream = null) => ({ role: 'student', classNum, stream, tester: true })
 
 async function call(id, query, scope) {
   const req = { params: { id: String(id) }, query, scope }
@@ -36,18 +41,25 @@ async function call(id, query, scope) {
   return res
 }
 
-test('a Class 11 student browsing Class 9 can open a Class 9 mock', async () => {
+test('a Class 11 student canNOT open a Class 9 mock by asking for ?class=9', async () => {
+  // The whole point of the lock: the param is ignored, so the class checked is
+  // still 11 and a Class 9 test is refused.
   const res = await call(1, { class: '9' }, student(11, 'pcm'))
+  assert.equal(res.statusCode, 403)
+})
+
+test('a TESTER browsing Class 9 can open a Class 9 mock', async () => {
+  const res = await call(1, { class: '9' }, tester(11, 'pcm'))
   assert.equal(res.statusCode, 200)
   assert.equal(res.body.data.questions.length, 1)
 })
 
-test('without ?class= the saved class still decides, so another class is refused', async () => {
+test('without ?class= the saved class decides, so another class is refused', async () => {
   const res = await call(1, {}, student(11, 'pcm'))
   assert.equal(res.statusCode, 403)
 })
 
-test('browsing one class does not open a mock from a third class', async () => {
+test('a third class is refused however it is asked for', async () => {
   const res = await call(1, { class: '10' }, student(11, 'pcm'))
   assert.equal(res.statusCode, 403)
 })

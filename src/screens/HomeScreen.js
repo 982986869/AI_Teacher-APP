@@ -340,7 +340,7 @@ const HomeScreen = () => {
     PlusJakartaSans_400Regular, PlusJakartaSans_500Medium, PlusJakartaSans_600SemiBold,
     PlusJakartaSans_700Bold, PlusJakartaSans_800ExtraBold, Inter_700Bold,
   });
-  const { user, selectedClass, setSelectedClass, isLocked, showLock } = useAuth();
+  const { user, selectedClass, setSelectedClass, scope, isLocked, showLock } = useAuth();
   const { isFeatureEnabled } = useRuntimeConfig();
   const teacher = useTeacherIdentity();   // name + face for the AI Teacher card
   const insets = useSafeAreaInsets();
@@ -591,11 +591,12 @@ They cannot change anything or see your messages.`
               </View>
               <T w="semi" s={12} c={DAY.inkSoft} numberOfLines={1} style={{ marginTop: 2 }}>Ready to level up?</T>
             </View>
-            {/* Which class the student is browsing. It seeds from their own and
-                is theirs to change: the server honours ?class= for every student
-                now, so looking ahead at another year is a chip, not a support
-                request. Sits before the icons so it reads as content, not chrome. */}
-            <ClassPicker value={selectedClass} onChange={setSelectedClass} />
+            {/* A student's app shows their own class, so there is nothing to pick:
+                the chip appears only for tester accounts, which exist to cover
+                every class from one login. Hidden rather than disabled — a control
+                that cannot change anything is worse than no control, and the
+                server ignores a student's ?class= in any case. */}
+            {scope?.tester && <ClassPicker value={selectedClass} onChange={setSelectedClass} />}
             {/* Brain Gym is reachable from the tile further down, but that sits below
                 the current lesson and is the first thing a long Home pushes off the
                 screen. Up here it is always one tap away. Before the bell and the gear

@@ -2,21 +2,34 @@
 
 // Request-level enforcement helpers.
 //
-// Content class comes from the student's own saved class UNLESS they explicitly
-// ask for another one with ?class=. Browsing is deliberate: a Class 9 student
-// may want to look ahead at Class 11, and the syllabus is curriculum, not
-// anyone's private data.
+// A STUDENT SEES THEIR OWN CLASS AND NOTHING ELSE.
 //
-// This is NOT the bug the old rule was written against. That one was a silent
-// DEFAULT: with no saved class the code fell back to a fixed class, so every
-// user with an unfilled profile was shown Class 11 without asking for it. The
-// difference is consent — an explicit param is the student choosing, and with
-// no param the answer is still their saved class, or null. A missing profile
-// still yields null and an empty result, never someone else's class.
+// Content class is the student's saved class, full stop. ?class= is honoured
+// only for allowlisted tester accounts (scope.tester), which exist so QA can
+// cover every class from one login instead of a signup per class.
 //
-// What this does NOT open: paid content. /api routes are gated separately by
-// requireFullAccess, so browsing another class shows the same locked state a
-// free account sees for its own.
+// This reverses an earlier decision, so the reasoning is worth keeping. The
+// argument for open browsing was consent: a Class 9 student asking to look
+// ahead at Class 11 chose it, and a syllabus is curriculum rather than anyone's
+// private data. True as far as it goes — but it made the app's own promise
+// false. A class 8 child opening Practice saw eleven other years of material to
+// wade through, and "study material for your class" became "study material,
+// find your bit". The product decision is that a child's app shows their year.
+//
+// WHY A ?class= FROM A STUDENT IS IGNORED AND NOT REFUSED
+// Old app builds in the wild still send it. Refusing would turn their Practice
+// and Resources screens into error states on the day this ships; ignoring hands
+// them their own class, which is what those screens should have shown anyway.
+// Nothing is lost by being quiet here: the app no longer offers the choice, so a
+// student-sent ?class= is a stale client, not a request to honour.
+//
+// THE ORIGINAL BUG THIS MUST NOT REINTRODUCE
+// Before any of this, an absent class fell back to a FIXED class, so every user
+// with an unfilled profile was shown Class 11 unasked. That is why the answer
+// here is null and not a guess: no class means no content, never someone else's.
+//
+// What this does NOT change: paid content. /api routes are gated separately by
+// requireFullAccess, so a free account still sees its own class's locked state.
 
 const { isAllowedSubject } = require('./subjects')
 const { normalizeClass } = require('./scope')
@@ -24,14 +37,28 @@ const { normalizeClass } = require('./scope')
 const err = (message, status) => { const e = new Error(message); e.status = status; return e }
 
 // Authoritative class number for this request, or null when unknown.
-// - Students: the class they asked for (?class=), else their saved class.
+// - Students: their saved class. Always.
+// - Testers: the class they asked for (?class=), else their saved class.
 // - Parents/teachers/incomplete profiles: null → empty content (they don't consume
 //   the student content endpoints; parents read a child's data via parent.controller).
+//
+// This is the ONLY function allowed to honour ?class=. Anything that parses the
+// query itself has opted out of this rule, which is how the hole reopened last
+// time — see the helpers in browsingClass.js and the content controllers, which
+// all now come through here.
 function resolveClassNum(req) {
   const sc = req.scope
-  if (!sc || sc.role !== 'student') return null
-  const picked = normalizeClass(req.query && (req.query.class || req.query.className))
-  if (picked) return picked
+  // A scope with a role that is NOT 'student' (parent, teacher, admin) gets null:
+  // they do not consume the student content endpoints. A scope with NO role is
+  // read as a student, because locking is the safe default for an object we
+  // cannot identify — deriveScope always sets a role, so in practice this is only
+  // a hand-built request, and the restricted reading is the right one for those.
+  if (!sc) return null
+  if (sc.role && sc.role !== 'student') return null
+  if (sc.tester) {
+    const picked = normalizeClass(req.query && (req.query.class || req.query.className))
+    if (picked) return picked
+  }
   return sc.classNum || null
 }
 // "Class N" for the request, or null when the class is unknown (→ empty results).

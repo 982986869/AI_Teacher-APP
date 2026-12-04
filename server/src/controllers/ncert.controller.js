@@ -2,13 +2,13 @@
 
 const db = require('../config/database')
 const ApiResponse = require('../utils/ApiResponse')
-const { resolveClassName } = require('../services/personalization/enforce')
+const { browsingClassName } = require('../services/browsingClass')
 
-// NCERT textbook / exemplar / revision-note content is browsed via the app's class
-// picker (Class 6–12), so honor the requested ?class= first and only fall back to the
-// student's own class. Unlike practice/quizzes, read-only content isn't subject-gated
-// here — the picker is the authority for what the user is looking at.
-const classFor = (req) => String(req.query.class || req.query.className || '').trim() || resolveClassName(req) || ''
+// NCERT solutions, exemplars and revision notes for the student's OWN class.
+// Read-only content is still content: a Class 8 child's app has no business
+// listing eleven other years of solutions. This read ?class= first, so it was the
+// widest of the openings — a URL edit reached any class's material.
+const classFor = (req) => browsingClassName(req)
 
 // NCERT Solutions (Part-I / Part-II), DB-backed. Uses raw SQL so it works without
 // regenerating the Prisma client (the ncert_solutions model exists in schema.prisma

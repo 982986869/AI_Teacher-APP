@@ -167,8 +167,17 @@ export const AuthProvider = ({ children }) => {
   // above and to anything the student picks later.
   useEffect(() => {
     if (!scope.className) return;
+    // A student is locked to their own class, so their saved class is not a seed
+    // for this — it IS this, on every refresh. Assigning rather than deferring is
+    // deliberate: it also corrects a class left in storage from when the picker
+    // was open to everyone, which would otherwise keep a Class 8 child's app
+    // labelled "Class 11" until they cleared app data. The server ignores a
+    // student's ?class= regardless, so the stale value only ever misled the UI.
+    if (!scope.tester) { setSelClass(scope.className); return; }
+    // Testers roam. For them the stored/picked class still wins, which is the
+    // whole point of the allowlist — one login, every class.
     setSelClass((cur) => cur || scope.className);
-  }, [scope.className]);
+  }, [scope.className, scope.tester]);
 
   // Clearing storage and state is not enough to end a session: the support socket is a
   // module-level singleton whose identity — including whether it sits in the server's

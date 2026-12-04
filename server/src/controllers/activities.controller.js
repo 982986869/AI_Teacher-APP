@@ -2,14 +2,12 @@
 
 const ApiResponse = require('../utils/ApiResponse')
 const svc = require('../services/activities.service')
-const { resolveClassNum } = require('../services/personalization/enforce')
+const { browsingClass } = require('../services/browsingClass')
 
-// Same class resolution as the rest of content browsing: honour ?class= (any "7" /
-// "Class 7" form, for the any-class picker) and fall back to the student's own class.
-const classOf = (req) => {
-  const m = String(req.query.class || '').match(/\d{1,2}/)
-  return m ? parseInt(m[0], 10) : resolveClassNum(req)
-}
+// A student sees their own class. This used to read ?class= directly, which meant
+// that however tightly the rule was written in personalization/enforce.js, a
+// changed URL walked straight past it. One helper, one rule — see browsingClass.
+const classOf = (req) => browsingClass(req)
 
 async function subjects(req, res, next) {
   try {

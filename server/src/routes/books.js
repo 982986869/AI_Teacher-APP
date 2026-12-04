@@ -12,14 +12,13 @@
 const { Router } = require('express')
 const ApiResponse = require('../utils/ApiResponse')
 const books = require('../services/books.service')
-const { resolveClassNum } = require('../services/personalization/enforce')
+const { browsingClass } = require('../services/browsingClass')
 
 const router = Router()
 const isUuid = (s) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(s || ''))
-const classOf = (req) => {
-  const m = String(req.query.class || '').match(/\d{1,2}/)
-  return m ? parseInt(m[0], 10) : resolveClassNum(req)
-}
+// A student's own class's books. ?class= was read here directly, so the textbook
+// list was reachable for any class regardless of the rule in enforce.js.
+const classOf = (req) => browsingClass(req)
 
 // Books published for this student's class, ordered by what THEY are weakest on.
 // The user id is taken from the verified token, never from a query param — the

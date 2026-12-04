@@ -2,16 +2,12 @@
 
 const ApiResponse = require('../utils/ApiResponse')
 const svc = require('../services/resources.service')
-const { resolveClassNum } = require('../services/personalization/enforce')
 const { isAllowedSubject } = require('../services/personalization/subjects')
+const { browsingClass } = require('../services/browsingClass')
 
-// Content browsing is driven by the class picker: honor the requested ?class= (any
-// "7" / "Class 7" form) and fall back to the student's own class only when absent.
-// (Practice content is browsable across classes via the picker, like the ncert flow.)
-const classOf = (req) => {
-  const m = String(req.query.class || '').match(/\d{1,2}/)
-  return m ? parseInt(m[0], 10) : resolveClassNum(req)
-}
+// A student sees their own class's notes, solutions and papers. ?class= was read
+// here directly, which is why Resources stayed open after the rule was tightened.
+const classOf = (req) => browsingClass(req)
 
 async function getSubjects(req, res, next) {
   try {

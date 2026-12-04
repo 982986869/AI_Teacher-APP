@@ -66,14 +66,25 @@ test('deriveScope for the test personas', () => {
   assert.equal(legacyRoleEnum.role, 'teacher')
 })
 
-test('enforce: a student may browse another class, but only by asking for it', () => {
-  // The param is honoured now — this is the any-class browsing contract.
+test('enforce: a student sees their own class and cannot ask for another', () => {
+  // The lock. A Class 8 student asking for Class 11 gets Class 8 — the param is
+  // ignored rather than refused, so an old app build that still sends it shows
+  // the right content instead of an error.
   const req = { scope: deriveScope({ grade: 'Class 8', account_type: 'student' }), query: { class: '11' } }
-  assert.equal(resolveClassNum(req), 11)
+  assert.equal(resolveClassNum(req), 8)
 
-  // No param → still their own class. Browsing is opt-in, never the default.
+  // Same with the other spelling the app has used.
+  const alt = { scope: deriveScope({ grade: 'Class 8', account_type: 'student' }), query: { className: 'Class 11' } }
+  assert.equal(resolveClassNum(alt), 8)
+
+  // No param → their own class, as always.
   const noParam = { scope: deriveScope({ grade: 'Class 8', account_type: 'student' }), query: {} }
   assert.equal(resolveClassNum(noParam), 8)
+
+  // An allowlisted tester is the one exception: one QA login, every class.
+  const qa = { scope: deriveScope({ grade: 'Class 8', account_type: 'student', email: 'kjha70455@gmail.com' }), query: { class: '11' } }
+  assert.equal(qa.scope.tester, true)
+  assert.equal(resolveClassNum(qa), 11)
 
   // The original bug this file was written against: no saved class must NOT
   // fall back to a fixed class. Without a param the answer is still null, so an
@@ -171,30 +182,31 @@ test('validateProfilePatch: complete-profile rules (never trust the client)', ()
   err(validateProfilePatch({ language: 'Hindi' }, { account_type: 'student', grade: 'Class 12' }), /Stream is required/)
 })
 
-test('enforce: the stream check applies to your own class, not one you are browsing', () => {
+test('enforce: the stream check applies to your own class, which is the only one you get', () => {
   // Own class: the stream still means what it always meant.
   const pcm = { scope: deriveScope({ grade: '11', stream: 'PCM', account_type: 'student' }), query: {} }
   assert.throws(() => assertSubjectAllowed(pcm, 'Biology'), (e) => e.status === 403)
   assert.doesNotThrow(() => assertSubjectAllowed(pcm, 'Physics'))
 
-  // Browsing another class: no stream check. A Class 9 student has no stream at
-  // all, and subjectsFor(11, null) answers with the science union — so enforcing
-  // it would 403 every Commerce and Arts subject in the class being browsed.
-  const c9 = deriveScope({ grade: 'Class 9', account_type: 'student' })
-  assert.doesNotThrow(() => assertSubjectAllowed({ scope: c9, query: { class: '11' } }, 'Physics'))
-  assert.doesNotThrow(() => assertSubjectAllowed({ scope: c9, query: { class: '11' } }, 'Accountancy'))
-
-  // A PCM student browsing Class 12 Commerce is browsing, not enrolling.
-  assert.doesNotThrow(() => assertSubjectAllowed(
+  // A ?class= changes nothing for a student, so the check still runs against
+  // their own class and their own stream — asking for Class 12 does not get a
+  // PCM student out of the PCM subject list.
+  assert.throws(() => assertSubjectAllowed(
     { scope: deriveScope({ grade: '11', stream: 'PCM', account_type: 'student' }), query: { class: '12' } },
     'Business Studies',
-  ))
-
-  // ...but the same subject on their OWN class is still refused.
-  assert.throws(() => assertSubjectAllowed(
-    { scope: deriveScope({ grade: '11', stream: 'PCM', account_type: 'student' }), query: { class: '11' } },
-    'Business Studies',
   ), (e) => e.status === 403)
+
+  // A TESTER roaming another class gets no stream check, and this is why: a
+  // Class 9 account has no stream at all, and subjectsFor(11, null) answers with
+  // the science union — enforcing it would 403 every Commerce and Arts subject
+  // in the class being looked at.
+  const qa = deriveScope({ grade: 'Class 9', account_type: 'student', email: 'kjha70455@gmail.com' })
+  assert.doesNotThrow(() => assertSubjectAllowed({ scope: qa, query: { class: '11' } }, 'Physics'))
+  assert.doesNotThrow(() => assertSubjectAllowed({ scope: qa, query: { class: '11' } }, 'Accountancy'))
+
+  // A class below 11 has no stream to enforce, so every subject passes.
+  const c9 = deriveScope({ grade: 'Class 9', account_type: 'student' })
+  assert.doesNotThrow(() => assertSubjectAllowed({ scope: c9, query: {} }, 'Accountancy'))
 })
 test('enforce: non-students are blocked from student-only actions', () => {
   const parent = { scope: deriveScope({ account_type: 'parent' }), query: {} }
