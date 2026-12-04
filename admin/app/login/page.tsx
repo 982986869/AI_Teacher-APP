@@ -2,7 +2,7 @@
 
 import { useState, useEffect, FormEvent } from 'react'
 import { useRouter } from 'next/navigation'
-import { GraduationCap, Mail, Lock, ArrowRight } from 'lucide-react'
+import { Mail, Lock, ArrowRight } from 'lucide-react'
 import { useAuth } from '@/lib/auth'
 import { Spinner } from '@/components/ui'
 import { S } from '@/lib/theme'
@@ -34,9 +34,10 @@ export default function LoginPage() {
     <div style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', padding: 20, background: 'radial-gradient(circle at 20% 10%, #EEF0FC, var(--canvas))' }}>
       <div style={{ width: 'min(420px, 100%)' }}>
         <div className="col" style={{ alignItems: 'center', gap: 14, marginBottom: 22 }}>
-          <span className="sidebar-logo" style={{ width: 52, height: 52, borderRadius: 16 }}><GraduationCap size={26} /></span>
+          {/* eslint-disable-next-line @next/next/no-img-element -- a fixed-size local PNG; next/image buys nothing here */}
+          <img src="/brand/logo.png" alt="AILERNOVA" className="brand-logo" style={{ height: 96, width: 'auto', display: 'block' }} />
           <div className="col" style={{ alignItems: 'center', gap: 2 }}>
-            <span style={{ fontWeight: 900, fontSize: 22, letterSpacing: -0.5 }}>Ailernova Admin</span>
+            <span style={{ fontWeight: 900, fontSize: 22, letterSpacing: -0.5 }}>Admin Console</span>
             <span style={{ color: S.muted, fontWeight: 600, fontSize: 13 }}>Sign in to the operations console</span>
           </div>
         </div>

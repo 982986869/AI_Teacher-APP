@@ -12,7 +12,7 @@
 import { useEffect, useMemo } from 'react'
 import Link from 'next/link'
 import {
-  RefreshCw, ArrowRight, GraduationCap, Users, BookOpenCheck, FileClock, FilePlus2,
+  RefreshCw, ArrowRight, GraduationCap, Users, BookOpenCheck,
   ClipboardCheck, CircleCheck, Activity as ActivityIcon, Clock, TrendingUp, TrendingDown,
   AlertTriangle,
 } from 'lucide-react'
@@ -112,12 +112,8 @@ export default function DashboardPage() {
 
   // Attention queue — built ONLY from real fields, only shown when > 0.
   const attn = [
-    content.missingContent > 0
-      ? { icon: FilePlus2, tone: S.orange, count: content.missingContent, title: 'Chapters missing content', sub: 'No notes or questions yet', href: '/cms' } : null,
     aiTeacher.pendingReview > 0
       ? { icon: ClipboardCheck, tone: S.purple, count: aiTeacher.pendingReview, title: 'AI lessons failed', sub: 'Generation did not complete', href: '/ai-teacher' } : null,
-    content.draftContent != null && content.draftContent > 0
-      ? { icon: FileClock, tone: S.gold, count: content.draftContent, title: 'Drafts awaiting review', sub: 'Saved but not published', href: '/cms' } : null,
   ].filter(Boolean) as { icon: any; tone: string; count: number; title: string; sub: string; href: string }[]
 
   const primary = attn[0]

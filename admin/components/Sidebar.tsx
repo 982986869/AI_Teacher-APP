@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { LogOut, GraduationCap, X } from 'lucide-react'
+import { LogOut, X } from 'lucide-react'
 import { NAV } from './nav'
 import { useAuth } from '@/lib/auth'
 import { initials, colorFor } from '@/lib/format'
@@ -39,8 +39,9 @@ function NavList({ onNavigate }: { onNavigate?: () => void }) {
 function Brand() {
   return (
     <div className="sidebar-brand">
-      <span className="sidebar-logo"><GraduationCap size={20} /></span>
-      <span className="sidebar-word">Ailernova<small>Admin</small></span>
+      {/* eslint-disable-next-line @next/next/no-img-element -- a fixed-size local PNG; next/image buys nothing here */}
+      <img src="/brand/logo.png" alt="AILERNOVA" className="sidebar-logo-img brand-logo" />
+      <span className="sidebar-tag">Admin</span>
     </div>
   )
 }

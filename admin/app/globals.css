@@ -123,13 +123,15 @@ input, select, textarea { font-family: inherit; }
   display: flex; flex-direction: column; z-index: 20;
 }
 .sidebar-brand { display: flex; align-items: center; gap: 11px; padding: 20px 20px 14px; }
-.sidebar-logo {
-  width: 36px; height: 36px; border-radius: 12px; display: grid; place-items: center;
-  background: linear-gradient(140deg, #5B51EC, #4F46E5 40%, #3D34C4); color: #fff; flex-shrink: 0;
-  box-shadow: 0 6px 14px rgba(79,70,229,0.30);
+/* The AILERNOVA logo (the same file as the app's splash, assets/brand/logo.png): 420x200, transparent. */
+.sidebar-logo-img { height: 52px; width: auto; display: block; flex-shrink: 0; }
+/* The wordmark's "N" is dark navy and vanishes on the dark theme, so there the logo sits
+   on a small white card (sidebar and login page alike). */
+[data-theme='dark'] .brand-logo { background: #fff; border-radius: 12px; padding: 4px 8px; }
+.sidebar-tag {
+  font-size: 9.5px; font-weight: 800; letter-spacing: 1.4px; text-transform: uppercase; color: var(--faint);
+  border: 1px solid var(--hair); border-radius: 999px; padding: 3px 8px; align-self: flex-end; margin-bottom: 6px;
 }
-.sidebar-word { font-weight: 900; font-size: 16.5px; letter-spacing: -0.3px; line-height: 1.05; }
-.sidebar-word small { display: block; font-size: 9.5px; font-weight: 800; letter-spacing: 1.4px; color: var(--faint); text-transform: uppercase; margin-top: 1px; }
 
 .nav { padding: 8px 14px; overflow-y: auto; flex: 1; }
 .nav-group { margin-bottom: 4px; }
