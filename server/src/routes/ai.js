@@ -3,6 +3,7 @@
 const { Router } = require('express')
 const { body } = require('express-validator')
 const { authenticate } = require('../middleware/auth')
+const { aiUsageLimit } = require('../middleware/aiUsageLimit')
 const {
   knowledgeAnswer,
   knowledgeAnswerStructured,
@@ -29,6 +30,7 @@ const {
   getMemorySummary,
   getPlan,
   getResume,
+  getUsage,
 } = require('../controllers/ai.controller')
 
 const router = Router()
@@ -139,15 +141,25 @@ router.post('/knowledge-answer',            knowledgeAnswerRules, knowledgeAnswe
 router.post('/knowledge-answer/structured', knowledgeAnswerRules, knowledgeAnswerStructured)
 router.post('/knowledge-answer/extend',     knowledgeExtendRules, knowledgeAnswerExtend)
 router.post('/knowledge-answer/stream',     knowledgeAnswerRules, knowledgeAnswerStream)
-router.post('/ask',                    askRules,     ask)
-router.post('/ask/stream',             askRules,     askStream)
-router.post('/revision',                             startRevision)
+// ─── The daily budget ─────────────────────────────────────────────────────────
+// aiUsageLimit sits only on the routes that ASK THE MODEL FOR SOMETHING. The
+// reads below it — a lesson already generated, progress, the doubt history —
+// are deliberately free: a student who has run out for today must still be able
+// to open the work they already did.
+//
+// 'lesson' costs more than 'chat' because generating a lesson is several model
+// calls and a full set of slides. Everything that calls Claude once pays the
+// chat rate.
+router.get('/usage',                                 getUsage)
+router.post('/ask',                    aiUsageLimit('chat'),   askRules,     ask)
+router.post('/ask/stream',             aiUsageLimit('chat'),   askRules,     askStream)
+router.post('/revision',               aiUsageLimit('chat'),                 startRevision)
 router.post('/memory/event',           memoryRules,  recordMemory)
 router.get('/memory/summary',                        getMemorySummary)
 router.get('/plan',                                  getPlan)
 router.get('/chapters/progress',                     getChaptersProgress)
 router.get('/session/resume',                        getResume)
-router.post('/lesson/generate',        generateRules, generateLesson)
+router.post('/lesson/generate',        aiUsageLimit('lesson'), generateRules, generateLesson)
 // Live % for a lesson being generated (client polls with the progressId it sent).
 // Its own prefix so it can never collide with /lesson/:lessonId/progress.
 router.get('/lesson-build/:progressId',              getLessonBuild)
@@ -158,7 +170,7 @@ router.get('/lessons/progress',                      getLessonsProgress)
 router.get('/lessons',                               getLessons)
 router.get('/lesson/:lessonId',                      getLesson)
 router.delete('/lesson/:lessonId',                   deleteLesson)
-router.post('/lesson/:lessonId/doubt', doubtRules,   askDoubt)
+router.post('/lesson/:lessonId/doubt', aiUsageLimit('chat'), doubtRules, askDoubt)
 router.get('/lesson/:lessonId/doubts',               getDoubts)
 
 module.exports = router

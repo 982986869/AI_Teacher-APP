@@ -195,6 +195,30 @@ const config = {
     lessonEffort: (process.env.AI_LESSON_EFFORT || 'high').toLowerCase(),
   },
 
+  // How much AI Teacher one student gets in a day. Separate from `ai` above
+  // because that block is about WHICH model answers and this one is about HOW
+  // MUCH anyone may ask — different question, different people changing it.
+  aiUsage: {
+    // 0 turns the cap off entirely, which is what a load test or a demo wants.
+    limitSeconds: Math.max(0, (parseInt(process.env.AI_DAILY_LIMIT_MIN || '20', 10) || 0) * 60),
+    // The calendar day the cap resets on. The EC2 server runs in UTC, so leaving
+    // this to the server's own clock would roll the day over at 5:30am IST and
+    // hand a child a fresh 20 minutes in the middle of the night.
+    timezone: (process.env.AI_USAGE_TZ || 'Asia/Kolkata').trim(),
+    // A gap longer than this means the student went away, so it is not charged;
+    // their next request opens a new burst instead. Shorter gaps are charged in
+    // full, because the student was plainly working.
+    idleSec: Math.max(10, parseInt(process.env.AI_USAGE_IDLE_SEC || '180', 10) || 180),
+    // What one chat turn costs when nothing precedes it: roughly how long it
+    // takes to read an answer. Without a floor, spacing questions out would be
+    // free forever.
+    minChargeSec: Math.max(1, parseInt(process.env.AI_USAGE_MIN_CHARGE_SEC || '20', 10) || 20),
+    // Generating a lesson is several model calls and a deck of slides, so it
+    // costs more than asking a question. Pricing them the same would understate
+    // what a lesson actually consumes.
+    lessonChargeSec: Math.max(1, parseInt(process.env.AI_USAGE_LESSON_CHARGE_SEC || '60', 10) || 60),
+  },
+
   // Text-to-speech for the live teacher voice. One consistent, natural female
   // voice for every device/user. PRIMARY = ElevenLabs, and DELIBERATELY with no
   // fallback: the teacher has one voice, and a lesson that silently switches to a

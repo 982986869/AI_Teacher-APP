@@ -16,6 +16,8 @@ const lessonBuildProgress = require('../services/lessonBuildProgress')
 const { parseSourceBody } = require('../services/lessonSource')
 const ApiResponse = require('../utils/ApiResponse')
 const { AppError } = require('../middleware/errorHandler')
+const aiUsage = require('../services/aiUsage.service')
+const aiUsageLimitMw = require('../middleware/aiUsageLimit')
 
 // The AI Teacher only ever knows the student's OWN class/stream (from req.scope) —
 // never a client-supplied gradeLevel. Returns the class string or null.
@@ -432,8 +434,30 @@ async function getResume(req, res, next) {
   }
 }
 
+// GET /api/ai/usage — how much AI Teacher time is left today.
+//
+// Reading the budget never spends it, so this is safe for the app to poll and
+// safe to call on screen open. It answers for the signed-in student only; the
+// id comes from the token, so there is nothing here to authorise.
+//
+// An exempt user (teacher, admin) gets exempt:true and no numbers, rather than a
+// fake allowance — the app should hide the countdown for them, not show them a
+// limit that will never apply.
+async function getUsage(req, res, next) {
+  try {
+    if (!config.aiUsage.limitSeconds || aiUsageLimitMw.isExempt(req)) {
+      return ApiResponse.success(res, { enabled: !!config.aiUsage.limitSeconds, exempt: true })
+    }
+    const status = await aiUsage.status(req.user.id)
+    return ApiResponse.success(res, { enabled: true, exempt: false, ...status })
+  } catch (err) {
+    next(err)
+  }
+}
+
 module.exports = {
   generateLesson, getLessonBuild, getLesson, getLessons, deleteLesson, askDoubt, getDoubts,
   ask, askStream, startRevision, updateProgress, getProgress, getLessonsProgress,
   getChaptersProgress, recordMemory, recordCheck, getMemorySummary, getPlan, getResume,
+  getUsage,
 }
