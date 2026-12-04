@@ -1,11 +1,17 @@
 // src/screens/MyBooksScreen.js
-// "For You" — books an admin uploaded and published for this student's class, and
-// the four kinds of content generated from each chapter.
+// "Study Kit" (named "For You" until 2026-12-04). Since 2026-12-04 ONE list, no tabs — it
+// used to be two tabs:
+//   From teacher   — files, video links and notes an admin gave THIS student (free);
+//                    see components/TeacherContentCard.js (TeacherItemsList).
+//   Study material — books an admin uploaded and published for this student's class, and
+//                    the four kinds of content generated from each chapter (paid plan;
+//                    a free account sees an Unlock card on this tab only).
 //
-//   Notes      summary, sections, key terms — read
-//   Resources  formulae, diagrams, definitions — reference cards
-//   Practice   written questions, answer revealed on tap
-//   Quiz       multiple choice, auto-graded, scored
+// A chapter opens on ONE screen with three tabs (2026-12-04, was a button per part):
+//   Notes      summary, folding sections, key terms (tap for the meaning)
+//   Practice   10 written questions: write, check the model answer, mark "I got it"
+//   Quiz       10 multiple choice on one list, scored as you go, try again at the end
+//   (Resources are generated but not shown to students)
 //
 // Read-only by construction: the API has no student write endpoint, so there is
 // nothing here to upload or edit. What appears is entirely an admin's decision —
@@ -22,9 +28,10 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
-  ChevronLeft, BookOpen, NotebookPen, ListChecks, PencilRuler, Library,
+  ChevronLeft, ChevronRight, ChevronDown, NotebookPen, ListChecks, PencilRuler, Library,
   Check, X, RotateCcw, Sparkles,
 } from 'lucide-react-native';
+import { TeacherItemsList, useMyContent } from '../components/TeacherContentCard';
 
 import { useAuth } from '../context/AuthContext';
 import { DAY, DFONT as F } from '../theme/dayTheme';
@@ -124,56 +131,11 @@ function Header({ onBack, kicker, title, sub }) {
 const Centered = ({ children }) => <View style={st.centered}>{children}</View>;
 const Card = ({ style, children }) => <View style={[st.card, style]}>{children}</View>;
 
-// ─── 1 · The shelf ───────────────────────────────────────────────────────────
-
-function Shelf({ classLevel, onPick, onBack }) {
-  const [state, setState] = useState({ loading: true, books: [] });
-  useEffect(() => {
-    let alive = true;
-    getBooks(classLevel).then((books) => alive && setState({ loading: false, books }));
-    return () => { alive = false; };
-  }, [classLevel]);
-
-  return (
-    <View style={st.root}>
-      <Header onBack={onBack} kicker={classLevel || 'For you'} title="For You"
-        sub="Books your teacher has shared, with notes, practice and quizzes" />
-      {state.loading ? <Centered><ActivityIndicator color={DAY.violet} /></Centered>
-        : !state.books.length ? (
-          <Centered>
-            <T s={38}>📚</T>
-            <T w="bold" s={16} c={DAY.ink} style={{ marginTop: 10, textAlign: 'center' }}>Nothing shared yet</T>
-            <T w="reg" s={13} c={DAY.inkSoft} style={{ marginTop: 6, textAlign: 'center', lineHeight: 19 }}>
-              When your teacher shares a book, its notes and quizzes appear here.
-            </T>
-          </Centered>
-        ) : (
-          <ScrollView contentContainerStyle={st.scroll} showsVerticalScrollIndicator={false}>
-            {state.books.map((b, i) => (
-              <Appear key={b.id} delay={60 + i * 55} y={12}>
-                <Squeeze onPress={() => onPick(b)} accessibilityRole="button" accessibilityLabel={b.title} style={[st.card, st.bookRow]}>
-                  <View style={st.bookSpine}><BookOpen size={20} color={DAY.violet} strokeWidth={2} /></View>
-                  <View style={{ flex: 1 }}>
-                    <T w="bold" s={15} c={DAY.ink} numberOfLines={2}>{b.title}</T>
-                    <T w="reg" s={11.5} c={DAY.inkSoft} style={{ marginTop: 3 }}>
-                      {[b.subject, b.chapters ? `${b.chapters} chapter${b.chapters === 1 ? '' : 's'}` : null,
-                        b.page_count ? `${b.page_count} pages` : null].filter(Boolean).join(' · ')}
-                    </T>
-                    {/* The shelf is ordered by what this student is weakest on, so it
-                        says why. A list that silently reshuffles reads as a bug; one
-                        that explains itself reads as help. */}
-                    {!!b.weakest_concept && <WhyChip concept={b.weakest_concept} />}
-                  </View>
-                </Squeeze>
-              </Appear>
-            ))}
-          </ScrollView>
-        )}
-    </View>
-  );
-}
-
 // ─── 2 · Chapters ────────────────────────────────────────────────────────────
+
+// What a chapter shows a student, in tab order. Resources are not shown in the app (owner,
+// 2026-12-04); they are still generated and reviewed in the admin.
+const TAB_ORDER = ['notes', 'practice', 'quiz'];
 
 function Chapters({ book, onOpen, onBack }) {
   const [state, setState] = useState({ loading: true, list: [], error: '' });
@@ -193,155 +155,225 @@ function Chapters({ book, onOpen, onBack }) {
         : !state.list.length ? <Centered><T c={DAY.inkSoft}>Nothing has been shared from this book yet.</T></Centered>
         : (
           <ScrollView contentContainerStyle={st.scroll} showsVerticalScrollIndicator={false}>
-            {state.list.map((c, i) => (
-              <Appear key={c.id} delay={Math.min(i, 10) * 40} y={10}>
-                <Card style={{ marginBottom: 12 }}>
-                  <T w="semi" s={14} c={DAY.ink} numberOfLines={2}>{c.position}. {c.title}</T>
-                  {!!c.concept && <WhyChip concept={c.concept} />}
-                  <View style={st.kinds}>
-                    {(c.kinds || []).map((kind) => {
-                      const s = sectionFor(kind);
-                      return (
-                        <Squeeze key={kind} onPress={() => onOpen(c, kind)} accessibilityRole="button"
-                          accessibilityLabel={`${s.label} for chapter ${c.position}`} style={[st.kindBtn, { backgroundColor: s.tint }]}>
-                          <s.Icon size={14} color={s.color} strokeWidth={2.2} />
-                          <T w="bold" s={12} c={s.color}>{s.label}</T>
-                        </Squeeze>
-                      );
-                    })}
-                  </View>
-                </Card>
-              </Appear>
-            ))}
+            {state.list.map((c, i) => {
+              const kinds = TAB_ORDER.filter((k) => (c.kinds || []).includes(k));
+              return (
+                <Appear key={c.id} delay={Math.min(i, 10) * 40} y={10}>
+                  <Squeeze onPress={() => onOpen(c, kinds[0])} accessibilityRole="button"
+                    accessibilityLabel={`Chapter ${c.position}, ${c.title}`} style={[st.card, st.chRow]}>
+                    <View style={st.chNum}><T w="xbold" s={14} c={DAY.violet}>{c.position}</T></View>
+                    <View style={{ flex: 1 }}>
+                      <T w="bold" s={14.5} c={DAY.ink} numberOfLines={2}>{c.title}</T>
+                      <View style={st.chKinds}>
+                        {kinds.map((k) => {
+                          const s = sectionFor(k);
+                          return (
+                            <View key={k} style={[st.chKind, { backgroundColor: s.tint }]}>
+                              <s.Icon size={11} color={s.color} strokeWidth={2.4} />
+                              <T w="bold" s={10.5} c={s.color}>{s.label}</T>
+                            </View>
+                          );
+                        })}
+                      </View>
+                      {!!c.concept && <WhyChip concept={c.concept} />}
+                    </View>
+                    <ChevronRight size={18} color={DAY.inkDim} />
+                  </Squeeze>
+                </Appear>
+              );
+            })}
           </ScrollView>
         )}
     </View>
   );
 }
 
-// ─── 3 · Content ─────────────────────────────────────────────────────────────
+// ─── 3 · One chapter: Notes · Practice · Quiz ────────────────────────────────
+//
+// One screen per chapter with its four parts as tabs, so a student moves from reading to
+// practising to testing without going back to the chapter list. Each part is fetched the
+// first time its tab opens and kept while the chapter is open.
 
-function Content({ chapter, kind, onBack }) {
-  const s = sectionFor(kind);
-  const [state, setState] = useState({ loading: true, data: null, error: '' });
+function ChapterView({ book, chapter, initialKind, onBack }) {
+  const kinds = TAB_ORDER.filter((k) => (chapter.kinds || []).includes(k));
+  const [kind, setKind] = useState(kinds.includes(initialKind) ? initialKind : kinds[0]);
+  const [cache, setCache] = useState({});   // kind -> { data } | { error }
+
   useEffect(() => {
+    if (!kind || cache[kind]) return;
     let alive = true;
     getBookContent(chapter.id, kind)
-      .then((row) => alive && setState({ loading: false, data: row && row.payload, error: '' }))
+      .then((row) => alive && setCache((c) => ({ ...c, [kind]: { data: row && row.payload } })))
       .catch((e) => {
-        reportWarn('screens/MyBooksScreen.js:Content', e, { chapterId: chapter.id, kind });
-        alive && setState({ loading: false, data: null, error: 'This section is not available.' });
+        reportWarn('screens/MyBooksScreen.js:ChapterView', e, { chapterId: chapter.id, kind });
+        alive && setCache((c) => ({ ...c, [kind]: { error: 'This part is not available right now.' } }));
       });
     return () => { alive = false; };
-  }, [chapter.id, kind]);
+  }, [chapter.id, kind, cache]);
 
+  const got = cache[kind];
+  const s = sectionFor(kind);
   return (
     <View style={st.root}>
-      <Header onBack={onBack} kicker={`${chapter.position}. ${chapter.title}`} title={s.label} sub={s.blurb} />
-      {state.loading ? <Centered><ActivityIndicator color={s.color} /></Centered>
-        : state.error || !state.data ? <Centered><T c={DAY.inkSoft}>{state.error || 'Nothing here yet.'}</T></Centered>
-        : kind === 'notes' ? <Notes data={state.data} />
-        : kind === 'resource' ? <Resources data={state.data} />
-        : kind === 'practice' ? <Practice data={state.data} />
-        : <Quiz data={state.data} />}
+      <Header onBack={onBack} kicker={`${book?.subject ? book.subject + ' · ' : ''}Chapter ${chapter.position}`} title={chapter.title} />
+      <View style={st.segs} accessibilityRole="tablist">
+        {kinds.map((k) => {
+          const on = k === kind;
+          const ks = sectionFor(k);
+          return (
+            <Pressable key={k} onPress={() => setKind(k)} accessibilityRole="tab" accessibilityState={{ selected: on }}
+              accessibilityLabel={ks.label} style={[st.seg, on && st.segOn]}>
+              <ks.Icon size={14} color={on ? '#fff' : DAY.inkSoft} strokeWidth={2.3} />
+              <T w="bold" s={12} c={on ? '#fff' : DAY.inkSoft} numberOfLines={1}>{ks.label}</T>
+            </Pressable>
+          );
+        })}
+      </View>
+      <Appear key={kind} y={8} style={{ flex: 1 }}>
+        {!kind ? <Centered><T c={DAY.inkSoft}>Nothing here yet.</T></Centered>
+          : !got ? <Centered><ActivityIndicator color={s.color} /></Centered>
+          : got.error || !got.data ? <Centered><T c={DAY.inkSoft}>{got.error || 'Nothing here yet.'}</T></Centered>
+          : kind === 'notes' ? <Notes data={got.data} />
+          : kind === 'practice' ? <Practice data={got.data} />
+          : <Quiz data={got.data} />}
+      </Appear>
     </View>
   );
 }
 
+// Notes: the summary first, then each section folded so the whole chapter fits on one
+// screen and the student opens what they are revising. The first one starts open.
 function Notes({ data }) {
+  const [open, setOpen] = useState(0);
+  const [term, setTerm] = useState(null);
+  const terms = data.keyTerms || [];
   return (
     <ScrollView contentContainerStyle={st.scroll} showsVerticalScrollIndicator={false}>
       {!!data.summary && (
-        <Appear delay={40}>
-          <View style={st.summary}>
-            <T w="bold" s={11} c={DAY.violet} style={st.kicker}>IN SHORT</T>
-            <T w="reg" s={14} c={DAY.ink} style={{ marginTop: 6, lineHeight: 21 }}>{data.summary}</T>
+        <View style={st.summary}>
+          <T w="bold" s={11} c={DAY.violet} style={st.kicker}>IN SHORT</T>
+          <T w="reg" s={14} c={DAY.ink} style={{ marginTop: 6, lineHeight: 21 }}>{data.summary}</T>
+        </View>
+      )}
+      {(data.sections || []).map((sec, i) => {
+        const on = open === i;
+        return (
+          <View key={i} style={[st.card, st.acc]}>
+            <Pressable onPress={() => setOpen(on ? -1 : i)} accessibilityRole="button" accessibilityState={{ expanded: on }}
+              accessibilityLabel={sec.heading} style={st.accHead}>
+              <View style={st.accNum}><T w="bold" s={11} c={DAY.violet}>{i + 1}</T></View>
+              <T w="bold" s={14.5} c={DAY.ink} style={{ flex: 1 }}>{sec.heading}</T>
+              <ChevronDown size={18} color={DAY.inkSoft} style={{ transform: [{ rotate: on ? '180deg' : '0deg' }] }} />
+            </Pressable>
+            {on && (
+              <Appear y={4} style={{ paddingHorizontal: 16, paddingBottom: 14 }}>
+                {(sec.points || []).map((p, j) => (
+                  <View key={j} style={st.bullet}>
+                    <View style={st.dot} />
+                    <T w="reg" s={13.5} c={DAY.ink} style={{ flex: 1, lineHeight: 20 }}>{p}</T>
+                  </View>
+                ))}
+              </Appear>
+            )}
           </View>
-        </Appear>
-      )}
-      {(data.sections || []).map((sec, i) => (
-        <Appear key={i} delay={90 + i * 60} y={10}>
-          <Card style={{ marginBottom: 12 }}>
-            <T w="xbold" s={15} c={DAY.ink}>{sec.heading}</T>
-            {(sec.points || []).map((p, j) => (
-              <View key={j} style={st.bullet}>
-                <View style={st.dot} />
-                <T w="reg" s={13.5} c={DAY.ink} style={{ flex: 1, lineHeight: 20 }}>{p}</T>
-              </View>
+        );
+      })}
+      {!!terms.length && (
+        <View style={{ marginTop: 6 }}>
+          <T w="bold" s={11} c={DAY.inkSoft} style={st.kicker}>KEY TERMS · tap one</T>
+          <View style={st.terms}>
+            {terms.map((t, i) => (
+              <Pressable key={i} onPress={() => setTerm(term === i ? null : i)} accessibilityRole="button"
+                accessibilityState={{ selected: term === i }} style={[st.termChip, term === i && st.termChipOn]}>
+                <T w="bold" s={12.5} c={term === i ? '#fff' : DAY.violet}>{t.term}</T>
+              </Pressable>
             ))}
-          </Card>
-        </Appear>
-      ))}
-      {!!(data.keyTerms || []).length && (
-        <Appear delay={200} y={10}>
-          <Card>
-            <T w="xbold" s={15} c={DAY.ink} style={{ marginBottom: 8 }}>Key terms</T>
-            {data.keyTerms.map((t, i) => (
-              <View key={i} style={[st.term, i && st.termGap]}>
-                <T w="bold" s={13} c={DAY.violet}>{t.term}</T>
-                <T w="reg" s={13} c={DAY.inkSoft} style={{ marginTop: 2, lineHeight: 19 }}>{t.meaning}</T>
+          </View>
+          {term != null && terms[term] && (
+            <Appear y={4}>
+              <View style={st.termBox}>
+                <T w="bold" s={13} c={DAY.violet}>{terms[term].term}</T>
+                <T w="reg" s={13.5} c={DAY.ink} style={{ marginTop: 3, lineHeight: 20 }}>{terms[term].meaning}</T>
               </View>
-            ))}
-          </Card>
-        </Appear>
+            </Appear>
+          )}
+        </View>
       )}
     </ScrollView>
   );
 }
 
-function Resources({ data }) {
-  return (
-    <ScrollView contentContainerStyle={st.scroll} showsVerticalScrollIndicator={false}>
-      {(data.items || []).map((it, i) => (
-        <Appear key={i} delay={50 + i * 55} y={10}>
-          <Card style={[{ marginBottom: 12 }, st.resCard]}>
-            <View style={st.row}>
-              <T w="xbold" s={14.5} c={DAY.ink} style={{ flex: 1 }}>{it.title}</T>
-              {!!it.type && <View style={st.chip}><T w="bold" s={10} c={DAY.green}>{String(it.type).toUpperCase()}</T></View>}
-            </View>
-            <T w="reg" s={13.5} c={DAY.ink} style={{ marginTop: 6, lineHeight: 20 }}>{it.body}</T>
-          </Card>
-        </Appear>
-      ))}
-    </ScrollView>
-  );
-}
+const DIFF_TONE = { easy: DAY.green, medium: DAY.amber, hard: DAY.red };
 
-// Written questions. The answer is hidden until asked for — seeing it immediately
-// turns practice into reading.
+// Practice: written questions. Write the answer first (notebook), then check it and say
+// honestly whether you got it — the count of "got it" is the student's own score.
 function Practice({ data }) {
+  const qs = data.questions || [];
   const [open, setOpen] = useState({});
+  const [mark, setMark] = useState({});   // i -> 'got' | 'again'
+  const got = Object.values(mark).filter((m) => m === 'got').length;
+  const checked = Object.keys(open).length;
   return (
     <ScrollView contentContainerStyle={st.scroll} showsVerticalScrollIndicator={false}>
-      {(data.questions || []).map((q, i) => (
-        <Appear key={i} delay={50 + i * 55} y={10}>
-          <Card style={{ marginBottom: 12 }}>
+      <View style={st.hud}>
+        <PencilRuler size={16} color={DAY.blue} strokeWidth={2.2} />
+        <T w="semi" s={12.5} c={DAY.inkSoft} style={{ flex: 1 }}>Write your answer first, then check it.</T>
+        <T w="bold" s={12.5} c={DAY.ink}>{checked}/{qs.length}</T>
+      </View>
+      {qs.map((q, i) => {
+        const diff = String(q.difficulty || '').toLowerCase();
+        return (
+          <Card key={i} style={{ marginBottom: 12 }}>
             <View style={st.row}>
               <T w="bold" s={12} c={DAY.blue}>Q{i + 1}</T>
-              {q.marks != null && <T w="med" s={11} c={DAY.inkSoft}>{q.marks} mark{q.marks === 1 ? '' : 's'}</T>}
-              {!!q.difficulty && <View style={[st.chip, { backgroundColor: DAY.cardSoft }]}><T w="bold" s={10} c={DAY.inkSoft}>{String(q.difficulty).toUpperCase()}</T></View>}
+              {q.marks != null && <T w="semi" s={11.5} c={DAY.inkSoft}>{q.marks} mark{q.marks === 1 ? '' : 's'}</T>}
+              {!!diff && <T w="bold" s={11} c={DIFF_TONE[diff] || DAY.inkSoft}>· {diff[0].toUpperCase() + diff.slice(1)}</T>}
+              {mark[i] === 'got' && <View style={[st.chip, { marginLeft: 'auto' }]}><T w="bold" s={10} c={DAY.green}>GOT IT</T></View>}
             </View>
-            <T w="semi" s={14} c={DAY.ink} style={{ marginTop: 6, lineHeight: 20 }}>{q.q}</T>
+            <T w="semi" s={14.5} c={DAY.ink} style={{ marginTop: 6, lineHeight: 21 }}>{q.q}</T>
             {open[i] ? (
               <Appear y={6}>
                 <View style={st.answerBox}>
-                  <T w="bold" s={11} c={DAY.green} style={st.kicker}>ANSWER</T>
+                  <T w="bold" s={11} c={DAY.green} style={st.kicker}>MODEL ANSWER</T>
                   <T w="reg" s={13.5} c={DAY.ink} style={{ marginTop: 4, lineHeight: 20 }}>{q.answer}</T>
                 </View>
+                {!mark[i] && (
+                  <View style={[st.row, { marginTop: 10 }]}>
+                    <Squeeze onPress={() => setMark((m) => ({ ...m, [i]: 'got' }))} style={[st.selfBtn, { backgroundColor: DAY.greenSoft }]}
+                      accessibilityRole="button" accessibilityLabel="I got it right">
+                      <Check size={14} color={DAY.green} strokeWidth={2.6} /><T w="bold" s={12.5} c={DAY.green}>I got it</T>
+                    </Squeeze>
+                    <Squeeze onPress={() => setMark((m) => ({ ...m, [i]: 'again' }))} style={[st.selfBtn, { backgroundColor: DAY.amberSoft }]}
+                      accessibilityRole="button" accessibilityLabel="I need to revise this">
+                      <RotateCcw size={14} color={DAY.amber} strokeWidth={2.4} /><T w="bold" s={12.5} c={DAY.amber}>Revise this</T>
+                    </Squeeze>
+                  </View>
+                )}
               </Appear>
             ) : (
               <Squeeze onPress={() => setOpen((o) => ({ ...o, [i]: true }))} accessibilityRole="button"
-                accessibilityLabel={`Show the answer to question ${i + 1}`} style={st.revealBtn}>
-                <T w="bold" s={13} c={DAY.blue}>Show answer</T>
+                accessibilityLabel={`Check the answer to question ${i + 1}`} style={st.revealBtn}>
+                <T w="bold" s={13} c={DAY.blue}>Check answer</T>
               </Squeeze>
             )}
           </Card>
-        </Appear>
-      ))}
+        );
+      })}
+      {qs.length > 0 && checked === qs.length && (
+        <Card style={st.result}>
+          <T w="xbold" s={18} c={DAY.ink}>{got} of {qs.length} right</T>
+          <T w="reg" s={13} c={DAY.inkSoft} style={{ marginTop: 4, textAlign: 'center' }}>
+            {got === qs.length ? 'All of them — well done.' : 'Read the notes for the ones marked "Revise this", then try them again.'}
+          </T>
+        </Card>
+      )}
     </ScrollView>
   );
 }
 
+// Quiz: every question on one scrolling list, as it was before the 2026-12-04 chapter
+// screen (the owner preferred it to one-at-a-time). Tap an option; the right one turns
+// green, a wrong pick red with a shake, the reason appears, and the score fills at the top.
 function QuizItem({ item, index, onAnswer }) {
   const [picked, setPicked] = useState(null);
   const [shakeStyle, shake] = useShake();
@@ -424,20 +456,48 @@ function Quiz({ data }) {
 
 // ─── Root ────────────────────────────────────────────────────────────────────
 
-const MyBooksScreen = ({ onBack }) => {
-  const { selectedClass } = useAuth();
-  const [book, setBook] = useState(null);
+// Study Kit: ONE list (2026-12-04 — was two tabs, "From teacher" and "Study material",
+// which showed a PDF's book twice). Files, links and notes the teacher gave, and the books
+// shared with this student, each once; the "Study material" chip narrows it to the ones with
+// notes, practice and quiz. Teacher items are free; opening a book needs the full plan.
+function StudyKitHome({ mine, books, locked, onUnlock, onPick, onBack, classLevel }) {
+  const openBook = (b) => (locked ? onUnlock() : onPick(b));
+  return (
+    <View style={st.root}>
+      <Header onBack={onBack} kicker={classLevel || 'Study Kit'} title="Study Kit" sub="Everything your teacher shared with you" />
+      <View style={{ flex: 1 }}>
+        <TeacherItemsList state={mine} books={books} locked={locked} contentStyle={st.scroll} onOpenBook={openBook} />
+      </View>
+    </View>
+  );
+}
+
+// `initialTab` is still accepted from Home for compatibility and ignored: there is one list.
+const MyBooksScreen = ({ onBack, initialBook }) => {
+  const { selectedClass, isLocked, showLock } = useAuth();
+  const mine = useMyContent();
+  const [books, setBooks] = useState(null);
+  const [book, setBook] = useState(initialBook || null);
   const [open, setOpen] = useState(null);   // { chapter, kind }
 
+  useEffect(() => {
+    let alive = true;
+    getBooks(selectedClass).then((list) => alive && setBooks(list || [])).catch(() => alive && setBooks([]));
+    return () => { alive = false; };
+  }, [selectedClass]);
+
   let body;
-  if (open) body = <Content chapter={open.chapter} kind={open.kind} onBack={() => setOpen(null)} />;
+  if (open) body = <ChapterView book={book} chapter={open.chapter} initialKind={open.kind} onBack={() => setOpen(null)} />;
   else if (book) body = <Chapters book={book} onOpen={(chapter, kind) => setOpen({ chapter, kind })} onBack={() => setBook(null)} />;
-  else body = <Shelf classLevel={selectedClass} onPick={setBook} onBack={onBack} />;
+  else body = (
+    <StudyKitHome mine={mine} books={books} locked={isLocked} onUnlock={showLock}
+      onPick={setBook} onBack={onBack} classLevel={selectedClass} />
+  );
 
   return (
     <View style={st.root}>
       <StatusBar barStyle="dark-content" backgroundColor={DAY.bgTop} translucent={false} />
-      <Appear key={open ? `c-${open.kind}` : book ? `b-${book.id}` : 'shelf'} y={14} style={{ flex: 1 }}>{body}</Appear>
+      <Appear key={open ? `c-${open.chapter.id}` : book ? `b-${book.id}` : 'for-you'} y={14} style={{ flex: 1 }}>{body}</Appear>
     </View>
   );
 };
@@ -457,26 +517,37 @@ const st = StyleSheet.create({
     shadowColor: DAY.shadow, shadowOpacity: DAY.shadowOpacity, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, elevation: 2,
   },
 
-  bookRow: { flexDirection: 'row', alignItems: 'center', gap: 14, marginBottom: 12 },
-  bookSpine: { width: 46, height: 46, borderRadius: 12, backgroundColor: DAY.violetSoft, alignItems: 'center', justifyContent: 'center' },
+
   whyChip: {
     flexDirection: 'row', alignItems: 'center', gap: 5, alignSelf: 'flex-start',
     marginTop: 7, paddingVertical: 4, paddingHorizontal: 8,
     borderRadius: 99, backgroundColor: DAY.violetSoft, maxWidth: '100%',
   },
 
-  kinds: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 },
-  kindBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 999, paddingVertical: 8, paddingHorizontal: 13 },
+  chRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 12 },
+  chNum: { width: 36, height: 36, borderRadius: 11, backgroundColor: DAY.violetSoft, alignItems: 'center', justifyContent: 'center' },
+  chKinds: { flexDirection: 'row', flexWrap: 'wrap', gap: 5, marginTop: 7 },
+  chKind: { flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: 999, paddingVertical: 3, paddingHorizontal: 8 },
+
+  segs: { flexDirection: 'row', gap: 4, marginHorizontal: PAD, marginBottom: 12, padding: 4, borderRadius: 14, backgroundColor: DAY.cardSoft, borderWidth: 1, borderColor: DAY.cardEdge },
+  seg: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, height: 40, borderRadius: 10, paddingHorizontal: 2 },
+  segOn: { backgroundColor: DAY.ink },
+
+  acc: { marginBottom: 10, padding: 0, overflow: 'hidden' },
+  accHead: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52, paddingHorizontal: 14 },
+  accNum: { width: 24, height: 24, borderRadius: 8, backgroundColor: DAY.violetSoft, alignItems: 'center', justifyContent: 'center' },
+  terms: { flexDirection: 'row', flexWrap: 'wrap', gap: 7, marginTop: 8 },
+  termChip: { borderRadius: 999, paddingVertical: 8, paddingHorizontal: 13, backgroundColor: DAY.violetSoft },
+  termChipOn: { backgroundColor: DAY.violet },
+  termBox: { marginTop: 10, backgroundColor: DAY.bannerBg, borderRadius: 12, padding: 12 },
 
   summary: { backgroundColor: DAY.bannerBg, borderLeftWidth: 4, borderLeftColor: DAY.violet, borderRadius: 12, padding: 14, marginBottom: 14 },
   bullet: { flexDirection: 'row', gap: 10, marginTop: 9 },
   dot: { width: 5, height: 5, borderRadius: 3, backgroundColor: DAY.violet, marginTop: 8 },
-  term: { paddingVertical: 2 },
-  termGap: { marginTop: 10, borderTopWidth: 1, borderTopColor: DAY.divider, paddingTop: 10 },
 
-  resCard: { borderLeftWidth: 4, borderLeftColor: DAY.green },
   chip: { backgroundColor: DAY.greenSoft, borderRadius: 6, paddingVertical: 3, paddingHorizontal: 7 },
 
+  selfBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 999, paddingVertical: 9, paddingHorizontal: 14 },
   revealBtn: { alignSelf: 'flex-start', marginTop: 10, backgroundColor: DAY.blueSoft, borderRadius: 999, paddingVertical: 8, paddingHorizontal: 16 },
   answerBox: { marginTop: 10, backgroundColor: DAY.greenSoft, borderRadius: 12, padding: 12, borderLeftWidth: 3, borderLeftColor: DAY.green },
 

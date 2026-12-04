@@ -119,7 +119,7 @@ export const DAY = {
   dayGlyph: '#000000',                  // Figma — the check vector, 2px, pure black
   dayIdleBg: '#F3F4F6',
 
-  // Footer banner ("1:1 TUTORING IS COMING SOON") — Figma, dashed 4/4.
+  // Banner tints (Figma, dashed 4/4). Now used by the announcement banner and summary boxes.
   bannerBg: '#F5F3FF',
   bannerEdge: '#7C3AED',
   bannerFg: '#7C3AED',

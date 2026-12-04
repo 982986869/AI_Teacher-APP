@@ -9,6 +9,7 @@
 // at import time crashed Expo Go builds without the native module, and this file is pulled
 // into Home for every student.
 import React, { useState } from 'react';
+import { uploadUrl } from '../constants/config';
 import { View, Text, StyleSheet, Pressable, Image, Modal, ActivityIndicator, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Camera, ImagePlus, X, ChevronLeft, ChevronRight } from 'lucide-react-native';
@@ -61,7 +62,7 @@ export function PhotoPicker({ value = [], onChange, max = MAX_PHOTOS, label = 'A
         {value.map((u, i) => (
           <View key={u} style={ph.thumbWrap}>
             <Pressable onPress={() => setViewAt(i)} accessibilityRole="imagebutton" accessibilityLabel={`Photo ${i + 1}. Tap to see it large.`}>
-              <Image source={{ uri: u }} style={ph.thumb} />
+              <Image source={{ uri: uploadUrl(u) }} style={ph.thumb} />
             </Pressable>
             <Pressable onPress={() => onChange(value.filter((x) => x !== u))} hitSlop={8} accessibilityRole="button" accessibilityLabel={`Remove photo ${i + 1}`} style={ph.remove}>
               <X size={13} color="#fff" strokeWidth={3} />
@@ -99,7 +100,7 @@ export function PhotoRow({ images = [], size = 76 }) {
       <View style={ph.row}>
         {images.map((u, i) => (
           <Pressable key={u} onPress={() => setViewAt(i)} accessibilityRole="imagebutton" accessibilityLabel={`Photo ${i + 1} of ${images.length}. Tap to see it large.`}>
-            <Image source={{ uri: u }} style={[ph.thumb, { width: size, height: size }]} />
+            <Image source={{ uri: uploadUrl(u) }} style={[ph.thumb, { width: size, height: size }]} />
           </Pressable>
         ))}
       </View>
@@ -118,7 +119,7 @@ export function PhotoViewer({ images, index, onClose }) {
   return (
     <Modal visible animationType="fade" onRequestClose={onClose} statusBarTranslucent supportedOrientations={['portrait', 'landscape']}>
       <View style={[pv.root, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
-        <Image source={{ uri: images[at] }} style={{ width, height: height - insets.top - insets.bottom - 80 }} resizeMode="contain" accessibilityLabel={`Photo ${at + 1} of ${images.length}`} />
+        <Image source={{ uri: uploadUrl(images[at]) }} style={{ width, height: height - insets.top - insets.bottom - 80 }} resizeMode="contain" accessibilityLabel={`Photo ${at + 1} of ${images.length}`} />
         <View style={pv.bar}>
           {images.length > 1 ? (
             <>
