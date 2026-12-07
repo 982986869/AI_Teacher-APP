@@ -104,6 +104,35 @@ export const askAgent = async ({ text, subject, gradeLevel, lessonId, slideIndex
   return res.data.data;
 };
 
+// GET /api/ai/usage → today's AI Teacher budget, as the server counts it.
+//   { enabled, exempt, limitSeconds, usedSeconds, remainingSeconds, requests,
+//     exhausted, resetsAt }
+// `enabled:false` means the cap is switched off server-side (AI_DAILY_LIMIT_MIN=0) and
+// `exempt:true` means this account is not subject to it (teacher/admin) — in both cases
+// the server sends NO numbers, so the app must hide the meter rather than draw zeros.
+//
+// Deliberately short-timeout and never retried: this is a label on a screen, and a
+// student should not wait on it. A failure resolves to null and the meter stays hidden.
+export const getAiUsage = async () => {
+  try {
+    const res = await axiosInstance.get('/api/ai/usage', { timeout: 10000 });
+    return res.data.data;
+  } catch (_) {
+    return null;
+  }
+};
+
+// Pull the budget out of a rejected request. The cap answers 429 with the same numbers
+// GET /usage returns (middleware/aiUsageLimit.js), so running out is itself a usage
+// reading — and the freshest one available. Returns null for every other failure.
+export const aiUsageFromError = (e) => {
+  const body = e && e.response && e.response.data;
+  if (!body || body.code !== 'AI_DAILY_LIMIT_REACHED' || !body.data) return null;
+  return { enabled: true, exempt: false, ...body.data };
+};
+
+export const isAiLimitError = (e) => !!aiUsageFromError(e);
+
 // GET /api/ai/plan → { action, subject, chapter, reason, weakChapters }
 // "What should I study next?" — the existing planner (revise vs learn vs review).
 export const getStudyPlan = async (subject) => {

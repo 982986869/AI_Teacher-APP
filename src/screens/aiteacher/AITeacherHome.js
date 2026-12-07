@@ -1,7 +1,7 @@
 // src/screens/aiteacher/AITeacherHome.js
 // The AI Teacher landing, on the light design:
 //
-//   header → greeting → search (topic) → action cards → teaching style →
+//   header → greeting → time budget → search (topic) → action cards → teaching style →
 //   your dedicated instructor → your subjects → welcome back → jump back in →
 //   my lessons → personalized for you → footer
 //
@@ -47,6 +47,7 @@ import WelcomeBack from './sections/WelcomeBack';
 import JumpBackIn from './sections/JumpBackIn';
 import MyLessons from './sections/MyLessons';
 import PersonalizedList from './sections/PersonalizedList';
+import TimeBudget from './sections/TimeBudget';
 import TextbookCard from './books/TextbookCard';
 
 // ── header ───────────────────────────────────────────────────────────────────
@@ -134,6 +135,10 @@ export default function AITeacherHome({
   photoUrl,
   greetingLine = 'Ready to continue your learning?',
 
+  // today's AI Teacher budget, as the server counts it. null / exempt / disabled ⇒ the
+  // meter draws nothing (see sections/TimeBudget.js).
+  usage = null,
+
   // topic composer
   topic = '',
   onChangeTopic = () => {},
@@ -212,6 +217,11 @@ export default function AITeacherHome({
           <Header onBack={onBack} onSettings={onSettings} />
 
           <Greeting name={userName} photoUrl={photoUrl} subtitle={greetingLine} />
+
+          {/* Above the composer on purpose: the budget is spent BY the composer, and a
+              student should know what they have before they spend it rather than find
+              out from a refused request further down the screen. */}
+          <TimeBudget usage={usage} />
 
           {/* Search — a real input, because this IS the topic the lesson is generated
               from. The design draws it as a resting field with placeholder copy; the

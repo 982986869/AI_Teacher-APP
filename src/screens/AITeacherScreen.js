@@ -22,7 +22,7 @@ import { useAuth } from '../context/AuthContext';
 import {
   generateLesson, askAgent, askAgentStream, getResumeContext, getLesson,
   updateLessonProgress, getLessonsProgress, TEACHING_MODES,
-  newProgressId, getLessonBuild,
+  newProgressId, getLessonBuild, getAiUsage, aiUsageFromError,
 } from '../api/aiApi';
 import { saveActiveLesson, getActiveLesson, clearActiveLesson, getStudentModel, saveStudentModel } from '../utils/storage';
 import { loadLearnerPrefs, prefsForRequest } from '../utils/learnerPrefs';
@@ -196,6 +196,27 @@ const AITeacherScreen = ({ initialSubject = 'Physics', initialTopic = '', onBack
     return () => { mountedRef.current = false; };
   }, []);
 
+  // ── today's AI Teacher budget ──────────────────────────────────────────────
+  // What the server has charged this student today, drawn by sections/TimeBudget.js.
+  // null until the first read, and null is also the "nothing to report" answer — a
+  // failed read, the cap switched off, or an exempt account all leave the meter hidden
+  // rather than guessing at a number.
+  //
+  // It is REFRESHED FROM THE SERVER rather than decremented locally after a request.
+  // The charge is not a fixed price the app could predict: a question inside an active
+  // burst costs the real gap since the last one, a question after a long pause costs the
+  // floor, and a lesson costs a flat 60s. Only the server knows which happened.
+  const [usage, setUsage] = useState(null);
+  //
+  // A FAILED read keeps the last figure rather than clearing it. getAiUsage() resolves
+  // null on any error, and clearing on null would make the meter vanish exactly when it
+  // matters most — right after a 429, where the refresh below runs and a flaky network
+  // would wipe the one reading that explains why the request was refused.
+  const refreshUsage = React.useCallback(async () => {
+    const u = await getAiUsage();
+    if (u && mountedRef.current) setUsage(u);
+  }, []);
+
   useEffect(() => { primeTeacherVoice(); }, []);
   // Load the "Welcome back" snapshot once on mount (best-effort — never blocks the UI).
   useEffect(() => {
@@ -215,8 +236,12 @@ const AITeacherScreen = ({ initialSubject = 'Physics', initialTopic = '', onBack
     getLessonsProgress()
       .then((d) => { if (alive) setLessons(Array.isArray(d?.lessons) ? d.lessons : []); })
       .catch(() => { if (alive) setLessons([]); });
+    // The budget is read on the same trigger: landing on this screen, and again on
+    // leaving the classroom — where the doubts just asked were charged. The meter is
+    // then correct the moment it is next on screen, without polling for it.
+    refreshUsage();
     return () => { alive = false; };
-  }, [slides.length]);
+  }, [slides.length, refreshUsage]);
 
   // Player position → ref (persisted on a timer below, not on every scene change).
   const handleProgress = ({ slideIndex, total }) => {
@@ -364,10 +389,22 @@ const AITeacherScreen = ({ initialSubject = 'Physics', initialTopic = '', onBack
       setSavedLesson(null);
       setBookView('home');
     } catch (e) {
-      if (mountedRef.current) setError(e?.response?.data?.error || e?.response?.data?.message || e?.message || 'I couldn’t put that lesson together just now — let’s try again.');
+      // A refused request carries the budget with it, and it is the freshest reading
+      // there is — so the meter is corrected from the failure rather than by asking
+      // again. The server's own wording ("You have used all 20 minutes…") is what the
+      // student reads; it names the number and when it comes back, which a generic
+      // "could not generate" would not.
+      const spent = aiUsageFromError(e);
+      if (mountedRef.current) {
+        if (spent) setUsage(spent);
+        setError(e?.response?.data?.error || e?.response?.data?.message || e?.message || 'I couldn’t put that lesson together just now — let’s try again.');
+      }
     } finally {
       stopBuildPoll();
       if (mountedRef.current) { setLoading(false); setGenProgress(null); }
+      // Generating a lesson costs a flat 60s, so the meter moves even when the request
+      // itself failed late — the charge happens before the handler runs.
+      refreshUsage();
     }
   };
 
@@ -472,7 +509,7 @@ const AITeacherScreen = ({ initialSubject = 'Physics', initialTopic = '', onBack
       <StudyInsightsScreen
         initialSubject={activeSubject}
         initialTab={insights.tab}
-        onBack={() => setInsights(null)}
+        onBack={() => { setInsights(null); refreshUsage(); }}
       />
     );
   }
@@ -580,6 +617,9 @@ const AITeacherScreen = ({ initialSubject = 'Physics', initialTopic = '', onBack
           photoUrl={user?.photo || user?.avatar || null}
           greetingLine={greet.prompt}
 
+          // today's budget — the meter hides itself when there is nothing to report
+          usage={usage}
+
           // topic composer
           topic={topic}
           onChangeTopic={setTopic}
@@ -673,6 +713,12 @@ const AITeacherScreen = ({ initialSubject = 'Physics', initialTopic = '', onBack
       <LiveTeachingPlayer
         lesson={lessonObj}
         subject={activeSubject}
+        // Minutes left in today's budget, for the pill beside the session clock. null
+        // whenever there is no budget to report (cap off, exempt, or the read failed) —
+        // the player then draws nothing rather than a zero.
+        budgetLeftSeconds={usage && usage.enabled !== false && !usage.exempt && usage.limitSeconds
+          ? Math.max(0, Number(usage.remainingSeconds) || 0)
+          : null}
         ttsOk={SPEECH_OK}
         startIndex={startIndex}
         priorModel={studentModel}
@@ -698,6 +744,7 @@ const AITeacherScreen = ({ initialSubject = 'Physics', initialTopic = '', onBack
             { role: 'ASSISTANT', content: res.answer },
           ].slice(-12);
           maybeEndLesson(res);
+          refreshUsage();
           // Return the full response so the player can surface retrieval metadata
           // (concept, prerequisites, confidence) alongside the answer text.
           return res;
@@ -722,6 +769,7 @@ const AITeacherScreen = ({ initialSubject = 'Physics', initialTopic = '', onBack
             { role: 'ASSISTANT', content: res.answer || '' },
           ].slice(-12);
           maybeEndLesson(res);
+          refreshUsage();
           return res;
         }}
         onExit={handleBack}

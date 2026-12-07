@@ -69,6 +69,47 @@ export function SessionChip({ label, live, right }) {
   );
 }
 
+// What is left of today's AI Teacher budget (server/src/services/aiUsage.service.js),
+// sitting beside the session clock in the classroom's top bar.
+//
+// The two are easy to mistake for each other and measure different things: the clock
+// counts UP from the moment this lesson was opened, and this counts what remains of the
+// day's allowance across every lesson and every doubt. Hence "left" in the label — a
+// bare "12m" next to a running clock would read as part of it.
+//
+// It does NOT tick. The budget moves only when a request is charged, and the screen is
+// told the new figure by the response; a pill counting itself down would drift from the
+// server inside a minute, and it would drift in the student's favour.
+//
+// `seconds` null/undefined ⇒ nothing to report (the cap is off, the account is exempt,
+// or the read failed) and the pill renders nothing at all. Under five minutes it turns
+// amber: the one warning in the classroom, so a lesson cannot end mid-sentence with no
+// notice at all.
+export function BudgetPill({ seconds }) {
+  if (seconds === null || seconds === undefined) return null;
+  const secs = Math.max(0, Math.floor(Number(seconds) || 0));
+  const low = secs < 300;
+  const label = secs >= 60 ? `${Math.floor(secs / 60)}m left` : (secs > 0 ? `${secs}s left` : 'no time left');
+  return (
+    <View style={[s_budget.pill, low && s_budget.pillLow]}
+      accessibilityLabel={`${label} of today's AI Teacher time`}>
+      <Text style={[s_budget.txt, low && s_budget.txtLow]} numberOfLines={1}>{label}</Text>
+    </View>
+  );
+}
+
+// Its own sheet because `s` below is created after this component reads it at render
+// time either way, and keeping it adjacent makes the pill removable in one block.
+const s_budget = StyleSheet.create({
+  pill: {
+    height: 28, borderRadius: 14, paddingHorizontal: 11,
+    alignItems: 'center', justifyContent: 'center', backgroundColor: GLASS,
+  },
+  pillLow: { backgroundColor: 'rgba(245,158,11,0.92)' },
+  txt: { color: 'rgba(255,255,255,0.88)', fontFamily: FONT_MED, fontSize: 12, fontVariant: ['tabular-nums'] },
+  txtLow: { color: '#1A1205', fontFamily: FONT_SEMI },
+});
+
 export const chipClockStyle = { color: '#D4D4D0', fontFamily: FONT_MED, fontSize: 13, fontVariant: ['tabular-nums'] };
 
 export function CaptionBar({ children, maxWidth }) {
