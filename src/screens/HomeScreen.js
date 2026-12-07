@@ -34,7 +34,7 @@ import Svg, { Circle } from 'react-native-svg';
 import { LinearGradient } from 'expo-linear-gradient';
 import {
   Bell, Settings, Play, Sparkles, CircleCheck, MessageCircle, Swords, Megaphone, X,
-  CircleAlert, TrendingUp, Target, Clock, Brain, Video, ArrowRight, Users, BookOpen,
+  CircleAlert, TrendingUp, Target, Clock, Brain, ArrowRight, ChevronRight, Users, BookOpen,
 } from 'lucide-react-native';
 // The illustrated AI Teacher on the lesson card (2026-11 home mock). Pixabay image
 // 8602325 ("Customer service agent with laptop", AI-generated, Pixabay Content
@@ -70,7 +70,8 @@ import { getAnnouncements } from '../api/announcementsApi';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import OptionalUpdateBanner from '../components/OptionalUpdateBanner';
 import HomeworkCard from '../components/HomeworkCard';
-import TeacherContentCard from '../components/TeacherContentCard';
+import TeacherContentCard, { useMyContent } from '../components/TeacherContentCard';
+import { newCount, tileLine } from './forYou';
 import MyClassesCard from '../components/MyClassesCard';
 import { getParentReport } from '../api/parentApi';
 import { getResumeContext } from '../api/aiApi';
@@ -356,6 +357,9 @@ const HomeScreen = () => {
   // Books a teacher has shared with this class. The tile is hidden when there are
   // none — an empty section on Home teaches a student to ignore that space.
   const [books, setBooks] = useState([]);
+  // What an admin sent THIS student (files, links, notes): the small "new" card and the
+  // For You tile both read this one copy.
+  const mine = useMyContent();
   // Announcements an admin published. Server-filtered by audience, class and
   // schedule; the app only decides which ones this person has already dismissed.
   const [announcements, setAnnouncements] = useState([]);
@@ -469,7 +473,9 @@ const HomeScreen = () => {
   // Activities draw on the same paid question banks as Practice, so the same gate:
   // a free account sees the lock sheet, exactly as it would tapping the Practice tab.
   const openActivities = () => { if (isLocked) { showLock(); return; } setShowActivities(true); };
-  const openBooks = () => { if (isLocked) { showLock(); return; } setShowBooks(true); };
+  // For You opens for everyone: what a teacher sent personally is free; the paid lock
+  // sits on its Study material tab instead (MyBooksScreen).
+  const openBooks = (tab) => setShowBooks(typeof tab === 'string' ? tab : true);
 
   // getBooks never throws — a failure is an empty shelf, and the tile simply
   // does not appear. A shared book is not worth breaking Home over.
@@ -508,11 +514,15 @@ They cannot change anything or see your messages.`
   // ── real signals ──
   const bg          = report?.brainGym || {};
   const streak      = Number(bg.currentStreak) || 0;
-  const totalQuiz   = Number(bg.quizzesCompleted) || 0;
   const firstName   = report?.child?.firstName || user?.name?.split(' ')[0] || 'there';
   const weeklyGoals = report?.weeklyGoals || null;
   const week        = report?.weeklyActivity || [];
-  const activity    = report?.learningTimeline || [];
+  // Only real learning. A server that predates the fix still sends sign-ins here (type
+  // 'login', titled "Learning activity"); anything without a row style is dropped too.
+  const activity    = (report?.learningTimeline || []).filter((a) => a && ACT[a.type]);
+  // Chapters where the student's quiz accuracy is 70%+ over 2+ questions (server:
+  // memory.getStrongChapters), best first. Empty = nothing to claim, so the tile hides.
+  const improving   = (report?.improving || []).filter((c) => c && c.chapter);
   const nextStep    = report?.recommendedNextStep || null;
   const recs        = report?.recommendations || [];
   const active      = resume.active;
@@ -553,7 +563,14 @@ They cannot change anything or see your messages.`
   }
   if (showBrainGym) return <BrainGymFlow onFinish={() => { setShowBrainGym(false); load(true); }} />;
   if (showActivities) return <ActivitiesScreen onBack={() => { setShowActivities(false); load(true); }} />;
-  if (showBooks) return <MyBooksScreen onBack={() => { setShowBooks(false); load(true); }} />;
+  if (showBooks) {
+    return (
+      <MyBooksScreen
+        initialTab={typeof showBooks === 'string' ? showBooks : showBooks && showBooks.book ? 'teacher' : undefined}
+        initialBook={showBooks && showBooks.book ? showBooks.book : undefined}
+        onBack={() => { setShowBooks(false); load(true); mine.load(); }} />
+    );
+  }
 
   const avatarUri = user?.photo || user?.avatar || null;
   const initial = String(firstName || 'S').trim().charAt(0).toUpperCase();
@@ -764,28 +781,31 @@ They cannot change anything or see your messages.`
               <HomeworkCard />
             </Appear>
 
-            {/* ── 2·tc. files, links and notes an admin gave this student (hidden when there are none) ── */}
-            <Appear delay={155}>
-              <TeacherContentCard />
-            </Appear>
-
-            {/* ── 2a. for you — books a teacher has shared with this class ── */}
-            {books.length > 0 && (
-              <Appear delay={160}>
-                <Squeeze style={[hs.card, hs.forYouTile]} onPress={openBooks} accessibilityLabel="Open books shared with you">
+            {/* ── 2·tc + 2a. what the teacher sent (unopened items) and the For You tile ──
+                One slot for both. The list above spaces every slot with `gap`, so an empty
+                slot (the teacher card renders nothing once every item is opened) still left
+                a hole above For You. The teacher card only ever has something to show when
+                this condition holds, so it lives inside it. */}
+            {(books.length > 0 || (mine.items || []).length > 0) && (
+              <Appear delay={155} style={{ gap: GAP }}>
+                <TeacherContentCard state={mine} onSeeAll={() => openBooks('teacher')}
+                  onOpenBook={(b) => { if (isLocked) { showLock(); return; } setShowBooks({ book: b }); }} />
+                {/* Same small box as Homework: label, one summary line, chevron. */}
+                <Squeeze style={[hs.card, hs.forYouTile]} onPress={openBooks}
+                  accessibilityLabel={`Open Study Kit. ${tileLine({ fresh: newCount(mine.items || []), total: (mine.items || []).length, books: books.length })}`}>
                   <View style={hs.forYouIcon}>
-                    <BookOpen size={22} color={DAY.violet} strokeWidth={2} />
+                    <BookOpen size={20} color={DAY.violet} strokeWidth={2} />
                   </View>
-                  <View style={{ flex: 1 }}>
-                    <T w="bold" s={11} c={DAY.violet} style={hs.eyebrow}>FOR YOU</T>
-                    <T w="xbold" s={15} c={DAY.ink} numberOfLines={1} style={{ marginTop: 4, lineHeight: 19.5 }}>
-                      {books.length === 1 ? books[0].title : `${books.length} books shared`}
-                    </T>
-                    <T w="reg" s={11} c={DAY.inkSoft} numberOfLines={1} style={{ marginTop: 4 }}>
-                      Notes, resources, practice and quizzes
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <T w="bold" s={11} c={DAY.violet} style={[hs.eyebrow, { marginTop: 0 }]}>STUDY KIT</T>
+                    <T w="xbold" s={15} c={DAY.ink} numberOfLines={1} style={{ marginTop: 3, lineHeight: 19.5 }}>
+                      {tileLine({ fresh: newCount(mine.items || []), total: (mine.items || []).length, books: books.length })}
                     </T>
                   </View>
-                  <ArrowRight size={18} color={DAY.inkDim} strokeWidth={2} />
+                  {newCount(mine.items || []) > 0 && (
+                    <View style={hs.forYouBadge}><T w="bold" s={11} c="#fff">{newCount(mine.items || [])}</T></View>
+                  )}
+                  <ChevronRight size={20} color={DAY.inkDim} strokeWidth={2.2} />
                 </Squeeze>
               </Appear>
             )}
@@ -830,7 +850,10 @@ They cannot change anything or see your messages.`
                   {week.length > 0 && (
                     <View style={hs.days}>
                       {week.map((d, i) => {
-                        const did = (Number(d.xp) || 0) > 0;
+                        // `active` = any real learning that day (AI Gym, lesson, practice, test,
+                        // doubt, homework), counted in India time by the server. An older server
+                        // sends no `active`; then fall back to AI Gym XP as before.
+                        const did = d.active != null ? !!d.active : (Number(d.xp) || 0) > 0;
                         // The tint is POSITIONAL — Monday is always blue, Tuesday always
                         // pink — so the week reads as a row of distinct days rather than a
                         // progress bar. Whether the day was earned is said by the glyph
@@ -859,25 +882,35 @@ They cannot change anything or see your messages.`
               </Appear>
             )}
 
-            {/* ── 4. improving | ai teacher ── */}
-            <View style={hs.row2}>
-              <Appear delay={240} style={{ flex: 1 }}>
-                <Card style={hs.tile}>
-                  <View style={hs.rowBetween}>
-                    <TrendingUp size={16} color={DAY.green} strokeWidth={2.6} />
-                    <T w="black" s={16} c={DAY.green}>{totalQuiz} Done</T>
-                  </View>
-                  <T w="bold" s={9} c={DAY.green} style={{ letterSpacing: 0.9, marginTop: 12 }}>IMPROVING</T>
-                  <T w="xbold" s={14} c={DAY.ink} numberOfLines={2} style={{ marginTop: 4, lineHeight: 19 }}>
-                    {totalQuiz} quiz{totalQuiz === 1 ? '' : 'zes'} done
-                  </T>
-                  <T w="semi" s={11} c={DAY.inkDim} numberOfLines={2} style={{ marginTop: 4, lineHeight: 15 }}>
-                    {totalQuiz > 0 ? 'You’re improving! Keep up the momentum.' : 'Your first quiz is waiting.'}
-                  </T>
-                </Card>
-              </Appear>
-              {/* The AI Teacher tile that sat here moved to the top of the page (0a). */}
-            </View>
+            {/* ── 4. improving — real improvement only ──
+                It used to count AI Gym quizzes and say "You're improving!" for any count
+                above zero, whatever the scores did. Now it names the chapter the student is
+                actually doing well in (70%+ correct over at least 2 questions) and is hidden
+                until there is one — an empty section is never faked. */}
+            {improving.length > 0 && (() => {
+              const top = improving[0];
+              const pct = top.accuracy != null ? Math.round(top.accuracy * 100)
+                : top.quizTotal ? Math.round((top.quizCorrect / top.quizTotal) * 100) : null;
+              const more = improving.length - 1;
+              return (
+                <Appear delay={240}>
+                  <Card>
+                    <View style={hs.rowBetween}>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                        <TrendingUp size={16} color={DAY.green} strokeWidth={2.6} />
+                        <T w="bold" s={11} c={DAY.green} style={{ letterSpacing: 1.1 }}>IMPROVING IN</T>
+                      </View>
+                      {pct != null && <T w="black" s={16} c={DAY.green}>{pct}%</T>}
+                    </View>
+                    <T w="xbold" s={15} c={DAY.ink} numberOfLines={2} style={{ marginTop: 8, lineHeight: 20 }}>{top.chapter}</T>
+                    <T w="semi" s={11.5} c={DAY.inkDim} numberOfLines={2} style={{ marginTop: 4, lineHeight: 16 }}>
+                      {[top.subject, top.quizTotal ? `${top.quizCorrect} of ${top.quizTotal} correct` : null,
+                        more > 0 ? `+${more} more chapter${more === 1 ? '' : 's'}` : null].filter(Boolean).join('  ·  ')}
+                    </T>
+                  </Card>
+                </Appear>
+              );
+            })()}
 
             {/* ── 5. recent activity ── */}
             {activity.length > 0 && (
@@ -910,25 +943,6 @@ They cannot change anything or see your messages.`
                 </Card>
               </Appear>
             )}
-
-            {/* ── 6. footer banner ── */}
-            {/* Announcement, not a control: 1:1 tutoring does not exist yet, so this
-                says so and does nothing when tapped. It is deliberately NOT a Squeeze —
-                a card that presses in promises a destination it cannot honour. It also
-                does not hide itself when data is missing the way the cards above do,
-                because it has no data: it is the same sentence on every account until
-                the feature ships, and then it should be deleted rather than wired. */}
-            <Appear delay={420}>
-              <View style={hs.banner} accessibilityRole="text">
-                <View style={hs.bannerLeft}>
-                  <Video size={12} color={DAY.bannerFg} strokeWidth={2.4} />
-                  <T w="bold" s={12} c={DAY.bannerFg} numberOfLines={1} style={{ letterSpacing: 1.1, flexShrink: 1 }}>
-                    1:1 TUTORING IS COMING SOON
-                  </T>
-                </View>
-                <ArrowRight size={12} color={DAY.bannerFg} strokeWidth={2.4} style={{ flexShrink: 0 }} />
-              </View>
-            </Appear>
           </>
         )}
       </ScrollView>
@@ -1034,7 +1048,8 @@ const hs = StyleSheet.create({
   // tiles
   tile: { minHeight: 134 },   // Figma: Bento-Row-1 height 134
   activityTile: { flexDirection: 'row', alignItems: 'center', gap: 14, marginTop: 16 },
-  forYouTile: { flexDirection: 'row', alignItems: 'center', gap: 14, marginTop: 16, borderLeftWidth: 4, borderLeftColor: DAY.violet },
+  forYouTile: { flexDirection: 'row', alignItems: 'center', gap: 14, marginTop: 16, paddingVertical: 12, paddingHorizontal: 14, borderLeftWidth: 4, borderLeftColor: DAY.violet },
+  forYouBadge: { minWidth: 22, height: 22, borderRadius: 11, paddingHorizontal: 6, backgroundColor: DAY.violet, alignItems: 'center', justifyContent: 'center' },
   forYouIcon: { width: 44, height: 44, borderRadius: 12, backgroundColor: DAY.violetSoft, alignItems: 'center', justifyContent: 'center' },
   annBanner: {
     flexDirection: 'row', alignItems: 'flex-start', gap: 12,
@@ -1073,26 +1088,6 @@ const hs = StyleSheet.create({
     marginTop: 7, backgroundColor: DAY.ghostBg, borderWidth: 1, borderColor: DAY.cardEdge,
     borderRadius: 11, paddingVertical: 9, alignItems: 'center',
   },
-
-  // footer banner — Figma: 39px tall, 16px radius, 1px dashed #7C3AED (4/4), #F5F3FF
-  // fill, 12/16 padding, space-between. RN has no dash-pattern control on a View border:
-  // borderStyle: 'dashed' renders the platform's own dash, which is close to 4/4 and is
-  // the only dashed border available short of drawing the outline in Svg.
-  // minHeight, not the design's fixed 39px. Figma pairs that 39px with 12px of top and
-  // bottom padding, which leaves 15px of content box for a 12px bold line that needs
-  // about 17 — so the label was being clipped top and bottom. The design's own numbers
-  // do not fit each other; the text has to win. Padding comes down to 10 so the natural
-  // height lands near 36 and minHeight lifts it the rest of the way to 39.
-  banner: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-    minHeight: 39, borderRadius: 16, borderWidth: 1, borderStyle: 'dashed',
-    borderColor: DAY.bannerEdge, backgroundColor: DAY.bannerBg,
-    paddingVertical: 10, paddingHorizontal: 16, gap: 8,
-  },
-  // The label plus both icons comes to roughly 295px. That clears a 360px phone but not
-  // a 320px one, so the left group shrinks and the label truncates rather than pushing
-  // the arrow off the edge.
-  bannerLeft: { flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1, minWidth: 0 },
 
   // recent activity
   actRow: { flexDirection: 'row', alignItems: 'center', gap: 11, paddingVertical: 11 },

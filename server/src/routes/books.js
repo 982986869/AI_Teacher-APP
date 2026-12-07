@@ -20,7 +20,7 @@ const isUuid = (s) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]
 // list was reachable for any class regardless of the rule in enforce.js.
 const classOf = (req) => browsingClass(req)
 
-// Books published for this student's class, ordered by what THEY are weakest on.
+// Books shared with this student (book_recipients), ordered by what THEY are weakest on.
 // The user id is taken from the verified token, never from a query param — the
 // ordering is derived from one student's mastery, so another student's id must
 // not be requestable.
@@ -47,7 +47,8 @@ router.get('/chapter/:chapterId/:kind', async (req, res, next) => {
   try {
     if (!isUuid(req.params.chapterId)) return ApiResponse.error(res, 'Invalid chapter', 400)
     if (!books.KINDS.includes(req.params.kind)) return ApiResponse.error(res, 'Unknown section', 400)
-    const row = await books.visibleContent(req.params.chapterId, req.params.kind)
+    // Only for a student the book is shared with (book_recipients); anyone else gets 404.
+    const row = await books.visibleContent(req.params.chapterId, req.params.kind, (req.user && req.user.id) || null)
     if (!row) return ApiResponse.error(res, 'Not available', 404)
     // Count the open so an admin can tell generated content that gets read from
     // content nobody has ever opened. Fire-and-forget on purpose: a student must

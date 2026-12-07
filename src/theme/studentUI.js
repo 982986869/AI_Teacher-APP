@@ -8,7 +8,7 @@ import React, { useRef, useState } from 'react';
 import { View, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, RadialGradient, LinearGradient as LG, Stop, Rect } from 'react-native-svg';
-import { CircleAlert, ArrowRight } from 'lucide-react-native';
+import { CircleAlert, ArrowRight, ChevronLeft } from 'lucide-react-native';
 import { T } from '../screens/parent/ParentApp/constants';
 import { S, shadow, shadowSm } from './studentTheme';
 import { N } from './nightTheme';
@@ -64,11 +64,18 @@ export function InkSurface({ a = S.heroA, b = S.heroB, glow = S.heroGlow, radius
 // `tone="dark"` is for the screens built on the night palette (Progress). Same
 // metrics either way — only the two text colours change, so a night screen does
 // not have to fork the header just to be readable on it.
-export function StudentScreenHeader({ title, subtitle, right, tone = 'light' }) {
+// `onBack` (optional) adds a round back button before the title — for a page reached
+// from another page rather than from the dock (e.g. Results, opened from Profile).
+export function StudentScreenHeader({ title, subtitle, right, tone = 'light', onBack }) {
   const insets = useSafeAreaInsets();
   const dark = tone === 'dark';
   return (
     <View style={[ui.header, { paddingTop: insets.top + 8 }]}>
+      {!!onBack && (
+        <PressableScale onPress={onBack} hitSlop={12} style={ui.back} accessibilityRole="button" accessibilityLabel="Back">
+          <ChevronLeft size={22} color={dark ? N.ink : S.ink} strokeWidth={2.4} />
+        </PressableScale>
+      )}
       <View style={{ flex: 1 }}>
         <T w="black" s={22} c={dark ? N.ink : S.ink} style={{ letterSpacing: -0.5 }} numberOfLines={1}>{title}</T>
         {!!subtitle && <T w="semi" s={12.5} c={dark ? N.inkSoft : S.muted} style={{ marginTop: 1 }} numberOfLines={1}>{subtitle}</T>}
@@ -124,6 +131,7 @@ export function StudentPrimaryButton({ label, onPress, tint = S.indigo, Icon, sh
 
 const ui = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 18, paddingBottom: 12 },
+  back: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', marginRight: 10, backgroundColor: 'rgba(120,120,140,0.12)' },
   secHead: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 24, marginBottom: 12 },
   secDot: { width: 8, height: 8, borderRadius: 4 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32, gap: 10 },

@@ -32,6 +32,18 @@ function resolveApiUrl() {
 
 export const API_BASE_URL = resolveApiUrl();
 
+// Files the server stores (student content, homework photos) are saved with a full
+// address built from the server's APP_PUBLIC_URL at upload time. That address goes stale:
+// an old host (the retired Render API), "localhost" (unreachable from a phone) or a
+// laptop IP/port from another day. The file itself is always served at /uploads/... on
+// the API, so point it at the API this app is talking to now. Anything that is not one
+// of our uploads (a YouTube link, a local file:// photo) is returned unchanged.
+export function uploadUrl(url) {
+  if (typeof url !== 'string' || !/^https?:\/\//i.test(url)) return url;
+  const at = url.indexOf('/uploads/');
+  return at === -1 ? url : `${API_BASE_URL.replace(/\/+$/, '')}${url.slice(at)}`;
+}
+
 // Printed on every start, deliberately. Pointing at the wrong backend is invisible from
 // inside the app — every screen still works, it is just a different database — and it
 // has already cost one debugging session: the deployed API was running the previous

@@ -29,13 +29,26 @@ const HEADINGS = [
   /^\s*(?:अध्याय|पाठ)\s+(\d{1,2})\b[:.\-\s]*(.{0,80})$/,
 ]
 
-function detectChapters(pages) {
+// The bare "1. Title" form (HEADINGS[1]) is also how every exercise list is numbered.
+// A numbered line that reads like a question or an instruction is not a chapter.
+const NUMBERED = HEADINGS[1]
+const QUESTION_START = /^(what|why|how|when|where|who|whom|whose|which|do|does|did|is|are|was|were|can|could|will|would|should|have|has|write|read|look|fill|match|answer|name|draw|choose|tick|complete|find|give|say|list|circle|underline|colou?r|paste|cut|make|discuss|describe|explain|define|state|identify|observe|solve|show|prove|calculate|try|let|think|talk|ask|tell|use|put|arrange|frame|rewrite)\b/i
+
+function looksLikeQuestion(title, nextLine) {
+  if (/\?\s*$/.test(title)) return true
+  if (QUESTION_START.test(title)) return true
+  // a question that wraps: "1. What happens when you join hands with your" / "team?"
+  return /\?\s*$/.test(String(nextLine || '').trim()) && !/[.:]$/.test(title)
+}
+
+function detectChapters(pages, { title: bookTitle } = {}) {
   const marks = []
   pages.forEach((text, i) => {
     // Only the first lines of a page can open a chapter — a mid-page mention of
     // "see Chapter 4" is a reference, not a heading.
-    for (const line of String(text || '').split('\n').slice(0, 6)) {
-      const clean = line.trim()
+    const lines = String(text || '').split('\n').slice(0, 7)
+    for (let li = 0; li < Math.min(lines.length, 6); li++) {
+      const clean = lines[li].trim()
       if (!clean || clean.length > 90) continue
       for (const re of HEADINGS) {
         const m = clean.match(re)
@@ -43,6 +56,11 @@ function detectChapters(pages) {
         const num = parseInt(m[1], 10)
         if (!Number.isFinite(num) || num < 1 || num > 60) continue
         const title = String(m[2] || '').trim().replace(/\s+/g, ' ')
+        // "1. What is your name?" at the top of an exercise page is a question, not a
+        // chapter: it split a one-chapter English PDF into chapters named after its
+        // questions (seen 2026-12-04). "Chapter 3" / "Unit 3" are explicit; only the
+        // bare numbered form is checked.
+        if (re === NUMBERED && looksLikeQuestion(title, lines[li + 1])) continue
         marks.push({ page: i, num, title: title || `Chapter ${num}` })
         return
       }
@@ -58,9 +76,12 @@ function detectChapters(pages) {
   }
 
   // Nothing recognisable — a scanned workbook, or a book that numbers nothing.
-  // One chapter is honest; pretending to find structure is not.
+  // One chapter is honest; pretending to find structure is not. Usually it is a
+  // single-chapter PDF (NCERT ships one file per chapter), so the one chapter takes the
+  // book's title rather than "Full book"; the admin can still rename it.
   if (clean.length < 2) {
-    return [{ position: 1, title: 'Full book', pageFrom: 1, pageTo: pages.length, text: pages.join('\n\n') }]
+    const t = String(bookTitle || '').trim()
+    return [{ position: 1, title: t || 'Full book', pageFrom: 1, pageTo: pages.length, text: pages.join('\n\n') }]
   }
 
   return clean.map((m, i) => {
@@ -123,7 +144,7 @@ async function ingest(buffer, meta) {
       throw new Error('No readable text found. This looks like a scanned PDF — it needs OCR before it can be used.')
     }
 
-    const chapters = detectChapters(pages)
+    const chapters = detectChapters(pages, { title: meta.title })
     for (const c of chapters) {
       await db.$executeRawUnsafe(
         `INSERT INTO "book_chapters" (book_id, position, title, page_from, page_to, text, char_count)
@@ -282,10 +303,11 @@ const subjectOptions = () => db.$queryRawUnsafe(
      FROM "subjects" s
     ORDER BY (SELECT count(*) FROM "concepts" c2 WHERE c2.subject = s.name) DESC, s.name`)
 
-async function list({ search, status } = {}) {
+async function list({ search, status, id } = {}) {
   const conds = []
   const params = []
   const bind = (v) => { params.push(v); return `$${params.length}` }
+  if (id) conds.push(`b.id = ${bind(id)}::uuid`)
   if (search) conds.push(`b.title ILIKE ${bind(`%${search}%`)}`)
   if (status) conds.push(`b.status = ${bind(status)}`)
   const where = conds.length ? 'WHERE ' + conds.join(' AND ') : ''
@@ -297,7 +319,14 @@ async function list({ search, status } = {}) {
             (SELECT count(*) FROM "book_content" bc JOIN "book_chapters" c2 ON c2.id = bc.chapter_id
               WHERE c2.book_id = b.id)::int AS content_total,
             (SELECT count(*) FROM "book_content" bc JOIN "book_chapters" c3 ON c3.id = bc.chapter_id
-              WHERE c3.book_id = b.id AND bc.status = 'published')::int AS content_published
+              WHERE c3.book_id = b.id AND bc.status = 'published')::int AS content_published,
+            (SELECT count(*) FROM "book_content" bc JOIN "book_chapters" c4 ON c4.id = bc.chapter_id
+              WHERE c4.book_id = b.id AND bc.status = 'draft')::int AS content_draft,
+            -- a section (notes / quiz / practice / resource) a chapter does not have yet
+            ((SELECT count(*) FROM "book_chapters" c5 WHERE c5.book_id = b.id) * ${KINDS.length}
+              - (SELECT count(DISTINCT (bc.chapter_id, bc.kind)) FROM "book_content" bc JOIN "book_chapters" c6 ON c6.id = bc.chapter_id
+                  WHERE c6.book_id = b.id))::int AS content_missing,
+            (SELECT count(*) FROM "book_recipients" r WHERE r.book_id = b.id)::int AS recipients
        FROM "books" b LEFT JOIN "subjects" s ON s.id = b.subject_id
        ${where} ORDER BY b.created_at DESC LIMIT 100`, ...params)
 }
@@ -395,19 +424,94 @@ const updateBook = (id, { title, subjectId, classLevel }) => db.$executeRawUnsaf
 
 const remove = (id) => db.$executeRawUnsafe(`DELETE FROM "books" WHERE id = $1::uuid`, id)
 
+// ─── Who a book is shared with ───────────────────────────────────────────────
+// Students only (not deleted, account_type student); anything else in a request is
+// dropped rather than failing the whole share.
+const recipients = (bookId) => db.$queryRawUnsafe(
+  `SELECT u.id::text AS id, u.name, u.email, u.grade, r.added_at AS "addedAt"
+     FROM "book_recipients" r JOIN "users" u ON u.id = r.student_id
+    WHERE r.book_id = $1::uuid AND u.deleted_at IS NULL
+    ORDER BY lower(u.name)`, bookId)
+
+async function addRecipients(bookId, studentIds, addedBy = null) {
+  const ids = [...new Set((Array.isArray(studentIds) ? studentIds : []).map(String))]
+    .filter((x) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(x)).slice(0, 500)
+  if (!ids.length) return 0
+  return db.$executeRawUnsafe(
+    `INSERT INTO "book_recipients" (book_id, student_id, added_by)
+     SELECT $1::uuid, u.id, $3::uuid FROM "users" u
+      WHERE u.id = ANY($2::uuid[]) AND u.deleted_at IS NULL AND COALESCE(u.account_type, 'student') = 'student'
+     ON CONFLICT DO NOTHING`, bookId, ids, addedBy)
+}
+
+// "Publish all that is ready": after an admin has read the generated sections, one click
+// releases every generated (draft) section, opens each chapter that has content, and
+// turns the book on. Only what exists is published — nothing is generated here.
+async function publishReady(bookId) {
+  return db.$transaction(async (tx) => {
+    const sections = await tx.$executeRawUnsafe(
+      `UPDATE "book_content" bc SET status = 'published', updated_at = now()
+         FROM "book_chapters" c WHERE c.id = bc.chapter_id AND c.book_id = $1::uuid AND bc.status = 'draft'`, bookId)
+    const chapters = await tx.$executeRawUnsafe(
+      `UPDATE "book_chapters" c SET visible = true
+        WHERE c.book_id = $1::uuid AND c.visible = false
+          AND EXISTS (SELECT 1 FROM "book_content" bc WHERE bc.chapter_id = c.id AND bc.status = 'published')`, bookId)
+    const live = await tx.$queryRawUnsafe(
+      `SELECT count(*)::int AS n FROM "book_content" bc JOIN "book_chapters" c ON c.id = bc.chapter_id
+        WHERE c.book_id = $1::uuid AND bc.status = 'published'`, bookId)
+    if (live[0].n > 0) {
+      await tx.$executeRawUnsafe(`UPDATE "books" SET published = true, updated_at = now() WHERE id = $1::uuid AND status = 'ready'`, bookId)
+    }
+    return { sections: Number(sections) || 0, chapters: Number(chapters) || 0, live: live[0].n }
+  })
+}
+
+// Publishing a section means "students should see this", so its chapter and its book come
+// on with it (2026-12-04). Before, a teacher published every section and the book still
+// reached nobody because its own switch was off. Only turning ON is automatic; hiding a
+// chapter or the whole book stays a deliberate switch. Nothing reaches a student the book
+// is not shared with (book_recipients) either way.
+async function releaseContent(contentId) {
+  await db.$executeRawUnsafe(
+    `UPDATE "book_chapters" c SET visible = true
+       FROM "book_content" bc WHERE bc.id = $1::uuid AND c.id = bc.chapter_id AND c.visible = false`, contentId)
+  await db.$executeRawUnsafe(
+    `UPDATE "books" b SET published = true, updated_at = now()
+       FROM "book_content" bc JOIN "book_chapters" c ON c.id = bc.chapter_id
+      WHERE bc.id = $1::uuid AND b.id = c.book_id AND b.published = false AND b.status = 'ready'`, contentId)
+}
+
+// Where an item's AI material stands, for the admin: chapters, and how many sections are
+// generated / waiting for review (draft) / published.
+const aiStatus = async (bookId) => (await db.$queryRawUnsafe(
+  `SELECT b.id::text AS id, b.status, b.error, b.published,
+          (SELECT count(*) FROM "book_chapters" c WHERE c.book_id = b.id)::int AS chapters,
+          (SELECT count(*) FROM "book_content" bc JOIN "book_chapters" c ON c.id = bc.chapter_id WHERE c.book_id = b.id AND bc.status = 'draft')::int AS draft,
+          (SELECT count(*) FROM "book_content" bc JOIN "book_chapters" c ON c.id = bc.chapter_id WHERE c.book_id = b.id AND bc.status = 'published')::int AS published_sections,
+          -- notes / quiz / practice / resource not made yet for some chapter (a run that failed)
+          ((SELECT count(*) FROM "book_chapters" c WHERE c.book_id = b.id) * ${KINDS.length}
+            - (SELECT count(DISTINCT (bc.chapter_id, bc.kind)) FROM "book_content" bc JOIN "book_chapters" c ON c.id = bc.chapter_id WHERE c.book_id = b.id))::int AS missing,
+          -- published one by one in the review window, but its chapter or the book is still off
+          (SELECT count(*) FROM "book_content" bc JOIN "book_chapters" c ON c.id = bc.chapter_id
+            WHERE c.book_id = b.id AND bc.status = 'published' AND (c.visible = false OR b.published = false))::int AS hidden_live
+     FROM "books" b WHERE b.id = $1::uuid`, bookId))[0] || null
+
+const removeRecipient = (bookId, studentId) => db.$executeRawUnsafe(
+  `DELETE FROM "book_recipients" WHERE book_id = $1::uuid AND student_id = $2::uuid`, bookId, studentId)
+
 // ─── Student side ────────────────────────────────────────────────────────────
 
-// Published books for a class. Subject is optional: a book filed under no subject
-// is a general one and reaches the whole class.
-const visibleBooks = (classLevel) => db.$queryRawUnsafe(
+// Published books shared with this student (book_recipients). A book reaches only the
+// students an admin picked — never a whole class. No student, no books.
+const visibleBooks = (classLevel, userId = null) => db.$queryRawUnsafe(
   `SELECT b.id::text AS id, b.title, s.name AS subject, b.page_count,
           (SELECT count(*) FROM "book_chapters" c WHERE c.book_id = b.id)::int AS chapters
      FROM "books" b LEFT JOIN "subjects" s ON s.id = b.subject_id
     WHERE b.published = true AND b.status = 'ready'
-      AND (b.class_level IS NULL OR b.class_level = $1::int)
+      AND EXISTS (SELECT 1 FROM "book_recipients" r WHERE r.book_id = b.id AND r.student_id = $2::uuid)
       AND EXISTS (SELECT 1 FROM "book_content" bc JOIN "book_chapters" c2 ON c2.id = bc.chapter_id
                    WHERE c2.book_id = b.id AND c2.visible = true AND bc.status = 'published')
-    ORDER BY b.created_at DESC`, classLevel)
+    ORDER BY b.created_at DESC`, classLevel, userId)
 
 // Only chapters an admin has released AND that have something published — a chapter
 // whose notes are still in draft is not worth a row a student can tap into an empty
@@ -438,6 +542,8 @@ const visibleChapters = (bookId, userId = null) => db.$queryRawUnsafe(
         LIMIT 1
      ) w ON $2::uuid IS NOT NULL
     WHERE c.book_id = $1::uuid AND c.visible = true AND bc.status = 'published'
+      AND EXISTS (SELECT 1 FROM "books" b JOIN "book_recipients" r ON r.book_id = b.id
+                   WHERE b.id = c.book_id AND b.published = true AND b.status = 'ready' AND r.student_id = $2::uuid)
     GROUP BY c.id, w.weakness, w.concept
     ORDER BY w.weakness DESC NULLS LAST, c.position`, bookId, userId)
 
@@ -462,7 +568,7 @@ const visibleBooksFor = (classLevel, userId = null) => db.$queryRawUnsafe(
         LIMIT 1
      ) w ON $2::uuid IS NOT NULL
     WHERE b.published = true AND b.status = 'ready'
-      AND (b.class_level IS NULL OR b.class_level = $1::int)
+      AND EXISTS (SELECT 1 FROM "book_recipients" r WHERE r.book_id = b.id AND r.student_id = $2::uuid)
       AND EXISTS (SELECT 1 FROM "book_content" bc JOIN "book_chapters" c3 ON c3.id = bc.chapter_id
                    WHERE c3.book_id = b.id AND c3.visible = true AND bc.status = 'published')
     ORDER BY w.weakness DESC NULLS LAST, b.created_at DESC`, classLevel, userId)
@@ -494,18 +600,21 @@ const readStats = (bookId) => db.$queryRawUnsafe(
     WHERE c.book_id = $1::uuid
     GROUP BY bc.id`, bookId)
 
-const visibleContent = async (chapterId, kind) => {
+const visibleContent = async (chapterId, kind, userId = null) => {
+  if (!userId) return null
   const r = await db.$queryRawUnsafe(
     `SELECT bc.id::text AS id, bc.kind, bc.title, bc.payload
        FROM "book_content" bc JOIN "book_chapters" c ON c.id = bc.chapter_id
        JOIN "books" b ON b.id = c.book_id
       WHERE bc.chapter_id = $1::uuid AND bc.kind = $2
-        AND bc.status = 'published' AND c.visible = true AND b.published = true`, chapterId, kind)
+        AND bc.status = 'published' AND c.visible = true AND b.published = true
+        AND EXISTS (SELECT 1 FROM "book_recipients" r WHERE r.book_id = b.id AND r.student_id = $3::uuid)`, chapterId, kind, userId)
   return r[0] || null
 }
 
 module.exports = {
   KINDS, MAX_PAGES, sha256, findByHash, ingest, detectChapters,
+  recipients, addRecipients, removeRecipient, publishReady, releaseContent, aiStatus,
   list, subjectOptions, chapters, chapterText, getContent,
   saveContent, updateContentPayload, setContentStatus, setBookPublished, setChapterVisible, updateBook, remove,
   renameChapter, mergeChapterUp, splitChapter,

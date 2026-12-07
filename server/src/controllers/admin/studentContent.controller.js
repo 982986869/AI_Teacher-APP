@@ -10,6 +10,7 @@ const ApiResponse = require('../../utils/ApiResponse')
 const { AppError } = require('../../middleware/errorHandler')
 const audit = require('../../services/admin/audit.service')
 const { uploadFile } = require('../../services/storage')
+const books = require('../../services/books.service')
 
 const KINDS = ['file', 'link', 'note']
 const FILE_MIMES = new Set([
@@ -35,7 +36,7 @@ const IS_STUDENT = `COALESCE(u.account_type,'student') = 'student' AND u.admin_r
 const ITEM_COLS = `c.id::text AS id, c.title, c.kind, c.subject, c.chapter, c.note,
   c.file_url AS "fileUrl", c.file_name AS "fileName", c.file_size::int AS "fileSize", c.file_mime AS "fileMime",
   c.link_url AS "linkUrl", c.class_level AS "classLevel", c.created_by_name AS "createdByName",
-  c.created_at AS "createdAt", c.updated_at AS "updatedAt", c.deleted_at AS "deletedAt"`
+  c.created_at AS "createdAt", c.updated_at AS "updatedAt", c.deleted_at AS "deletedAt", c.book_id::text AS "bookId"`
 
 // studentIds arrives as a JSON string from a multipart form, or as an array from JSON.
 function parseIds(raw) {
@@ -80,7 +81,31 @@ async function loadOr404(id, { includeDeleted = false } = {}) {
   const r = await db.$queryRawUnsafe(
     `SELECT ${ITEM_COLS} FROM "student_content" c WHERE c.id = $1::uuid ${includeDeleted ? '' : 'AND c.deleted_at IS NULL'} LIMIT 1`, id)
   if (!r[0]) throw new AppError('Content not found', 404)
+  if (r[0].bookId) {
+    r[0].ai = await books.aiStatus(r[0].bookId)
+    if (r[0].ai) r[0].ai.generating = require('../../services/bookGenerate.service').isGenerating(r[0].bookId)
+  }
   return r[0]
+}
+
+// The PDF also becomes AI study material: Books pipeline (text → chapters), shared with
+// the same students. Generation and publishing stay with the admin (review first).
+// A scanned PDF has no text: the file is still shared, and the reply says why no AI.
+async function makeAiMaterial(file, { title, classLevel, subjectId, studentIds, admin }) {
+  try {
+    const out = await books.ingest(file.buffer, {
+      // subjectId: the same subject list as Books. It filters the concept matcher — without
+      // it a chapter is matched against every concept in every subject (much worse).
+      title, classLevel, subjectId: /^\d+$/.test(String(subjectId || '')) ? String(subjectId) : null, filename: file.originalname, userId: admin.id || null, userName: admin.name || null,
+    })
+    const bookId = out.duplicate ? out.book.id : out.bookId
+    await books.addRecipients(bookId, studentIds, admin.id || null)
+    // Step 1 only — the chapters. The admin checks them in the book card (same as Books),
+    // then presses Generate; nothing is generated from a split nobody has looked at.
+    return { bookId, duplicate: !!out.duplicate, chapters: out.chapters, error: null }
+  } catch (e) {
+    return { bookId: null, error: String(e.message || e) }
+  }
 }
 
 async function recipientsOf(id) {
@@ -216,6 +241,10 @@ async function create(req, res, next) {
       if (cs.length === 1 && cs[0].c >= 1 && cs[0].c <= 12) cls = cs[0].c
     }
 
+    const wantAi = req.body.ai === true || req.body.ai === 'true' || req.body.ai === '1'
+    if (wantAi && (kind !== 'file' || !/pdf/i.test(String(req.file && req.file.mimetype)))) {
+      throw new AppError('AI study material can only be made from a PDF.', 400)
+    }
     const file = kind === 'file' ? await saveFile(req.file) : null
     const admin = req.admin || {}
     const rows = await db.$transaction(async (tx) => {
@@ -234,9 +263,17 @@ async function create(req, res, next) {
         ins[0].id, ids, admin.id || null)
       return ins
     })
+    let ai = null
+    if (wantAi) {
+      ai = await makeAiMaterial(req.file, { title: f.title, classLevel: cls, subjectId: req.body.subjectId, studentIds: ids, admin })
+      if (ai.bookId) await db.$executeRawUnsafe(`UPDATE "student_content" SET book_id = $2::uuid WHERE id = $1::uuid`, rows[0].id, ai.bookId)
+    }
     const item = await loadOr404(rows[0].id)
-    await audit.record(req, { module: 'student-content', action: 'create', targetType: 'student_content', targetId: item.id, targetLabel: item.title, after: { ...item, recipients: ids.length } })
-    return ApiResponse.success(res, { item, recipientCount: ids.length }, 'Content sent', 201)
+    await audit.record(req, { module: 'student-content', action: 'create', targetType: 'student_content', targetId: item.id, targetLabel: item.title, after: { ...item, recipients: ids.length, ai } })
+    const msg = !wantAi ? 'Content sent'
+      : ai.bookId ? `Content sent. AI material: ${ai.chapters != null ? ai.chapters + ' chapter(s) found — ' : ''}check the chapters, then press Generate.`
+        : `Content sent, but no AI material: ${ai.error}`
+    return ApiResponse.success(res, { item, recipientCount: ids.length, ai }, msg, 201)
   } catch (e) { next(e) }
 }
 
@@ -279,6 +316,7 @@ async function addRecipients(req, res, next) {
       `INSERT INTO "student_content_recipients" (content_id, student_id, added_by)
        SELECT $1::uuid, unnest($2::uuid[]), $3::uuid ON CONFLICT DO NOTHING`,
       cur.id, ids, (req.admin && req.admin.id) || null)
+    if (cur.bookId) await books.addRecipients(cur.bookId, ids, (req.admin && req.admin.id) || null)
     await audit.record(req, { module: 'student-content', action: 'recipients.add', targetType: 'student_content', targetId: cur.id, targetLabel: cur.title, after: { studentIds: ids } })
     return ApiResponse.success(res, { added: Number(added) || 0, recipients: await recipientsOf(cur.id) }, 'Students added')
   } catch (e) { next(e) }
@@ -293,6 +331,7 @@ async function removeRecipient(req, res, next) {
       `DELETE FROM "student_content_recipients" WHERE content_id = $1::uuid AND student_id = $2::uuid`,
       cur.id, req.params.studentId)
     if (!Number(n)) throw new AppError('That student does not have this item.', 404)
+    if (cur.bookId) await books.removeRecipient(cur.bookId, req.params.studentId)
     await audit.record(req, { module: 'student-content', action: 'recipients.remove', targetType: 'student_content', targetId: cur.id, targetLabel: cur.title, before: { studentId: req.params.studentId } })
     return ApiResponse.success(res, { recipients: await recipientsOf(cur.id) }, 'Removed for this student')
   } catch (e) { next(e) }

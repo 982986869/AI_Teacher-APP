@@ -3,12 +3,15 @@
 // Student Content — give a file, a video link or a note to chosen students, picked
 // class by class. Nothing here is class-wide: a newly registered student shows up in
 // the list with "Nothing given yet" and gets content only when an admin adds it.
+// A PDF can also become AI study material (notes, practice, quiz, resources) for the same
+// students: it goes through the Books pipeline, the admin generates and REVIEWS it in
+// Books, then publishes — nothing AI-made reaches a student before that.
 // Server: controllers/admin/studentContent.controller.js.
 
 import { useEffect, useMemo, useState } from 'react'
 import {
   Search, FileText, Link2, StickyNote, Plus, PenLine, Trash2, UserMinus, UserPlus,
-  RotateCcw, ExternalLink, Check, Send, Inbox, Eye, FolderOpen,
+  RotateCcw, ExternalLink, Check, Send, Inbox, Eye, FolderOpen, Sparkles, BookOpen,
 } from 'lucide-react'
 import { useApi, useDebounced } from '@/components/useApi'
 import { Badge, Card, EmptyState, ErrorState, Skel } from '@/components/ui'
@@ -19,6 +22,9 @@ import { useToast } from '@/lib/toast'
 import { api, upload } from '@/lib/api'
 import { S } from '@/lib/theme'
 import { fmtDate, timeAgo } from '@/lib/format'
+import type { Book, SubjectOption } from '@/components/books/BookChapters'
+import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 
 type Kind = 'file' | 'link' | 'note'
 interface StudentRow {
@@ -31,6 +37,12 @@ interface Item {
   linkUrl: string | null; classLevel: number | null; createdByName: string | null
   createdAt: string; updatedAt: string; deletedAt: string | null
   recipientCount?: number; openedCount?: number; addedAt?: string; openedAt?: string | null
+  bookId?: string | null
+  ai?: {
+    id: string; status: string; error: string | null; published: boolean; chapters: number
+    draft: number; published_sections: number; hidden_live?: number; generating?: boolean
+    missing?: number   // sections (notes/quiz/practice/resource × chapters) not made yet
+  } | null
 }
 interface Recipient { id: string; name: string | null; email: string | null; grade: string | null; school: string | null; addedAt: string; openedAt: string | null }
 
@@ -181,11 +193,19 @@ function GiveModal({ open, onClose, klass, students, onSent }: {
   open: boolean; onClose: () => void; klass: string; students: Record<string, string>; onSent: () => void
 }) {
   const toast = useToast()
+  const router = useRouter()
   const [kind, setKind] = useState<Kind>('file')
-  const [form, setForm] = useState({ title: '', subject: '', chapter: '', note: '', linkUrl: '' })
+  const [form, setForm] = useState({ title: '', subject: '', subjectId: '', chapter: '', note: '', linkUrl: '' })
   const [file, setFile] = useState<File | null>(null)
   const [pct, setPct] = useState<number | null>(null)
-  useEffect(() => { if (open) { setKind('file'); setForm({ title: '', subject: '', chapter: '', note: '', linkUrl: '' }); setFile(null); setPct(null) } }, [open])
+  // 'share' = just the file · 'ai' = the file + AI study material made from it (PDF only)
+  const [mode, setMode] = useState<'share' | 'ai'>('share')
+  // The same subject list as Books. For AI material the subject is what the concept
+  // matcher filters on, so it is picked from the list, not typed.
+  const { data: meta } = useApi<{ subjects: SubjectOption[] }>(open ? '/books/meta' : null)
+  useEffect(() => { if (open) { setKind('file'); setForm({ title: '', subject: '', subjectId: '', chapter: '', note: '', linkUrl: '' }); setFile(null); setPct(null); setMode('share') } }, [open])
+  const isPdf = !!file && (file.type === 'application/pdf' || /\.pdf$/i.test(file.name))
+  useEffect(() => { if (!isPdf) setMode('share') }, [isPdf])
 
   const ids = Object.keys(students)
   const names = Object.values(students)
@@ -201,17 +221,22 @@ function GiveModal({ open, onClose, klass, students, onSent }: {
     fd.append('kind', kind)
     fd.append('title', form.title.trim())
     fd.append('subject', form.subject)
+    if (form.subjectId) fd.append('subjectId', form.subjectId)
     fd.append('chapter', form.chapter)
     fd.append('note', form.note)
     if (kind === 'link') fd.append('linkUrl', form.linkUrl.trim())
     if (klass) fd.append('classLevel', klass)
     fd.append('studentIds', JSON.stringify(ids))
     if (kind === 'file' && file) fd.append('file', file)
+    if (kind === 'file' && mode === 'ai') fd.append('ai', '1')
     setPct(0)
     try {
-      const r = await upload<{ recipientCount: number }>('/student-content', fd, setPct)
-      toast(`Sent to ${r.recipientCount} student${r.recipientCount === 1 ? '' : 's'}`, 'ok')
+      const r = await upload<{ recipientCount: number; ai?: { bookId: string | null; error: string | null; chapters?: number } | null }>('/student-content', fd, setPct)
+      if (r.ai && !r.ai.bookId) toast(`Sent to ${r.recipientCount}, but no AI material: ${r.ai.error}`, 'err')
+      else if (r.ai) toast(`Sent to ${r.recipientCount}. ${r.ai.chapters ?? 'The'} chapter(s) found — check them, then press Generate.`, 'ok')
+      else toast(`Sent to ${r.recipientCount} student${r.recipientCount === 1 ? '' : 's'}`, 'ok')
       onSent()
+      if (r.ai?.bookId) router.push(`/student-content/book/${r.ai.bookId}`)
     } catch (e: any) { toast(e?.message || 'Could not send', 'err'); setPct(null) }
   }
 
@@ -227,7 +252,7 @@ function GiveModal({ open, onClose, klass, students, onSent }: {
         </div>
         <Segmented value={kind} onChange={(v) => setKind(v as Kind)}
           options={[{ value: 'file', label: 'File (PDF / image / Word)' }, { value: 'link', label: 'Video / link' }, { value: 'note', label: 'Note' }]} />
-        <ItemFields form={form} setForm={setForm} kind={kind} />
+        <ItemFields form={form} setForm={setForm} kind={kind} subjects={meta?.subjects} />
         {kind === 'file' && (
           <div className="field">
             <label>File — PDF, JPG, PNG, WebP, GIF or Word, up to {MAX_MB} MB</label>
@@ -236,18 +261,46 @@ function GiveModal({ open, onClose, klass, students, onSent }: {
             {file && <div className="faint" style={{ fontSize: 11.5, fontWeight: 600 }}>{file.name} · {sizeOf(file.size)}</div>}
           </div>
         )}
+        {kind === 'file' && (
+          <div className="field">
+            <label>What should students get?</label>
+            <Segmented value={mode} onChange={(v) => { if (v === 'ai' && !isPdf) { toast(file ? 'AI study material needs a PDF' : 'Choose a PDF first', 'err'); return } setMode(v as 'share' | 'ai') }}
+              options={[{ value: 'share', label: 'Just the file' }, { value: 'ai', label: 'File + AI study material' }]} />
+            {mode === 'ai' ? (
+              <div style={{ fontSize: 12, color: S.muted, lineHeight: 1.5 }}>
+                <Sparkles size={12} style={{ verticalAlign: -1 }} /> Same as Books, in 3 steps: <b>1.</b> the PDF is split into chapters — open it and check
+                how many were found; <b>2.</b> press Generate for <b>notes, resources, practice and quiz</b>; <b>3.</b> review and publish.
+                Students see the AI material only after you publish. They get the file straight away.
+                {!form.subjectId && <div style={{ color: '#B45309', marginTop: 4 }}>Pick a subject above — without it, chapters are matched against every subject and results are noticeably worse.</div>}
+              </div>
+            ) : (
+              <div className="faint" style={{ fontSize: 12 }}>
+                {file && !isPdf ? 'AI study material can only be made from a PDF.' : 'Students get the file as it is.'}
+              </div>
+            )}
+          </div>
+        )}
         {busy && <div style={{ height: 6, borderRadius: 4, background: 'var(--hair)' }}><div style={{ width: `${pct}%`, height: '100%', borderRadius: 4, background: S.indigo, transition: 'width .2s' }} /></div>}
       </div>
     </Modal>
   )
 }
 
-function ItemFields({ form, setForm, kind }: { form: any; setForm: (f: any) => void; kind: Kind }) {
+function ItemFields({ form, setForm, kind, subjects }: { form: any; setForm: (f: any) => void; kind: Kind; subjects?: SubjectOption[] }) {
   return (
     <>
       <div className="field"><label>Title</label><input className="input" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="e.g. Chapter 3 revision notes" autoFocus /></div>
       <div className="row gap-12 wrap">
-        <div className="field grow"><label>Subject <span className="faint">— optional</span></label><input className="input" value={form.subject} onChange={(e) => setForm({ ...form, subject: e.target.value })} placeholder="Science" /></div>
+        <div className="field grow"><label>Subject <span className="faint">— optional</span></label>
+          {subjects
+            // Same list as Books: the name is stored on the item, the id goes to the AI pipeline.
+            ? <select className="select" value={form.subjectId || ''} aria-label="Subject"
+                onChange={(e) => { const o = subjects.find((x) => x.id === e.target.value); setForm({ ...form, subjectId: e.target.value, subject: o ? o.name : '' }) }}>
+                <option value="">Subject…</option>
+                {subjects.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+              </select>
+            : <input className="input" value={form.subject} onChange={(e) => setForm({ ...form, subject: e.target.value })} placeholder="Science" />}
+        </div>
         <div className="field grow"><label>Chapter <span className="faint">— optional</span></label><input className="input" value={form.chapter} onChange={(e) => setForm({ ...form, chapter: e.target.value })} placeholder="Light" /></div>
       </div>
       {kind === 'link' && <div className="field"><label>Link</label><input className="input" value={form.linkUrl} onChange={(e) => setForm({ ...form, linkUrl: e.target.value })} placeholder="https://youtube.com/… or https://drive.google.com/…" /></div>}
@@ -374,6 +427,7 @@ function StudentDrawer({ student, klass, editable, onClose, onChanged }: {
                   <button className="btn btn-ghost sm" onClick={() => setConfirm({ it, all: false })} title="Remove for this student only"><UserMinus size={13} /> Remove</button>
                   <button className="btn btn-danger sm" onClick={() => setConfirm({ it, all: true })} title="Delete for everyone"><Trash2 size={13} /></button>
                 </span>}
+                {it.bookId && <div style={{ flexBasis: '100%' }}><AiStrip bookId={it.bookId} title={it.title} editable={editable} /></div>}
               </div>
             } />
           ))}
@@ -479,6 +533,7 @@ function ItemDrawer({ id, editable, onClose, onChanged }: { id: string | null; e
           : item && (
             <>
               <ItemLine it={item} />
+              {item.bookId && <AiStrip bookId={item.bookId} title={item.title} editable={editable && !!live} onChanged={refresh} />}
               <div className="faint" style={{ fontSize: 11.5, fontWeight: 600, margin: '8px 0 14px' }}>
                 Sent {fmtDate(item.createdAt)}{item.createdByName ? ` by ${item.createdByName}` : ''}{item.updatedAt !== item.createdAt ? ` · edited ${timeAgo(item.updatedAt)}` : ''}
               </div>
@@ -508,6 +563,59 @@ function ItemDrawer({ id, editable, onClose, onChanged }: { id: string | null; e
           ? <>Delete <b>{item?.title}</b> for all {recips.length} student(s)? You can restore it later from <b>Deleted</b>.</>
           : confirm?.kind === 'remove' ? <>Take <b>{item?.title}</b> away from <b>{nameOf(confirm.r)}</b>? Other students keep it.</> : null} />
     </>
+  )
+}
+
+/**
+ * The AI study material made from this item's PDF: one line with where it stands, and
+ * "Open" to the book's page inside Student Content (/student-content/book/[id]) — the same
+ * page Books uses, so chapters are checked, generated, reviewed and published the same way.
+ * Students see a section only when it is published and the book + chapter switches are on.
+ */
+function AiStrip({ bookId }: { bookId: string; title?: string; editable?: boolean; onChanged?: () => void }) {
+  const { data: book, loading, error, reload } = useApi<Book>(`/books/${bookId}`)
+  // While generating, refresh the line.
+  useEffect(() => {
+    if (!book?.generating) return
+    const t = setInterval(reload, 8000)
+    return () => clearInterval(t)
+  }, [book?.generating, reload])
+
+  const missing = book?.content_missing || 0
+  const drafts = book?.content_draft || 0
+  const state = !book ? null
+    : book.status === 'failed' ? { label: 'Failed', tone: 'red' as const }
+    : book.status !== 'ready' ? { label: 'Reading the PDF…', tone: 'gold' as const }
+    : book.content_total === 0 && !book.generating ? { label: `Step 1 · ${book.chapters} chapter${book.chapters === 1 ? '' : 's'} found — check & generate`, tone: 'indigo' as const }
+    : book.generating ? { label: 'Generating…', tone: 'gold' as const }
+    : drafts > 0 ? { label: `${drafts} waiting for review`, tone: 'gold' as const }
+    : book.content_published > 0 && book.published ? { label: 'Live for students', tone: 'emerald' as const }
+    : book.content_published > 0 ? { label: 'Published, book hidden', tone: 'gold' as const }
+    : missing > 0 ? { label: 'Nothing generated', tone: 'red' as const }
+    : { label: 'Not published', tone: 'gold' as const }
+
+  return (
+    <div style={{ border: '1px solid var(--hair)', borderRadius: 12, padding: '10px 12px', marginTop: 8, background: '#FAF8FF' }}>
+      <div className="row gap-8 wrap" style={{ alignItems: 'center' }}>
+        <Sparkles size={15} style={{ color: S.purple }} />
+        <b style={{ fontSize: 13 }}>AI study material</b>
+        {state && <Badge tone={state.tone} dot={false}>{state.label}</Badge>}
+        <Link href={`/student-content/book/${bookId}`} className="btn btn-soft sm ml-auto">
+          <BookOpen size={13} /> Open
+        </Link>
+      </div>
+      <div className="faint" style={{ fontSize: 12, marginTop: 4 }}>
+        {loading && !book ? 'Loading…' : error ? error : book && [
+          `${book.chapters} chapter${book.chapters === 1 ? '' : 's'}`,
+          `${book.content_published} published`,
+          drafts ? `${drafts} waiting for review` : null,
+          missing && !book.generating ? `${missing} not made yet` : null,
+        ].filter(Boolean).join(' · ')}
+      </div>
+      {book?.error && book.status === 'ready' && !book.generating && missing > 0 && (
+        <div style={{ fontSize: 12, marginTop: 4, color: S.red }}>Last generation failed: {book.error}</div>
+      )}
+    </div>
   )
 }
 
