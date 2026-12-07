@@ -214,7 +214,10 @@ async function regenerateLink(req, res, next) {
 
     let room
     try {
-      room = await meeting.createRoom({ title: cur.title, startsAt: cur.starts_at, durationMin: cur.duration_min })
+      room = await meeting.createRoom({
+        title: cur.title, startsAt: cur.starts_at, durationMin: cur.duration_min,
+        guests: await pairRoom.teacherGuest(cur.teacher_id),
+      })
     } catch (e) {
       // The provider's own message is the useful part (bad key, 429, DWD not authorized),
       // so pass it through instead of a generic failure.

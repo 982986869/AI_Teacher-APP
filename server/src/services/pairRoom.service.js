@@ -31,6 +31,16 @@ async function findPairing(teacherId, studentId, subject) {
   return rows[0] || null
 }
 
+// The teacher as the room's guest list. Google Meet makes them co-host, and without a
+// co-host in the room auto-recording never starts (see providers/googleMeet.js).
+async function teacherGuest(teacherId) {
+  if (!teacherId) return []
+  const rows = await db.$queryRawUnsafe(
+    `SELECT email, name FROM "users" WHERE id = $1::uuid LIMIT 1`, teacherId)
+  const t = rows[0]
+  return t && t.email ? [{ email: t.email, name: t.name, role: 'teacher' }] : []
+}
+
 // The pair's room, created on first use.
 //
 // Returns { link, provider, ref, created }. `created` lets a caller tell an operator
@@ -49,7 +59,9 @@ async function getOrCreate({ teacherId, studentId, subject, title, startsAt, dur
     return { link: pairing.link, provider: pairing.provider, ref: pairing.ref, created: false, pairingId: pairing.id }
   }
 
-  const room = await meeting.createRoom({ title: title || 'Ailernova lesson', startsAt, durationMin })
+  const room = await meeting.createRoom({
+    title: title || 'Ailernova lesson', startsAt, durationMin, guests: await teacherGuest(teacherId),
+  })
 
   if (!pairing) {
     // No allocation to hang it on. The lesson still gets a room; it is simply not
@@ -113,7 +125,10 @@ async function rotate(pairingId) {
   const pair = rows[0]
   if (!pair) throw new AppError('Pairing not found', 404)
 
-  const room = await meeting.createRoom({ title: `${pair.subject} — ${pair.teacherName} & ${pair.studentName}` })
+  const room = await meeting.createRoom({
+    title: `${pair.subject} — ${pair.teacherName} & ${pair.studentName}`,
+    guests: await teacherGuest(pair.teacherId),
+  })
 
   await db.$executeRawUnsafe(
     `UPDATE "teacher_students"
@@ -135,4 +150,4 @@ async function rotate(pairingId) {
   return { pairingId, link: room.joinUrl, previousLink: pair.link || null, upcomingRepointed: moved }
 }
 
-module.exports = { getOrCreate, rotate, findPairing, mirrorRoom }
+module.exports = { getOrCreate, rotate, findPairing, mirrorRoom, teacherGuest }
