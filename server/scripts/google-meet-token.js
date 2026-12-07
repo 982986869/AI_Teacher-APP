@@ -61,6 +61,10 @@ const SCOPES = [
   // Make the teacher a co-host. Auto-recording only starts once a host or co-host joins,
   // and the owning account never does, so without this rooms record nothing.
   'https://www.googleapis.com/auth/meetings.space.settings',
+  // Share each recording with the class's teacher. Meet writes the file, not this app,
+  // so drive.file cannot see it and full drive is the only scope that can share it.
+  // That makes this token able to read the whole Drive of the account: keep it secret.
+  'https://www.googleapis.com/auth/drive',
 ]
 
 const [, , argId, argSecret] = process.argv
