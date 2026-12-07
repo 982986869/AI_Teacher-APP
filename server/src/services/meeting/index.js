@@ -40,10 +40,19 @@ function activeProvider() {
   return { key, known: !!resolve(key), fallback: String(config.meetings.fallback || '').toLowerCase() || null }
 }
 
-// `meta` is passed through to the provider ({ sessionId, title, startsAt, durationMin }).
-// None of the current providers need it — Jitsi mints a random name and Google assigns
-// its own code — but a future provider (Zoom, a self-hosted room per class) would, and a
-// caller should not have to change when that happens.
+// `meta` is passed through to the provider:
+//
+//   { sessionId, title, startsAt, durationMin, guests }
+//
+// `guests` is [{ email, name, role }] — the people in the class, with role 'teacher' or
+// 'student'. Jitsi and static ignore it (a random room name has no guest list). The two
+// Google providers do not, and for the same reason: the room is owned by one account
+// that never joins, so Google treats everyone who turns up as an outsider. `gcal` puts
+// them on the calendar invite so they are not made to knock; `google` makes the teacher
+// a co-host, which is additionally what lets auto-recording start at all.
+//
+// An empty or absent guest list is never an error — it means a room anyone with the link
+// can use, which is what the free providers give you anyway.
 async function createRoom(meta = {}) {
   const primaryKey = String(config.meetings.provider || 'static').toLowerCase()
   const primary = resolve(primaryKey)

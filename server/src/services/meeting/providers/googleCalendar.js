@@ -114,13 +114,41 @@ function meetLink(ev) {
   return video ? video.uri : null
 }
 
+// The event's guest list, from the people the caller says are in the class.
+//
+// WHY THERE IS A GUEST LIST AT ALL
+// The link is always created by this one account and never by the teacher, because a
+// Workspace records the meeting for the account that owns it — one account, one
+// auto-recording link. The teacher therefore joins a room they do not own, and Google
+// makes a participant who is NOT on the event's guest list ask to be let in. The host
+// that could let them in is this server. Nobody is there to click it. So being on the
+// guest list is the difference between a teacher walking into their class and a teacher
+// knocking at a door with nobody behind it.
+//
+// An address we do not have is normal, not an error: email is optional on a user, and
+// young students often have none. They simply are not on the list.
+function attendeesFor(guests) {
+  if (config.meetings.gcal.inviteGuests === false) return []
+  const seen = new Set()
+  const out = []
+  for (const g of Array.isArray(guests) ? guests : []) {
+    const email = String((g && g.email) || '').trim()
+    if (!email) continue
+    const key = email.toLowerCase()
+    if (seen.has(key)) continue
+    seen.add(key)
+    out.push({ email, displayName: (g && g.name) || undefined })
+  }
+  return out
+}
+
 function pending(ev) {
   const st = ev && ev.conferenceData && ev.conferenceData.createRequest &&
              ev.conferenceData.createRequest.status
   return !!st && st.statusCode === 'pending'
 }
 
-async function createRoom({ title, startsAt, durationMin, sessionId } = {}) {
+async function createRoom({ title, startsAt, durationMin, sessionId, guests } = {}) {
   const g = config.meetings.gcal
   const calendarId = g.calendarId || 'primary'
 
@@ -158,10 +186,26 @@ async function createRoom({ title, startsAt, durationMin, sessionId } = {}) {
     },
   }
 
+  const attendees = attendeesFor(guests)
+  if (attendees.length) {
+    body.attendees = attendees
+    // The guest list IS the door policy of a two-person room, so it is not the guests'
+    // to edit: a pair room with a third guest added to it is no longer a room for two
+    // people. Google's defaults allow both, so both have to be said.
+    body.guestsCanInviteOthers = false
+    body.guestsCanModify = false
+  }
+
   // Without conferenceDataVersion=1 the insert SUCCEEDS and silently creates no
   // conference — the documented pitfall, and the reason a link would come back null.
+  //
+  // sendUpdates=all is what actually delivers the invitation. Left at Google's default
+  // the teacher is on the guest list and never hears about it, which is the one failure
+  // mode nobody would think to check for.
   let ev = await call('/calendars/' + encodeURIComponent(calendarId) + '/events', {
-    method: 'POST', query: { conferenceDataVersion: '1' }, body,
+    method: 'POST',
+    query: { conferenceDataVersion: '1', sendUpdates: attendees.length ? 'all' : 'none' },
+    body,
   })
 
   for (let i = 0; i < POLL_TRIES && !meetLink(ev) && pending(ev); i += 1) {

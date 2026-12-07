@@ -32,7 +32,14 @@ const SCOPE = 'https://www.googleapis.com/auth/meetings.space.created'
 // gets a 403 while room creation keeps working — a confusing half-broken state.
 const SCOPE_READ = 'https://www.googleapis.com/auth/meetings.space.readonly'
 const SCOPES = [SCOPE, SCOPE_READ]
+// Adding the teacher to the space as a co-host. DELIBERATELY NOT in SCOPES above: a
+// JWT asks for every scope at once and Google refuses the whole token if even one is
+// missing from the domain-wide-delegation list. Bundling this would mean that the day
+// this ships, every room stops being created until a super admin updates the Admin
+// console. Kept separate, an unauthorised scope costs the co-host and nothing else.
+const SCOPE_SETTINGS = 'https://www.googleapis.com/auth/meetings.space.settings'
 const ENDPOINT = 'https://meet.googleapis.com/v2/spaces'
+const API = 'https://meet.googleapis.com/v2/'
 
 // The service-account JSON, accepted either as base64 (easiest to put in an env var
 // without newline mangling) or as raw JSON.
@@ -118,7 +125,72 @@ function authClient() {
   return client
 }
 
-async function createRoom() {
+// A second credential, holding ONLY the settings scope, for the co-host call. Same
+// identity, same impersonated user — just asked for separately, for the reason given at
+// SCOPE_SETTINGS. In OAuth mode the scopes live in the refresh token and cannot be
+// re-asked for here, so the same client is reused and a missing scope shows up as a 403
+// on the member call, which is handled.
+let settings = null
+function settingsClient() {
+  if (settings) return settings
+  const base = authClient()
+  if (authMode === 'oauth') { settings = base; return settings }
+  const sa = loadKey()
+  settings = new JWT({
+    email: sa.client_email,
+    key: sa.private_key,
+    scopes: [SCOPE_SETTINGS],
+    subject: config.meetings.google.impersonate,
+  })
+  return settings
+}
+
+// Make the teacher a CO-HOST of the space.
+//
+// WHY A GUEST IS NOT ENOUGH, AND THIS IS
+// Every space is created by the one licensed Workspace account, because that is the
+// account whose licence records the class and whose Drive the file lands in — there is
+// exactly one such link and it cannot be one a teacher made. But that account is this
+// server. It never joins. And Google's rule is that auto-recording "won't start until
+// the host or co-host joins the meeting": a space configured to record, with nobody in
+// it who can trigger it, records nothing and says nothing. The teacher is the only
+// human reliably in the room, so the teacher has to be the one who counts as a host.
+//
+// COHOST is the right role rather than making them an organiser: a co-host can run the
+// meeting but, in Google's words, "cannot configure auto artifacts or alter moderation
+// settings" — so a teacher cannot turn the recording off, by accident or otherwise.
+//
+// Never fatal. A class with a room and no co-host is a class that happens and may not
+// be recorded; a booking that failed is a class that does not happen. But it is logged
+// loudly, because "the recording is missing" must not be the way we find out.
+async function addCoHost(spaceName, email, label) {
+  if (!spaceName || !email) return { ok: false, skipped: true }
+  try {
+    const { token } = await settingsClient().getAccessToken()
+    const res = await fetch(API + spaceName + '/members', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, role: 'COHOST' }),
+    })
+    if (res.ok) return { ok: true, email }
+    const body = (await res.text()).slice(0, 300)
+    console.warn(
+      '[meeting] could not add ' + (label || email) + ' as co-host of ' + spaceName +
+      ' (' + res.status + '): ' + body +
+      ' — the room works, but with no host or co-host in it Google will NOT auto-record this class.' +
+      (res.status === 403
+        ? ' A 403 here usually means the service account is not authorised for ' + SCOPE_SETTINGS +
+          ' in the Admin console, or this address is outside the Workspace domain.'
+        : ''))
+    return { ok: false, status: res.status }
+  } catch (e) {
+    console.warn('[meeting] co-host call failed for ' + spaceName + ': ' + (e.message || e) +
+      ' — the class will not auto-record.')
+    return { ok: false, error: e.message || String(e) }
+  }
+}
+
+async function createRoom({ guests } = {}) {
   const auth = authClient()
   const { token } = await auth.getAccessToken()
   if (!token) {
@@ -175,10 +247,27 @@ async function createRoom() {
     throw e
   }
 
+  // The space exists and the link is good from here on, so nothing below may throw.
+  const teacher = (Array.isArray(guests) ? guests : []).find((g) => g && g.role === 'teacher' && g.email)
+  const coHost = teacher ? await addCoHost(space.name, teacher.email, teacher.name) : null
+  if (!teacher) {
+    console.warn('[meeting] space ' + space.name + ' has no teacher address, so no co-host. ' +
+      'Auto-recording needs a host or co-host in the room; this class will not record.')
+  }
+
+  // Students are deliberately NOT members. The space is accessType OPEN, so they walk
+  // in without knocking anyway, and a co-host can mute, remove and end — not powers to
+  // hand a ten-year-old over their own teacher.
+
   // Store space.name ("spaces/xxxx"), NOT meetingCode: Google warns a meetingCode
   // "shouldn't be stored long term as it can become dissociated from a meeting space and
   // it can be reused". space.name is the stable handle for later recording lookups.
-  return { provider: name, joinUrl: space.meetingUri, providerRef: space.name || null }
+  return {
+    provider: name,
+    joinUrl: space.meetingUri,
+    providerRef: space.name || null,
+    coHost: coHost && coHost.ok ? teacher.email : null,
+  }
 }
 
 // Lets a test or an admin screen prove the credentials work without creating a room.
