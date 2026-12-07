@@ -58,6 +58,9 @@ const SCOPES = [
   'https://www.googleapis.com/auth/meetings.space.readonly',
   // Lessons still appear as calendar events alongside the Meet space.
   'https://www.googleapis.com/auth/calendar.events',
+  // Make the teacher a co-host. Auto-recording only starts once a host or co-host joins,
+  // and the owning account never does, so without this rooms record nothing.
+  'https://www.googleapis.com/auth/meetings.space.settings',
 ]
 
 const [, , argId, argSecret] = process.argv
