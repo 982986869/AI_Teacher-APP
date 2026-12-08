@@ -122,23 +122,9 @@ const AppNavigator = () => {
     // admin can make an account a teacher, so reaching this means an admin granted it.
     // Never leaks into the student app; kept separate from the admin path above.
     screen = <Stack.Screen name="TeacherApp" getComponent={SCREENS.TeacherApp} />;
-  } else if (activeView == null) {
-    // Student hasn't picked a view this login → the "Select your profile" picker
-    // (same reusable Parent/Student chooser used before Home). Choice sets activeView.
-    screen = (
-      <Stack.Screen name="RoleChooser">
-        {() => {
-          const ProfileSelectScreen = require('../screens/braingym/ProfileSelectScreen').default;
-          return <ProfileSelectScreen onSelect={setActiveView} />;
-        }}
-      </Stack.Screen>
-    );
-  } else if (activeView === 'parent' && isFeatureEnabled('parentApp')) {
-    // Student chose the parent view → parent dashboard about their own progress.
-    // Gated by the Parent App feature flag; when off, this falls through to the
-    // normal student flow (the parent portal is hidden for students).
-    screen = <Stack.Screen name="ParentApp" getComponent={SCREENS.ParentApp} />;
   } else if (justLoggedIn && !gymDone) {
+    // Student can only see their own student dashboard — no parent view switching.
+    // Brain Gym onboarding runs first for new logins.
     screen = (
       <Stack.Screen name="BrainGym">
         {props => {
