@@ -336,6 +336,10 @@ const Skeleton = () => {
   );
 };
 
+// The "Recent activity" card at the bottom of Home. Hidden for now at the owner's
+// request (2026-12-05); the data is still loaded, so turning this back on is one word.
+const SHOW_RECENT_ACTIVITY = false;
+
 const HomeScreen = () => {
   useAuroraFonts({
     PlusJakartaSans_400Regular, PlusJakartaSans_500Medium, PlusJakartaSans_600SemiBold,
@@ -912,8 +916,9 @@ They cannot change anything or see your messages.`
               );
             })()}
 
-            {/* ── 5. recent activity ── */}
-            {activity.length > 0 && (
+            {/* ── 5. recent activity ── hidden for now (owner, 2026-12-05); set
+                SHOW_RECENT_ACTIVITY to true to bring it back. */}
+            {SHOW_RECENT_ACTIVITY && activity.length > 0 && (
               <Appear delay={320}>
                 <Card style={{ paddingVertical: 6 }}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7, paddingTop: 10, paddingBottom: 4 }}>
