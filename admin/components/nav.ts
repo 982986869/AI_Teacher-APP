@@ -1,7 +1,7 @@
 import {
   LayoutDashboard, UsersRound, Bot, BarChart3, Megaphone, Settings,
   ScrollText, LineChart as LineChartIcon, GraduationCap, HeartHandshake, Video, BookUp, Send,
-  CalendarDays,
+  CalendarDays, ClipboardCheck,
   type LucideIcon,
 } from 'lucide-react'
 import type { Permission } from '@/lib/types'
@@ -41,6 +41,8 @@ export const NAV: NavGroup[] = [
     label: 'Operations',
     items: [
       { label: 'Reports', href: '/reports', icon: BarChart3, perm: 'reports.view' },
+      // What each student did — everyone in one list, then one student day by day.
+      { label: 'Student Reports', href: '/student-reports', icon: ClipboardCheck, perm: 'reports.view' },
       { label: 'Analytics', href: '/analytics', icon: LineChartIcon, perm: 'reports.view' },
       { label: 'Announcements', href: '/announcements', icon: Megaphone, perm: 'announcements.view' },
       { label: 'Settings', href: '/settings', icon: Settings, perm: 'settings.view' },
@@ -68,6 +70,7 @@ export const ROUTE_META: Record<string, { title: string; parent?: string }> = {
   '/schedule': { title: 'Schedule Call' },
   '/student-content': { title: 'Student Content' },
   '/reports': { title: 'Reports' },
+  '/student-reports': { title: 'Student Reports' },
   '/analytics': { title: 'Analytics' },
   '/announcements': { title: 'Announcements' },
   '/settings': { title: 'Settings' },

@@ -31,7 +31,8 @@ const text = (v, max = 500) => {
 // A student's class lives in users.grade as free text ("11", "Class 11", "11 PCM").
 // Same canonical rule as the People list (users.controller.js).
 const CLASS_SQL = `substring(u.grade from '\\d{1,2}')::int`
-const IS_STUDENT = `COALESCE(u.account_type,'student') = 'student' AND u.admin_role IS NULL AND u.is_deleted = false`
+// Only real students: no admins, teachers, parents or staff (services/admin/studentFilter.js).
+const { IS_STUDENT } = require('../../services/admin/studentFilter')
 
 const ITEM_COLS = `c.id::text AS id, c.title, c.kind, c.subject, c.chapter, c.note,
   c.file_url AS "fileUrl", c.file_name AS "fileName", c.file_size::int AS "fileSize", c.file_mime AS "fileMime",

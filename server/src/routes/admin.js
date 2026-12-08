@@ -86,6 +86,10 @@ router.patch('/content/braingym-questions/:id/status', requirePermission('conten
 
 // ─── Reports ─────────────────────────────────────────────────────────────────
 router.get('/reports', requirePermission('reports.view'), reportsCtrl.analytics)
+// What each student did: everyone in one list, then one student day by day.
+const studentReportsCtrl = require('../controllers/admin/studentReports.controller')
+router.get('/student-reports', requirePermission('reports.view'), studentReportsCtrl.list)
+router.get('/student-reports/:id', requirePermission('reports.view'), studentReportsCtrl.detail)
 
 // ─── Analytics (filterable SaaS dashboard, built on analytics.service) ──────────
 router.get('/analytics/facets', requirePermission('reports.view'), analyticsCtrl.facets)

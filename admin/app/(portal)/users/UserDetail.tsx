@@ -1,7 +1,8 @@
 'use client'
 
 import { useState } from 'react'
-import { KeyRound, ShieldCheck, Ban, Trash2, CircleCheck, Copy, Dumbbell, BookOpen, Target, Activity, Lock, LockOpen, GraduationCap } from 'lucide-react'
+import { KeyRound, ShieldCheck, Ban, Trash2, CircleCheck, Copy, Dumbbell, BookOpen, Target, Activity, Lock, LockOpen, GraduationCap, ClipboardCheck } from 'lucide-react'
+import Link from 'next/link'
 import { useApi } from '@/components/useApi'
 import { Badge, Skel, ErrorState, IconChip } from '@/components/ui'
 import { ConfirmDialog, Modal } from '@/components/Modal'
@@ -115,7 +116,13 @@ export function UserDetail({ id, onChanged, onClose }: { id: string; onChanged: 
 
       {/* Progress snapshot */}
       <div>
-        <div className="eyebrow" style={{ marginBottom: 8 }}>Learning snapshot</div>
+        <div className="row" style={{ alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
+          <div className="eyebrow">Learning snapshot</div>
+          {/* Everything this student did, day by day (Student Reports). */}
+          {can('reports.view') && !u.adminRole && (u.accountType || 'student') === 'student' && (
+            <Link href={`/student-reports/${id}`} className="btn btn-ghost sm"><ClipboardCheck size={13} /> Full report</Link>
+          )}
+        </div>
         <div className="grid cols-2" style={{ gap: 10 }}>
           <MiniStat icon={Dumbbell} tone="orange" label="Brain Gym" value={p.brainGymPlays} />
           <MiniStat icon={Activity} tone="gold" label="Accuracy" value={p.accuracy === null ? '—' : `${p.accuracy}%`} />
