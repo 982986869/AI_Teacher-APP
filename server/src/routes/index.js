@@ -99,6 +99,9 @@ router.use('/mock-tests',   paid(require('./mockTests')))
 // The lobby is mounted FIRST and without paid(): a student with a booked lesson must
 // be able to reach it whatever their content plan. Anything it does not match falls
 // through to the paid sessions router below.
+// STU-024: recording stream. Before the paid/auth mount: the video player sends no
+// bearer token, so the signed link handed out by GET /sessions is the authorisation.
+router.get('/sessions/:id([0-9a-fA-F-]{36})/recording', require('../controllers/sessions.controller').recording)
 router.use('/sessions',     require('./presence'))
 router.use('/sessions',     paid(require('./sessions')))
 

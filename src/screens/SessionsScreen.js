@@ -30,6 +30,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import {
   Video, Users, MessageCircle, CirclePlay, CircleCheck, Bell, MapPin,
   Calendar, Clock, Play, LayoutGrid, List, ChevronDown, Check,
+  ChevronRight,
 } from 'lucide-react-native';
 import {
   useFonts as useAuroraFonts,
@@ -738,7 +739,24 @@ export default function SessionsScreen() {
                   </View>
                 </View>
                 {past.map((s) => (
-                  <View key={s.id} style={hs.miniRow}>
+                  <Pressable
+                    key={s.id}
+                    style={hs.miniRow}
+                    accessibilityRole="button"
+                    onPress={() => {
+                      // STU-024: a recording reaches the server about an hour after class
+                      // (hourly job); until then say so rather than looking broken.
+                      const hrs = (Date.now() - ms(s.startsAt)) / 3600000 - (s.durationMin || 0) / 60;
+                      Alert.alert(
+                        s.title,
+                        [[s.subject, s.chapter].filter(Boolean).join(' · '), s.teacherName && `Teacher: ${s.teacherName}`, fmtDay(s.startsAt)]
+                          .filter(Boolean).join('\n') + '\n\n' +
+                          (s.meetingLink && hrs < 3
+                            ? 'The recording is being processed. It usually appears under Recorded Lectures within about an hour — open this tab again to check.'
+                            : 'There is no recording for this class.'),
+                      );
+                    }}
+                  >
                     <View style={[hs.miniIcon, { backgroundColor: N.greenSoft }]}>
                       <CircleCheck size={18} color={N.green} strokeWidth={2} />
                     </View>
@@ -748,7 +766,8 @@ export default function SessionsScreen() {
                         {[s.subject, s.teacherName].filter(Boolean).join(' · ')} · {fmtDay(s.startsAt)}
                       </T>
                     </View>
-                  </View>
+                    <ChevronRight size={18} color={N.inkSoft} strokeWidth={2} />
+                  </Pressable>
                 ))}
               </>
             )}

@@ -37,8 +37,11 @@ const SCOPES = [
   'https://www.googleapis.com/auth/meetings.space.readonly',
 ]
 
-// A recording is only worth storing once Google has finished writing it.
-const DONE = 'ENDED'
+// A recording is only worth storing once Google has finished writing it. ENDED means
+// recording stopped but the Drive file is not there yet; FILE_GENERATED is the one
+// with a playable file. (This used to wait for ENDED, so it never matched a finished
+// recording: the 7 Dec class sat FILE_GENERATED and unattached.)
+const DONE = 'FILE_GENERATED'
 
 function keyFromEnv() {
   const raw = (config.meetings.google && config.meetings.google.key) || ''
@@ -210,4 +213,36 @@ function configured() {
   catch (_) { return false }
 }
 
-module.exports = { attachToSession, backfill, configured, SCOPES }
+// STU-024: students play a recording through our API, not Drive. The file stays
+// private in the organiser's Drive; the server fetches it with the Meet token and
+// passes Range requests through, so the player can seek.
+// ponytail: video bytes go through EC2; copy to S3 if traffic grows.
+// The OAuth token (GOOGLE_MEET_USE_OAUTH=1, what production uses) carries the drive
+// scope; the service-account path does not ask for it, so streaming there 403s.
+const driveFileId = (url) => {
+  const m = /drive\.google\.com\/file\/d\/([A-Za-z0-9_-]+)/.exec(url || '')
+  return m ? m[1] : null
+}
+
+async function streamDrive(fileId, req, res) {
+  const headers = { Authorization: 'Bearer ' + (await token()) }
+  if (req.headers.range) headers.Range = req.headers.range
+  const up = await fetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}?alt=media`, { headers })
+  if (!up.ok) {
+    const status = up.status === 416 ? 416 : up.status === 404 ? 404 : 502
+    res.status(status).type('text/plain').send('This recording is not available right now.')
+    return
+  }
+  res.status(up.status)
+  for (const h of ['content-type', 'content-length', 'content-range', 'last-modified', 'etag']) {
+    const v = up.headers.get(h)
+    if (v) res.setHeader(h, v)
+  }
+  res.setHeader('Accept-Ranges', 'bytes')
+  res.setHeader('Cache-Control', 'private, max-age=3600')
+  const body = require('stream').Readable.fromWeb(up.body)
+  res.on('close', () => body.destroy()) // player seeked or closed: stop pulling from Drive
+  body.pipe(res)
+}
+
+module.exports = { attachToSession, backfill, configured, SCOPES, driveFileId, streamDrive }

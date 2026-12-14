@@ -12,6 +12,8 @@
 
 const db = require('../config/database')
 const ApiResponse = require('../utils/ApiResponse')
+const { signPath, verify } = require('../utils/pdfSign')
+const { driveFileId, streamDrive } = require('../services/meetRecording.service')
 
 // A 1:1 lesson is titled from the STUDENT's side ("Science with Ms. Rao"); the stored
 // title is the teacher's or admin's view ("Science with Aarav").
@@ -47,8 +49,32 @@ async function forStudent(req, res, next) {
         ORDER BY s.starts_at ASC`,
       ...p,
     )
+    // STU-024: a Meet recording is a private Drive file; hand out a signed, expiring
+    // link to our streaming endpoint instead. Only rows this student may see get one.
+    const base = `${req.protocol}://${req.get('host')}`
+    for (const r of rows) {
+      if (driveFileId(r.recordingUrl)) {
+        r.recordingUrl = `${base}/api/sessions/${r.id}/recording?${signPath(`rec/${r.id}`).split('?')[1]}`
+      }
+    }
     return ApiResponse.success(res, { sessions: rows })
   } catch (e) { next(e) }
 }
 
-module.exports = { forStudent }
+// GET /api/sessions/:id/recording?e=&s=  — no bearer token: the video player can't
+// send one, so the signed link (from forStudent) is the authorisation.
+async function recording(req, res, next) {
+  try {
+    const id = String(req.params.id)
+    if (!verify(`rec/${id}`, req.query.e, req.query.s)) {
+      return res.status(403).type('text/plain').send('This link has expired. Go back and open the recording again.')
+    }
+    const rows = await db.$queryRawUnsafe(
+      `SELECT recording_url FROM "sessions" WHERE id = $1::uuid AND deleted_at IS NULL LIMIT 1`, id)
+    const fileId = rows[0] && driveFileId(rows[0].recording_url)
+    if (!fileId) return res.status(404).type('text/plain').send('No recording for this class.')
+    await streamDrive(fileId, req, res)
+  } catch (e) { next(e) }
+}
+
+module.exports = { forStudent, recording }
