@@ -3,8 +3,9 @@
 // daily "Streak N day" card, then it auto-returns to the practice wheel.
 import React, { useEffect, useRef, useState } from 'react';
 import {
-  View, Text, StyleSheet, SafeAreaView, StatusBar, Platform, Animated, Easing, Dimensions,
+  View, Text, StyleSheet, StatusBar, Platform, Animated, Easing, Dimensions,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Circle } from 'react-native-svg';
 import { useAuth } from '../../context/AuthContext';
 import { bumpPracticeStreak } from '../../utils/storage';
@@ -96,7 +97,6 @@ export default function PracticeReward({ points = 5, onDone, onTabPress, activeT
   return (
     <SafeAreaView style={st.safe}>
       <StatusBar barStyle="light-content" backgroundColor="#0B0B0D" />
-      {Platform.OS === 'android' && <View style={{ height: 24, backgroundColor: '#0B0B0D' }} />}
 
       {/* header */}
       <View style={st.header}>

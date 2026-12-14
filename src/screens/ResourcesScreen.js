@@ -1,9 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigation } from '@react-navigation/native';
 import {
-  View, Text, StyleSheet, SafeAreaView, ScrollView,
-  TouchableOpacity, StatusBar, Platform, Image, Dimensions, ActivityIndicator, Alert,
-  Animated, Easing, Pressable,
+  View, Text, StyleSheet, ScrollView, TouchableOpacity, StatusBar, Platform, Image, Dimensions, ActivityIndicator, Alert, Animated, Easing, Pressable,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 // Optional native modules (PDF export + share). Required defensively so a build
@@ -14,7 +12,7 @@ try { Print = require('expo-print'); } catch (e) { Print = null; }
 let Sharing = null;
 try { Sharing = require('expo-sharing'); } catch (e) { Sharing = null; }
 import { WebView } from 'react-native-webview';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ChevronLeft, ChevronRight } from 'lucide-react-native';
 
 import { getExemplarSolutions, getNcertChapters, getChapters, getQuestionsByPath, getNotesByPath, getPapers, getPaper, getClassSubjects, getResourceMenu } from '../api/resourcesApi';
@@ -2004,7 +2002,6 @@ const ResourcesScreen = () => {
       return (
         <SafeAreaView style={s.safe}>
           <StatusBar barStyle="dark-content" backgroundColor={S.canvas} />
-          {Platform.OS === 'android' && <View style={{ height: 24, backgroundColor: S.canvas }} />}
           <BackHeader onBack={() => { setShowNotes(false); setActiveChapter(null); }} />
           <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12 }}>
             <ActivityIndicator size="large" color={S.indigo} />
@@ -2044,7 +2041,6 @@ const ResourcesScreen = () => {
     return (
       <SafeAreaView style={s.safe}>
         <StatusBar barStyle="dark-content" backgroundColor={S.canvas} />
-        {Platform.OS === 'android' && <View style={{ height: 24, backgroundColor: S.canvas }} />}
         <BackHeader onBack={() => setShowCards(false)} />
         <View style={s.pageTitleWrap}>
           <Text style={s.pageTitle}>{activeChapter.name}</Text>
@@ -2090,7 +2086,6 @@ const ResourcesScreen = () => {
     return (
       <SafeAreaView style={s.safe}>
         <StatusBar barStyle="dark-content" backgroundColor={S.canvas} />
-        {Platform.OS === 'android' && <View style={{ height: 24, backgroundColor: S.canvas }} />}
         <BackHeader onBack={() => setShowCards(false)} />
         <View style={s.pageTitleWrap}>
           <Text style={s.pageTitle}>{activeChapter.name}</Text>
@@ -2120,7 +2115,6 @@ const ResourcesScreen = () => {
     return (
       <SafeAreaView style={s.safe}>
         <StatusBar barStyle="dark-content" backgroundColor={S.canvas} />
-        {Platform.OS === 'android' && <View style={{ height: 24, backgroundColor: S.canvas }} />}
         <BackHeader onBack={() => setShowCards(false)} />
         <View style={s.pageTitleWrap}>
           <Text style={s.pageTitle}>{activeChapter.name}</Text>
@@ -2136,7 +2130,6 @@ const ResourcesScreen = () => {
     return (
       <SafeAreaView style={s.safe}>
         <StatusBar barStyle="dark-content" backgroundColor={S.canvas} />
-        {Platform.OS === 'android' && <View style={{ height: 24, backgroundColor: S.canvas }} />}
         <BackHeader onBack={() => setShowCards(false)} />
         <View style={s.pageTitleWrap}>
           <Text style={s.pageTitle}>{activeChapter.name}</Text>
@@ -2188,7 +2181,6 @@ const ResourcesScreen = () => {
     return (
       <SafeAreaView style={s.safe}>
         <StatusBar barStyle="dark-content" backgroundColor={S.canvas} />
-        {Platform.OS === 'android' && <View style={{ height: 24, backgroundColor: S.canvas }} />}
         <BackHeader onBack={() => setShowCards(false)} />
         <View style={s.pageTitleWrap}>
           <Text style={s.pageTitle}>{activeChapter.name}</Text>
@@ -2224,7 +2216,6 @@ const ResourcesScreen = () => {
     return (
       <SafeAreaView style={s.safe}>
         <StatusBar barStyle="dark-content" backgroundColor={S.canvas} />
-        {Platform.OS === 'android' && <View style={{ height: 24, backgroundColor: S.canvas }} />}
         <BackHeader onBack={() => setShowCards(false)} />
         <WebView
           source={{ uri: pdfUrl }}
@@ -2250,7 +2241,6 @@ const ResourcesScreen = () => {
     return (
       <SafeAreaView style={s.safe}>
         <StatusBar barStyle="dark-content" backgroundColor={S.canvas} />
-        {Platform.OS === 'android' && <View style={{ height: 24, backgroundColor: S.canvas }} />}
         {/* Returning to the chapter list must clear activeChapter — DB-backed lists
             (e.g. Class 10 Revision Notes / notesListActive) gate on !activeChapter to
             refetch, and leaving it set makes the list fall back to empty. */}
@@ -2283,7 +2273,6 @@ const ResourcesScreen = () => {
     return (
       <SafeAreaView style={[s.safe, { backgroundColor: '#1f8a93' }]}>
         <StatusBar barStyle="light-content" backgroundColor="#1f8a93" />
-        {Platform.OS === 'android' && <View style={{ height: 24, backgroundColor: '#1f8a93' }} />}
         <View style={s.paperHeader}>
           <TouchableOpacity onPress={() => setActivePaper(null)} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
             <Text style={s.paperClose}>✕</Text>

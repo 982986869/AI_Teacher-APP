@@ -1,8 +1,8 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import {
-  View, Text, StyleSheet, SafeAreaView, ScrollView, Pressable,
-  StatusBar, TextInput, Platform, KeyboardAvoidingView, ActivityIndicator, Image, Modal,
+  View, Text, StyleSheet, ScrollView, Pressable, StatusBar, TextInput, Platform, KeyboardAvoidingView, ActivityIndicator, Image, Modal,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   useFonts as useAuroraFonts,
   SpaceGrotesk_400Regular, SpaceGrotesk_500Medium,
@@ -332,7 +332,6 @@ const KnowledgeAskScreen = ({ onBack }) => {
     <SafeAreaView style={st.safe}>
       <StatusBar barStyle="light-content" backgroundColor={N.bgTop} />
       <NightBg id="kask" />
-      {Platform.OS === 'android' && <View style={{ height: 24 }} />}
 
       <View style={st.header}>
         <PressableScale onPress={onBack} style={st.hIcon} accessibilityLabel="Go back">

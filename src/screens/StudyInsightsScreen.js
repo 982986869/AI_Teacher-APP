@@ -9,9 +9,9 @@ const TAB_ACCENT = {
   progress: { ink: S.sub,    soft: S.hair },         // neutral
 };import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
-  View, Text, StyleSheet, SafeAreaView, ScrollView, TouchableOpacity,
-  StatusBar, Platform, ActivityIndicator, TextInput,
+  View, Text, StyleSheet, ScrollView, TouchableOpacity, StatusBar, Platform, ActivityIndicator, TextInput,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '../context/AuthContext';
 import { getStudyPlan, startRevision, getMemorySummary, askAgent, getChapterProgress } from '../api/aiApi';
 import { SP, R } from '../components/teacher/premiumTheme';
@@ -55,7 +55,6 @@ const StudyInsightsScreen = ({ initialSubject = 'Physics', initialTab = 'next', 
           hero, so arriving here reads as the same product, not a second one. ── */}
       <View style={st.header}>
         <InkSurface radius={0} />
-        {Platform.OS === 'android' && <View style={{ height: 24 }} />}
         <View style={st.headerTop}>
           <PressableScale onPress={onBack} style={st.hIcon} accessibilityLabel="Go back"><ChevronLeft size={20} color="#fff" strokeWidth={2.6} /></PressableScale>
           <Text style={st.headerTitle} accessibilityRole="header">Study Insights</Text>

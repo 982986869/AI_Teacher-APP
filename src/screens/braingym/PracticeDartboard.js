@@ -4,9 +4,9 @@
 // math-tile game.
 import React, { useEffect, useRef, useState } from 'react';
 import {
-  View, Text, StyleSheet, SafeAreaView, StatusBar, Platform,
-  TouchableOpacity, Animated, Easing, Dimensions,
+  View, Text, StyleSheet, StatusBar, Platform, TouchableOpacity, Animated, Easing, Dimensions,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Path, Circle, Text as SvgText, Defs, LinearGradient, Stop, G } from 'react-native-svg';
 import ArcTabs from './ArcTabs';
 import { pressSpring, PRESS_SCALE } from './motion';
@@ -107,7 +107,6 @@ export default function PracticeDartboard({ activeTab = 'practice', onTabPress, 
   return (
     <SafeAreaView style={st.safe}>
       <StatusBar barStyle="light-content" backgroundColor="#0B0B0D" />
-      {Platform.OS === 'android' && <View style={{ height: 24, backgroundColor: '#0B0B0D' }} />}
 
       {/* header */}
       <Animated.View style={[st.header, { opacity: head, transform: [{ translateY: headTY }] }]}>

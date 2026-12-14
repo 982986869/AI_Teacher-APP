@@ -6,10 +6,9 @@
 // card → GAME OVER. Smooth, wall-clock-free, fully animated.
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import {
-  View, Text, StyleSheet, SafeAreaView, StatusBar, Platform,
-  TouchableOpacity, Animated, Easing, Dimensions, Vibration,
+  View, Text, StyleSheet, StatusBar, Platform, TouchableOpacity, Animated, Easing, Dimensions, Vibration,
 } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { pickQuestions } from '../../data/brainGymQuestions';
 import { initSounds, playSound } from '../../utils/sound';
 import QuitConfirm from './QuitConfirm';
@@ -225,7 +224,6 @@ export default function PracticeTileGame({ skill = 'fluency', level = 2, onExit,
   return (
     <SafeAreaView style={st.safe}>
       <StatusBar barStyle="light-content" backgroundColor="#000" />
-      {Platform.OS === 'android' && <View style={{ height: 24, backgroundColor: '#000' }} />}
       <GridBg />
       <View style={[st.topBar, { backgroundColor: barColor, shadowColor: barColor }]} />
 

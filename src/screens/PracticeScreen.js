@@ -1,7 +1,7 @@
 ﻿import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { View, Text, StyleSheet, SafeAreaView, ScrollView, TouchableOpacity, StatusBar, Platform, ActivityIndicator, Modal } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, StatusBar, Platform, ActivityIndicator, Modal, BackHandler } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { WebView } from 'react-native-webview';
 import { getQuestionsByPath, getChapters } from '../api/resourcesApi';
@@ -629,7 +629,6 @@ const McqLoader = ({ subject, chapter, subtopicId, onExit }) => {
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: MCQ_CANVAS }}>
         <StatusBar barStyle="dark-content" backgroundColor={MCQ_CANVAS} />
-        {Platform.OS === 'android' && <View style={{ height: 24, backgroundColor: MCQ_CANVAS }} />}
         {/* A way out stays on screen — the fetch can be slow on a bad connection. */}
         <TouchableOpacity onPress={onExit} hitSlop={10} style={s.mcqLoadBack} accessibilityRole="button" accessibilityLabel="Back">
           <ChevronLeft size={20} color="#FFFFFF" strokeWidth={2.4} />
@@ -659,8 +658,10 @@ const McqLoader = ({ subject, chapter, subtopicId, onExit }) => {
         // Also persist server-side, so the attempt reaches the parent's progress
         // view. Fire-and-forget — the local record above is what this screen reads,
         // so a failed sync must never block or alter the result the student sees.
-        if (subtopicId != null && answers && Object.keys(answers).length) {
-          submitMcqTest(subtopicId, answers).catch(() => {});
+        // STU-006: chapter-wide tests (no subtopic) sync too; the server takes a null
+        // subtopicId with question ids. Still fire-and-forget, but no longer silent.
+        if (answers && Object.keys(answers).length) {
+          submitMcqTest(subtopicId ?? null, answers).catch((e) => console.warn('submitMcqTest failed', e?.message || e));
         }
       }}
     />
@@ -838,6 +839,37 @@ const PracticeScreen = () => {
     setMcqOpen(false); setMcqSel(null);
     setMockOpen(false); setMockOpenSub(null); setPhysMock(null); setRetest(null);
     setChOpen(false); setChSel(null); setChResult(null);
+    setHwOpen(false); // STU-003
+  }, []));
+
+  // STU-015/016: hardware Back pops the deepest open sub-screen (same order as the
+  // render branches below) instead of leaving the Practice tab. A ref, so the listener
+  // is registered once per focus: screens that own their own Back (a running test,
+  // OnlineTestScreen's stages) register later and so still run first.
+  const popRef = useRef(null);
+  popRef.current = () => {
+    if (pyqOpen) { if (pyqChapter) setPyqChapter(null); else if (pyqSubject) setPyqSubject(null); else setPyqOpen(false); return true; }
+    if (hwOpen) { setHwOpen(false); return true; }
+    if (impOpen) {
+      if (impChapter && impReader) setImpReader(false);
+      else if (impChapter) setImpChapter(null);
+      else if (impSubject) setImpSubject(null);
+      else setImpOpen(false);
+      return true;
+    }
+    if (chOpen) {
+      if (chResult && chReview) setChReview(false);
+      else { setChReview(false); setChResult(null); setChSel(null); setChOpen(false); }
+      return true;
+    }
+    if (physMock) { closePhysMock(); return true; }
+    if (mockOpen) { setMockOpen(false); return true; }
+    if (mcqOpen) { if (mcqSel) setMcqSel(null); else setMcqOpen(false); return true; }
+    return false; // Practice landing: let the tab navigator handle it
+  };
+  useFocusEffect(useCallback(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => popRef.current());
+    return () => sub.remove();
   }, []));
 
   // ── PYQ LEVEL 3: Previous-year questions for a chapter (fetched from API) ────
@@ -845,7 +877,6 @@ const PracticeScreen = () => {
     return (
       <SafeAreaView style={s.safe}>
         <StatusBar barStyle="dark-content" backgroundColor={S.canvas} />
-        {Platform.OS === 'android' && <View style={{ height: 24, backgroundColor: S.canvas }} />}
         <BackHeader onBack={() => setPyqChapter(null)} />
         <View style={s.pageTitleWrap}>
           <Text style={s.pageTitle}>{pyqChapter}</Text>
@@ -1032,11 +1063,13 @@ const PracticeScreen = () => {
   }
 
   // ── ONLINE TESTS: attempt the chosen chapter (real questions) ──────────────
-  if (chOpen && chSel) {
-    return (
+  // STU-020: rendered beside OnlineTestsScreen (below), which stays mounted but hidden,
+  // so leaving the test lands back on the same test list instead of the subject list.
+  const chTest = chOpen && chSel && (
       <TestQuestionScreen
         bannerText={`${chSel.subject} · ${chSel.chapterName} • attempt the questions`}
         questions={chSel.questions}
+        progressKey={`tq:${classNum(selectedClass)}:${chSel.subject}:${chSel.chapterId}:${chSel.testId ?? ''}`}
         onExit={() => setChSel(null)}
         onSubmit={(payload) => {
           const data = computeMockResult(payload);
@@ -1084,8 +1117,7 @@ const PracticeScreen = () => {
           // cleared when the student leaves (onClose / list back / tab focus).
         }}
       />
-    );
-  }
+  );
 
   // ── ONLINE TESTS ────────────────────────────────────────────────────────
   // Class 6–10 → DB-backed, timed testpapers from examin8 (OnlineTestScreen manages
@@ -1100,14 +1132,19 @@ const PracticeScreen = () => {
   if (chOpen) {
     const OnlineTestsScreen = require('./OnlineTestsScreen').default;
     return (
-      <OnlineTestsScreen
-        selectedClass={selectedClass}
-        // chSel now outlives a submitted test (so Retake can re-open it), so it has
-        // to be dropped on the way out — otherwise reopening Online Tests would
-        // land straight back inside the last test instead of on this list.
-        onBack={() => { setChOpen(false); setChSel(null); }}
-        onStartTest={(sel) => setChSel(sel)}
-      />
+      <View style={{ flex: 1 }}>
+        <View style={{ flex: 1, display: chSel ? 'none' : 'flex' }}>
+          <OnlineTestsScreen
+            selectedClass={selectedClass}
+            // chSel now outlives a submitted test (so Retake can re-open it), so it has
+            // to be dropped on the way out — otherwise reopening Online Tests would
+            // land straight back inside the last test instead of on this list.
+            onBack={() => { setChOpen(false); setChSel(null); }}
+            onStartTest={(sel) => setChSel(sel)}
+          />
+        </View>
+        {chTest}
+      </View>
     );
   }
 
@@ -1118,7 +1155,6 @@ const PracticeScreen = () => {
       return (
         <SafeAreaView style={s.safe}>
           <StatusBar barStyle="dark-content" backgroundColor={S.canvas} />
-          {Platform.OS === 'android' && <View style={{ height: 24, backgroundColor: S.canvas }} />}
           <BackHeader onBack={closePhysMock} />
           <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12 }}>
             <ActivityIndicator size="large" color={S.indigo} />
@@ -1131,7 +1167,6 @@ const PracticeScreen = () => {
       return (
         <SafeAreaView style={s.safe}>
           <StatusBar barStyle="dark-content" backgroundColor={S.canvas} />
-          {Platform.OS === 'android' && <View style={{ height: 24, backgroundColor: S.canvas }} />}
           <BackHeader onBack={closePhysMock} />
           <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12, padding: 30 }}>
             <Text style={{ fontSize: 40 }}>⚠️</Text>
@@ -1180,25 +1215,28 @@ const PracticeScreen = () => {
   }
 
   // ── MCQ PRACTICE: the test itself (sub-topic preset, else chapter MCQs) ─────
-  if (mcqOpen && mcqSel) {
-    return (
-      <McqLoader
-        subject={mcqSel.subject}
-        chapter={mcqSel.chapter}
-        subtopicId={mcqSel.subtopicId}
-        onExit={() => setMcqSel(null)}
-      />
-    );
-  }
-
   // ── MCQ PRACTICE: subject → chapter → tests card UI (all classes) ───────────
+  // STU-020: the picker stays mounted (hidden) under a running set, so leaving the set
+  // lands back on the same chapter's tests instead of the subject list.
   if (mcqOpen) {
     return (
-      <PracticeTestsCards
-        onBack={() => setMcqOpen(false)}
-        onStartChapter={(subject, chapter) => setMcqSel({ subject, chapter })}
-        onStartSubtopic={(subject, chapter, subtopicId) => setMcqSel({ subject, chapter, subtopicId })}
-      />
+      <View style={{ flex: 1 }}>
+        <View style={{ flex: 1, display: mcqSel ? 'none' : 'flex' }}>
+          <PracticeTestsCards
+            onBack={() => setMcqOpen(false)}
+            onStartChapter={(subject, chapter) => setMcqSel({ subject, chapter })}
+            onStartSubtopic={(subject, chapter, subtopicId) => setMcqSel({ subject, chapter, subtopicId })}
+          />
+        </View>
+        {mcqSel && (
+          <McqLoader
+            subject={mcqSel.subject}
+            chapter={mcqSel.chapter}
+            subtopicId={mcqSel.subtopicId}
+            onExit={() => setMcqSel(null)}
+          />
+        )}
+      </View>
     );
   }
 

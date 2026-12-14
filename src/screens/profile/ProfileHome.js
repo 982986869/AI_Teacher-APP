@@ -156,9 +156,6 @@ export default function ProfileHome({
             <Row emoji="📄" label="Terms of Use" onPress={onTerms} />
             <Row emoji="⚙️" label="App Settings" right={<Switch on={soundOn} onPress={onToggleSound} />} />
             <Row emoji="❓" label="Help & Support" onPress={onHelp} />
-            {/* NOT in the design. It is the only route a student has back to the parent
-                view — without it the way out is to log out and back in. */}
-            <Row emoji="👨‍👩‍👦" label="Switch to Parent view" onPress={onSwitchToParent} />
             {/* Play requires account deletion to be reachable from inside the app, and
                 "reachable" means findable. This first shipped as faint grey text under
                 Log Out and the person it was built for could not find it on the screen

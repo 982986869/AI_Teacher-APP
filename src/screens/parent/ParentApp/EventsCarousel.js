@@ -8,9 +8,9 @@
 // lives in CONTENT.event (constants.js). Rebranded AILERNOVA.
 import React, { useState, useRef, useEffect } from 'react';
 import {
-  View, ScrollView, Image, ImageBackground, Dimensions, StyleSheet,
-  Linking, LayoutAnimation, Platform, Modal, SafeAreaView, Animated, Easing, ActivityIndicator, TextInput,
+  View, ScrollView, Image, ImageBackground, Dimensions, StyleSheet, Linking, LayoutAnimation, Platform, Modal, Animated, Easing, ActivityIndicator, TextInput,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { Star, Plus, Minus, Play, Smartphone, Clock, ChevronLeft, ChevronDown, Check, Users, TrendingUp, Video, BookOpen, Award } from 'lucide-react-native';
 import { FontAwesome6 } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';

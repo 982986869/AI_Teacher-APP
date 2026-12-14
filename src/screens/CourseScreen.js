@@ -1,13 +1,8 @@
 import React, { useState } from 'react';
 import {
-  View,
-  Text,
-  Image,
-  ScrollView,
-  StyleSheet,
-  SafeAreaView,
-  TouchableOpacity,
+  View, Text, Image, ScrollView, StyleSheet, TouchableOpacity,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import COLORS from '../constants/colors';
 import MathsNotes from '../notes/MathsNotes';
 import notesImages from '../notes/notesImages';

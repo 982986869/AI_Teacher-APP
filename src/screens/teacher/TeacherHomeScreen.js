@@ -10,9 +10,9 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  View, Text, ScrollView, Pressable, TextInput, StyleSheet, SafeAreaView,
-  StatusBar, Platform, ActivityIndicator, Alert, RefreshControl, Modal,
+  View, Text, ScrollView, Pressable, TextInput, StyleSheet, StatusBar, Platform, ActivityIndicator, Alert, RefreshControl, Modal,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '../../context/AuthContext';
 import { FONT } from '../../constants/fonts';
 import * as api from '../../api/classroomApi';
@@ -78,7 +78,6 @@ export default function TeacherHomeScreen() {
   return (
     <SafeAreaView style={s.safe}>
       <StatusBar barStyle="light-content" backgroundColor={C.bg} />
-      {Platform.OS === 'android' && <View style={{ height: 24, backgroundColor: C.bg }} />}
 
       <View style={s.top}>
         <View style={{ flex: 1, minWidth: 0 }}>

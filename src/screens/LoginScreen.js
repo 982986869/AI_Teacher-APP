@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import {
-  View, Text, ScrollView, TouchableOpacity, Alert,
-  StyleSheet, SafeAreaView, StatusBar,
+  View, Text, ScrollView, TouchableOpacity, StyleSheet, StatusBar,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { Mail, Lock, Eye, EyeOff, Phone as PhoneIcon, ChevronLeft } from 'lucide-react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { signInWithGoogle, GoogleSignInCancelled } from '../utils/googleSignin';
@@ -21,8 +21,8 @@ import { validateEmail, validatePassword, validatePhone } from '../utils/validat
 // "Welcome Back" — the design's sign-in screen. Email+password is the primary
 // path; phone becomes a "Continue with Phone" alt-method here (not a tab like
 // the old build) that swaps the form in place, reusing the exact same OTP
-// hand-off to OTPScreen. Apple has no backend route yet — its button is a
-// straight "coming soon", not faked into looking functional. Forgot Password
+// hand-off to OTPScreen. Apple has no backend route yet, so there is no Apple
+// button (STU-014). Forgot Password
 // DOES have a screen (ForgotPasswordScreen, added alongside the OTP reset
 // endpoints), so that link navigates for real and carries the typed email over.
 const LoginScreen = ({ navigation }) => {
@@ -176,12 +176,7 @@ const LoginScreen = ({ navigation }) => {
               onPress={handleGoogleLogin}
               style={styles.socialGap}
             />
-            <SocialButton
-              icon={<Ionicons name="logo-apple" size={19} color={COLORS.textPrimary} />}
-              label="Continue with Apple"
-              onPress={() => Alert.alert('Coming soon', 'Apple sign-in is on its way.')}
-              style={styles.socialGap}
-            />
+            {/* STU-014: Apple button removed — no backend route behind it. */}
             <SocialButton
               icon={<PhoneIcon size={17} color={COLORS.textPrimary} strokeWidth={2} />}
               label="Continue with Phone"

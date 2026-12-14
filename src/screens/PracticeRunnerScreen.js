@@ -19,13 +19,14 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  View, Text, Image, ScrollView, Pressable, StyleSheet,
-  SafeAreaView, StatusBar, Platform, ActivityIndicator,
+  View, Text, Image, ScrollView, Pressable, StyleSheet, StatusBar, Platform, ActivityIndicator,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { FONT } from '../constants/fonts';
 import MathText from '../components/MathText';
 import { firstImg, stripImages } from '../utils/mathHtml';
 import { getQuestionsByPath } from '../api/resourcesApi';
+import { useImmersiveScreen } from '../navigation/DockVisibility';
 
 const C = {
   bg: '#F4F5FB', card: '#FFFFFF',
@@ -80,6 +81,8 @@ const gradable = (q) => {
 export default function PracticeRunnerScreen({
   subjectSlug, chapterSlug, chapterName, subjectName, classLevel, onBack,
 }) {
+  // STU-019: no dock / chat bubble over the question runner.
+  useImmersiveScreen(true, { hideDock: true });
   const [state, setState] = useState({ loading: true, error: null, questions: [] });
   const [retry, setRetry] = useState(0);
 
@@ -153,7 +156,6 @@ export default function PracticeRunnerScreen({
     return (
       <SafeAreaView style={st.safe}>
         <StatusBar barStyle="dark-content" backgroundColor={C.bg} />
-        {Platform.OS === 'android' && <View style={{ height: 24, backgroundColor: C.bg }} />}
         <Header />
         <View style={st.center}>
           <ActivityIndicator size="large" color={C.teal} />
@@ -167,7 +169,6 @@ export default function PracticeRunnerScreen({
     return (
       <SafeAreaView style={st.safe}>
         <StatusBar barStyle="dark-content" backgroundColor={C.bg} />
-        {Platform.OS === 'android' && <View style={{ height: 24, backgroundColor: C.bg }} />}
         <Header />
         <View style={st.center}>
           <Text style={st.errTxt}>⚠️  {state.error}</Text>
@@ -186,7 +187,6 @@ export default function PracticeRunnerScreen({
     return (
       <SafeAreaView style={st.safe}>
         <StatusBar barStyle="dark-content" backgroundColor={C.bg} />
-        {Platform.OS === 'android' && <View style={{ height: 24, backgroundColor: C.bg }} />}
         <Header />
         <View style={st.center}>
           <Text style={st.emptyTitle}>Not ready yet</Text>
@@ -205,7 +205,6 @@ export default function PracticeRunnerScreen({
     return (
       <SafeAreaView style={st.safe}>
         <StatusBar barStyle="dark-content" backgroundColor={C.bg} />
-        {Platform.OS === 'android' && <View style={{ height: 24, backgroundColor: C.bg }} />}
         <Header />
         <ScrollView contentContainerStyle={{ padding: 16 }}>
           <View style={st.card}>
@@ -234,7 +233,6 @@ export default function PracticeRunnerScreen({
   return (
     <SafeAreaView style={st.safe}>
       <StatusBar barStyle="dark-content" backgroundColor={C.bg} />
-      {Platform.OS === 'android' && <View style={{ height: 24, backgroundColor: C.bg }} />}
       <Header right={<Text style={st.counter}>{i + 1}/{total}</Text>} />
 
       {/* progress */}

@@ -149,8 +149,14 @@ class AnthropicProvider extends AIProvider {
     })
 
     const message = await this._createLessonMessage(client, system, messages, onProgress)
-    const raw = extractText(message)
-    return parseAndValidateLesson(raw, { figures: source && source.figures })
+    try {
+      return parseAndValidateLesson(extractText(message), { figures: source && source.figures })
+    } catch (err) {
+      // STU-007: a malformed/incomplete lesson (502) is usually a one-off; regenerate once.
+      if (err.statusCode !== 502) throw err
+      const retry = await this._createLessonMessage(client, system, messages, onProgress)
+      return parseAndValidateLesson(extractText(retry), { figures: source && source.figures })
+    }
   }
 
   // Runs the lesson request, with adaptive thinking + effort when enabled. The

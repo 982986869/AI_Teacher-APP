@@ -17,6 +17,8 @@ const KEYS = {
   PROFILE_EXTRAS: '@ailernova_profile_extras',
   WATCHED_RECORDINGS: '@ailernova_watched_recordings',
   RECORDING_PROGRESS: '@ailernova_recording_progress',
+  // STU-004: in-progress timed tests, { [testId]: { answers, startedAt, idx } }.
+  OT_INPROGRESS: '@ailernova_ot_inprogress',
 };
 
 // Legacy token returned by the still-mocked Google/OTP auth paths. It is NOT a
@@ -318,6 +320,26 @@ export const saveRecordingProgress = async (id, pct) => {
     await AsyncStorage.setItem(KEYS.RECORDING_PROGRESS, JSON.stringify(cur));
   } catch (_) { /* ignore */ }
 };
+
+// STU-004: a timed test's answers + start time, so an app kill doesn't lose them.
+// Writes are chained so a fast run of answer taps can't land out of order.
+let otChain = Promise.resolve();
+const otUpdate = (fn) => (otChain = otChain.then(async () => {
+  const raw = await AsyncStorage.getItem(KEYS.OT_INPROGRESS);
+  const cur = raw ? JSON.parse(raw) : {};
+  fn(cur);
+  await AsyncStorage.setItem(KEYS.OT_INPROGRESS, JSON.stringify(cur));
+}).catch(() => {}));
+
+export const getTestProgress = async (id) => {
+  try {
+    await otChain;
+    const raw = await AsyncStorage.getItem(KEYS.OT_INPROGRESS);
+    return (raw ? JSON.parse(raw) : {})[id] || null;
+  } catch (_) { return null; }
+};
+export const saveTestProgress = (id, entry) => otUpdate((cur) => { cur[id] = entry; });
+export const clearTestProgress = (id) => otUpdate((cur) => { delete cur[id]; });
 
 export const clearAll = async () => {
   await AsyncStorage.multiRemove(Object.values(KEYS));

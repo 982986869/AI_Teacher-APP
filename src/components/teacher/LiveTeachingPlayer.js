@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import {
   View, Text, StyleSheet, ScrollView, Animated, Easing, Dimensions, Platform, TextInput, Image, Modal,
-  AccessibilityInfo, useWindowDimensions, PanResponder,
+  AccessibilityInfo, useWindowDimensions, PanResponder, BackHandler,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -1422,12 +1422,21 @@ export default function LiveTeachingPlayer({ lesson, subject, ttsOk = true, star
   // and never disabled.
   const [leaveOpen, setLeaveOpen] = useState(false);
   const endSession = () => {
-    // Already finished, or nothing taught yet — nothing to come back to, so go.
-    if (mode === M.COMPLETED || idx <= 0) { stopTeacher(); if (onExit) onExit(); return; }
+    // Already finished — nothing to come back to, so go. STU-002: was also `idx <= 0`,
+    // which skipped the sheet for the whole first topic.
+    if (mode === M.COMPLETED) { stopTeacher(); if (onExit) onExit(); return; }
     stopTeacher();          // stop the voice while they decide
     setLeaveOpen(true);
   };
   const leaveNow = () => { setLeaveOpen(false); stopTeacher(); if (onExit) onExit(); };
+  // STU-001: hardware Back ends the session (asks first) instead of leaving the app.
+  // Registered after Home's listener, so it is called first while a lesson is live.
+  const endSessionRef = useRef(endSession);
+  endSessionRef.current = endSession;
+  useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => { endSessionRef.current(); return true; });
+    return () => sub.remove();
+  }, []);
   // "Math Tutor" / "Science Tutor" — falls back to a neutral label when the lesson
   // carries no subject. `sessionLabel` names the class in the header ("Math Session")
   // so the header stays stable while the whiteboard title carries the live concept.
@@ -1878,7 +1887,8 @@ export default function LiveTeachingPlayer({ lesson, subject, ttsOk = true, star
           out of the way. Leaving is one tap and is never the harder option. */}
       <Modal visible={leaveOpen} transparent animationType="fade" supportedOrientations={['landscape', 'landscape-left', 'landscape-right', 'portrait']} onRequestClose={() => setLeaveOpen(false)}>
         <View style={st.leaveWrap}>
-          <Appear from="scale" style={st.leaveCard}>
+          {/* STU-002: plain View — Appear starts at opacity 0 and could stay invisible in a fresh Modal. */}
+          <View style={st.leaveCard}>
             <View style={st.leaveIcon}><Text style={st.leaveIconTxt}>🌱</Text></View>
             <Text style={st.leaveTitle} accessibilityRole="header">Come back to this</Text>
             <Text style={st.leaveSub}>
@@ -1896,7 +1906,7 @@ export default function LiveTeachingPlayer({ lesson, subject, ttsOk = true, star
             <PressableScale style={st.leaveGo} onPress={leaveNow} accessibilityLabel="Leave for now">
               <Text style={st.leaveGoTxt}>Leave for now</Text>
             </PressableScale>
-          </Appear>
+          </View>
         </View>
       </Modal>
 

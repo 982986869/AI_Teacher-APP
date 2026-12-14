@@ -2,9 +2,9 @@
 // AILERNOVA — dark "radar" Brain Gym workout wheel (react-native-svg).
 import React, { useEffect, useRef, useState, useMemo } from 'react';
 import {
-  View, Text, StyleSheet, SafeAreaView, StatusBar, Platform,
-  TouchableOpacity, Animated, Dimensions, Easing, PanResponder,
+  View, Text, StyleSheet, StatusBar, Platform, TouchableOpacity, Animated, Dimensions, Easing, PanResponder,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Path, Circle, G, Rect, Line, Defs, TextPath, LinearGradient, Stop, Text as SvgText } from 'react-native-svg';
 import { Brain, Target, BookOpen, Zap } from 'lucide-react-native';
 import { useAuth } from '../context/AuthContext';
@@ -455,7 +455,6 @@ const WorkoutWheel = ({
   return (
     <SafeAreaView style={s.safe}>
       <StatusBar barStyle="light-content" backgroundColor={COL.bg} />
-      {Platform.OS === 'android' && <View style={{ height: 24, backgroundColor: COL.bg }} />}
 
       {/* Header */}
       <View style={s.header}>

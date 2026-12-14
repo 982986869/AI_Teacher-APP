@@ -20,8 +20,9 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import {
-  View, Text, Image, StyleSheet, SafeAreaView, ScrollView, TouchableOpacity, StatusBar, Platform,
+  View, Text, Image, StyleSheet, ScrollView, TouchableOpacity, StatusBar, Platform, Alert, BackHandler
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { ChevronLeft, Clock, Check, X, CircleAlert } from 'lucide-react-native';
 import { COLORS, FONT_FAMILY, TYPE_SCALE, RADIUS, SPACING } from '../theme/designSystem';
 import MathText from '../components/MathText';
@@ -152,6 +153,24 @@ export default function McqQuizScreen({
   // are simply absent, which is what the grading endpoint expects.
   const answersRef = useRef({});
 
+  // STU-020: leaving part-way asks first (back arrow and hardware Back) once anything
+  // has been answered; an untouched set or a finished result just leaves.
+  const doneRef = useRef(false);
+  doneRef.current = done;
+  const confirmLeave = () => {
+    if (doneRef.current || !Object.keys(answersRef.current).length) { onExit(); return; }
+    Alert.alert('Leave practice?', 'Your answers in this set will not be saved.', [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Leave', style: 'destructive', onPress: onExit },
+    ]);
+  };
+  const leaveRef = useRef(confirmLeave);
+  leaveRef.current = confirmLeave;
+  useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => { leaveRef.current(); return true; });
+    return () => sub.remove();
+  }, []);
+
   // reveal() is called from an interval created when the question LOADED, so calling it
   // directly closed over that render's `selected` — always null, because next() clears
   // it. An answer chosen during the countdown was therefore scored as "skipped" when
@@ -272,7 +291,7 @@ export default function McqQuizScreen({
 
   return (
     <Page>
-      <Header onExit={onExit} title={subtopicName || chapter} />
+      <Header onExit={confirmLeave} title={subtopicName || chapter} />
 
       {/* `stats-panel` — 78 tall: 12 pad · `progress-row` 22 · 10 gap ·
           `stats-bar` 22 · 12 pad. Both rows are space-between across 346. */}

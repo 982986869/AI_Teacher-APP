@@ -3,9 +3,9 @@
 // dashboard or attempt content. If no child is linked yet, prompts to link one.
 import React, { useEffect, useState, useCallback } from 'react';
 import {
-  View, Text, StyleSheet, SafeAreaView, StatusBar, Platform, ScrollView, TextInput,
-  TouchableOpacity, ActivityIndicator, RefreshControl, Alert,
+  View, Text, StyleSheet, StatusBar, Platform, ScrollView, TextInput, TouchableOpacity, ActivityIndicator, RefreshControl, Alert,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '../context/AuthContext';
 import { linkChild, getParentReport } from '../api/parentApi';
 
@@ -49,7 +49,6 @@ export default function ParentDashboardScreen() {
   return (
     <SafeAreaView style={st.safe}>
       <StatusBar barStyle="light-content" backgroundColor="#0B0B0D" />
-      {Platform.OS === 'android' && <View style={{ height: 24, backgroundColor: '#0B0B0D' }} />}
 
       <View style={st.header}>
         <View>

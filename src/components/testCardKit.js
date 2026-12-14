@@ -59,9 +59,11 @@ export const scoreColor = (pct) =>
 // `titleLines` defaults to 1, which suits the short titles most callers pass ("Mock
 // Tests", a subject name). A chapter name — "Principle of Mathematical Induction
 // (Deleted)" — needs two, and truncating it would hide which chapter you are in.
-export function ScreenHeader({ title, subtitle, onBack, right, titleLines = 1 }) {
+// `inset`: the screen already sits in a safe-area SafeAreaView, so the 48dp
+// status-bar allowance would double the gap (STU-008 follow-up).
+export function ScreenHeader({ title, subtitle, onBack, right, titleLines = 1, inset = false }) {
   return (
-    <View style={k.header}>
+    <View style={[k.header, inset && { paddingTop: 16 }]}>
       {onBack ? (
         <Pressable onPress={onBack} style={k.backRow} hitSlop={8}>
           <Text style={k.backArrow}>{'←'}</Text>

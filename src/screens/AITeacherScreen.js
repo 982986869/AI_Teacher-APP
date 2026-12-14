@@ -61,7 +61,8 @@ const ms = (iso) => new Date(iso).getTime();
 const fmtDay   = (iso) => new Date(iso).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' });
 const fmtShort = (d)   => d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
 
-const AITeacherScreen = ({ initialSubject = 'Physics', initialTopic = '', onBack }) => {
+// STU-010: no subject unless one was picked — a 'Physics' default mislabelled other lessons.
+const AITeacherScreen = ({ initialSubject = null, initialTopic = '', onBack }) => {
   const teacher = useTeacherIdentity();
   const { user, scope, selectedClass } = useAuth();
   // The class whose textbooks are shown: the student's own, always. Only a tester
@@ -411,7 +412,9 @@ const AITeacherScreen = ({ initialSubject = 'Physics', initialTopic = '', onBack
   const newLesson = () => { clearingRef.current = true; stopTeacher(); setSlides([]); setLessonId(null); historyRef.current = []; pendingRef.current = null; clearActiveLesson(); setSavedLesson(null); setSourceLabel(''); setLessonSource(null); };
 
   // From ChapterTopics: label the wait ("Ch. 7 · 7.2, 7.3") and generate from the book.
+  const lastSourceRef = useRef(null); // STU-007: what Retry regenerates after a failed lesson
   const teachFromBook = (source) => {
+    lastSourceRef.current = source;
     const ch = chapterSel?.chapter;
     const picked = source.kind === 'topics'
       ? (chapterSel?.topics || []).filter((x) => source.topicIds.includes(x.id)).map((x) => x.number).join(', ')
@@ -568,7 +571,14 @@ const AITeacherScreen = ({ initialSubject = 'Physics', initialTopic = '', onBack
             generating={loading}
             onTeach={teachFromBook}
             onBack={() => { setError(''); setBookView('chapters'); }}
-            onRetry={() => { setError(''); if (chapterSel?.chapter) openChapter(chapterSel.chapter); else setBookView('chapters'); }}
+            // STU-007: a failed lesson generation retries the lesson, not just the chapter load.
+            onRetry={() => {
+              const regen = error && !bookErr && lastSourceRef.current;
+              setError('');
+              if (regen) teachFromBook(lastSourceRef.current);
+              else if (chapterSel?.chapter) openChapter(chapterSel.chapter);
+              else setBookView('chapters');
+            }}
           />
           <GeneratingOverlay visible={loading} opacity={genFade} stages={prepStages} stage={genStage} hint={prepHint} progress={genProgress} />
         </View>

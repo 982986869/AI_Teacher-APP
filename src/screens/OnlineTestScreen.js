@@ -10,9 +10,10 @@
 
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import {
-  View, Text, Image, StyleSheet, SafeAreaView, ScrollView, TouchableOpacity,
-  StatusBar, Platform, ActivityIndicator, Animated, Easing, Pressable,
+  View, Text, Image, StyleSheet, ScrollView, TouchableOpacity, StatusBar, Platform, ActivityIndicator, Animated, Easing, Pressable,
+  Alert, BackHandler,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { S } from '../theme/studentUI';
 import { FONT } from '../constants/fonts';
 import { Clock, CircleHelp, Award, BookOpen, ChevronDown } from 'lucide-react-native';
@@ -27,7 +28,9 @@ import { useAuth } from '../context/AuthContext';
 import { isAllowedSubject } from '../utils/personalization';
 import { getOnlineTestChapters, getOnlineTests, getOnlineTest, submitOnlineTest } from '../api/onlineTestApi';
 import { useClassSubjects, toTile } from '../utils/classSubjects';
-import { getOnlineTestAttempts, saveOnlineTestAttempt } from '../utils/storage';
+import { getOnlineTestAttempts, saveOnlineTestAttempt, getTestProgress, saveTestProgress, clearTestProgress } from '../utils/storage';
+import { getClassSubjects } from '../api/resourcesApi';
+import { useImmersiveScreen } from '../navigation/DockVisibility';
 import { TK, ScreenHeader, FilterTabs, SubjectRow, ChapterRow, TestCard } from '../components/testCardKit';
 
 // Soft subject tints for the card list (cycled by index).
@@ -198,7 +201,14 @@ export default function OnlineTestScreen({ onExit = () => {} }) {
   const classLevel = classNum(selectedClass) || 7;
   // Class 6, 7, 9 & 10 online-test subjects are DB-driven (online flag); other classes keep theirs.
   const isDyn = [3, 4, 6, 7, 9, 10, 11].includes(classLevel);
-  const dynSubs = useClassSubjects(classLevel, isDyn);
+  const hookSubs = useClassSubjects(classLevel, isDyn);
+  // STU-017: useClassSubjects turns a failed fetch into [] (every class here has
+  // subjects), so [] means "offline", not "none". Retry refetches into this override.
+  const [subsRetry, setSubsRetry] = useState(null);
+  const dynSubs = subsRetry || hookSubs;
+  const subsFailed = isDyn && Array.isArray(dynSubs) && dynSubs.length === 0;
+  const retrySubs = () => getClassSubjects(classLevel)
+    .then((l) => { if (Array.isArray(l) && l.length) setSubsRetry(l); }).catch(() => {});
   // Senior classes: same stream filter as the Resources grid / server assertSubjectAllowed.
   const subjectList = isDyn
     ? (dynSubs || []).filter((s) => s.online && (classLevel >= 11 ? isAllowedSubject(s.name, classLevel, scope?.stream) : true)).map((s) => toTile(s))
@@ -214,8 +224,19 @@ export default function OnlineTestScreen({ onExit = () => {} }) {
   const [result, setResult] = useState(null);
   const [tab, setTab] = useState('all');        // tests view: 'all' | 'attempted'
   const [attempts, setAttempts] = useState({}); // local attempt records for this class
+  const [loadErr, setLoadErr] = useState(null); // STU-017: { retry } when a fetch failed
+
+  // STU-019: no dock / chat bubble over the briefing or the timed runner.
+  useImmersiveScreen(view === 'instruction' || view === 'running', { hideDock: true });
+
+  // STU-020: leaving a running test asks first, and drops its saved progress (STU-004).
+  const leaveTest = () => Alert.alert('Leave test?', 'Your answers will not be saved.', [
+    { text: 'Cancel', style: 'cancel' },
+    { text: 'Leave', style: 'destructive', onPress: () => { if (test) clearTestProgress(`ot:${test.id}`); back(); } },
+  ]);
 
   const back = () => {
+    setLoadErr(null);
     if (view === 'review') setView('result');
     else if (view === 'result') setView('tests');
     else if (view === 'running') setView('instruction');
@@ -225,27 +246,36 @@ export default function OnlineTestScreen({ onExit = () => {} }) {
     else onExit();
   };
 
+  // STU-015/016: hardware Back walks this screen's own stages instead of leaving it.
+  // Registered after PracticeScreen's handler, so it runs first.
+  const backRef = useRef(null);
+  backRef.current = () => { if (view === 'running') leaveTest(); else back(); return true; };
+  useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => backRef.current());
+    return () => sub.remove();
+  }, []);
+
   // ── load chapters when a subject is picked ──
   // Prefer the tile's DB slug (from the class-subjects endpoint) over re-deriving
   // it — the client slugify appends a Devanagari hash for names like 'Old - हिंदी'
   // (→ "old-u…") that would not match the seeded slug ("old").
   const subjSlug = (s) => (s && s.slug) || slugify(s.name);
   const openSubject = async (s) => {
-    setSubject(s); setView('chapters'); setChapters(null);
+    setSubject(s); setView('chapters'); setChapters(null); setLoadErr(null);
     try { setChapters(await getOnlineTestChapters(subjSlug(s), classLevel)); }
-    catch { setChapters([]); }
+    catch { setChapters([]); setLoadErr({ retry: () => openSubject(s) }); } // STU-017
   };
   const openChapter = async (ch) => {
-    setChapter(ch); setView('tests'); setTests(null); setTab('all');
+    setChapter(ch); setView('tests'); setTests(null); setTab('all'); setLoadErr(null);
     try { setTests(await getOnlineTests(subjSlug(subject), ch.slug, classLevel)); }
-    catch { setTests([]); }
+    catch { setTests([]); setLoadErr({ retry: () => openChapter(ch) }); } // STU-017
   };
   const openTest = async (t) => {
-    setLoading(true);
+    setLoading(true); setLoadErr(null);
     try {
       const data = await getOnlineTest(t.id, classLevel);
       setTest(data); setView('instruction');
-    } catch { setTest(null); } finally { setLoading(false); }
+    } catch { setTest(null); setLoadErr({ retry: () => openTest(t) }); } finally { setLoading(false); } // STU-017
   };
 
   const attemptKey = (t) => `${classLevel}:${subject ? subjSlug(subject) : ''}:${chapter ? chapter.slug : ''}:${t.id}`;
@@ -294,13 +324,15 @@ export default function OnlineTestScreen({ onExit = () => {} }) {
   return (
     <SafeAreaView style={[st.safe, dark && { backgroundColor: TT.canvas }]}>
       <StatusBar barStyle={dark ? 'light-content' : 'dark-content'} backgroundColor={dark ? TT.canvas : C.white} />
-      {Platform.OS === 'android' && <View style={{ height: 24, backgroundColor: dark ? TT.canvas : C.white }} />}
 
       {view === 'subjects' && (
         <>
-          <ScreenHeader title="Online Tests" subtitle="Pick a subject, then a chapter" onBack={onExit} />
+          <ScreenHeader inset title="Online Tests" subtitle="Pick a subject, then a chapter" onBack={onExit} />
           <ScrollView contentContainerStyle={{ padding: 16 }} showsVerticalScrollIndicator={false}>
-            {subjectList.length === 0 && <Empty title="No subjects yet" sub="No online-test subjects for this class yet." />}
+            {/* STU-017: loading / offline are not "no subjects". */}
+            {isDyn && dynSubs == null && <Center><ActivityIndicator color={TK.mint} /></Center>}
+            {subsFailed && <LoadError onRetry={retrySubs} />}
+            {subjectList.length === 0 && !subsFailed && dynSubs != null && <Empty title="No subjects yet" sub="No online-test subjects for this class yet." />}
             {subjectList.map((sub, i) => (
               <SubjectRow key={sub.name} emoji={sub.emoji} tile={TILES[i % TILES.length]} name={sub.name} sub="Chapter-wise timed tests" onPress={() => openSubject(sub)} />
             ))}
@@ -311,8 +343,8 @@ export default function OnlineTestScreen({ onExit = () => {} }) {
 
       {view === 'chapters' && (
         <>
-          <ScreenHeader title={subject?.name || 'Chapters'} subtitle="Pick a chapter to see its tests" onBack={back} titleLines={2} />
-          {chapters == null ? <Center><ActivityIndicator color={TK.mint} /></Center> : (
+          <ScreenHeader inset title={subject?.name || 'Chapters'} subtitle="Pick a chapter to see its tests" onBack={back} titleLines={2} />
+          {loadErr ? <LoadError onRetry={loadErr.retry} /> : chapters == null ? <Center><ActivityIndicator color={TK.mint} /></Center> : (
             <ScrollView contentContainerStyle={{ padding: 16 }} showsVerticalScrollIndicator={false}>
               {chapters.length === 0 && <Empty title="No online tests" sub="No tests have been added for this subject yet." />}
               {chapters.map((ch, i) => (
@@ -331,11 +363,11 @@ export default function OnlineTestScreen({ onExit = () => {} }) {
         const shown = list.filter((t) => tab !== 'attempted' || attemptFor(t));
         return (
           <>
-            <ScreenHeader title={chapter?.name || 'Tests'} subtitle={subject?.name} onBack={back} titleLines={2} />
+            <ScreenHeader inset title={chapter?.name || 'Tests'} subtitle={subject?.name} onBack={back} titleLines={2} />
             {tests != null && (
               <FilterTabs tab={tab} onChange={setTab} tabs={[{ id: 'all', label: 'All', count: list.length }, { id: 'attempted', label: 'Attempted', count: attemptedCount }]} />
             )}
-            {tests == null ? <Center><ActivityIndicator color={TK.mint} /></Center> : (
+            {loadErr ? <LoadError onRetry={loadErr.retry} /> : tests == null ? <Center><ActivityIndicator color={TK.mint} /></Center> : (
               <ScrollView contentContainerStyle={{ padding: 16 }} showsVerticalScrollIndicator={false}>
                 {shown.length === 0 && <Empty title={tab === 'attempted' ? 'No attempted tests' : 'No tests'} sub={tab === 'attempted' ? 'You have not attempted any test here yet.' : 'No tests here yet.'} />}
                 {shown.map((t) => {
@@ -369,7 +401,7 @@ export default function OnlineTestScreen({ onExit = () => {} }) {
       )}
 
       {view === 'running' && test && (
-        <Runner test={test} subject={subject} chapter={chapter} onBack={back} onFinish={onFinish} />
+        <Runner test={test} subject={subject} chapter={chapter} onBack={leaveTest} onFinish={onFinish} />
       )}
 
       {view === 'result' && result && (
@@ -635,21 +667,51 @@ function Runner({ test, subject, chapter, onBack, onFinish }) {
   const [answers, setAnswers] = useState({});       // questionId -> optionId
   const [palette, setPalette] = useState(false);    // hamburger sheet
   const [confirm, setConfirm] = useState(false);    // header Submit guard
-  const [secs, setSecs] = useState((test.durationMin || 0) * 60 || qs.length * 60);
+  const totalSecs = (test.durationMin || 0) * 60 || qs.length * 60;
+  const [secs, setSecs] = useState(totalSecs);
   const times = useRef(qs.map(() => 0));             // seconds per question
   const enter = useRef(Date.now());
   const timerRef = useRef(null);
   const submitRef = useRef(null);                    // always points at the latest submit()
 
+  // STU-004: answers + start time survive an app kill. Restore before the clock starts;
+  // the countdown is derived from startedAt, so time spent killed/backgrounded counts.
+  const pkey = `ot:${test.id}`;
+  const startedAt = useRef(Date.now());
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    getTestProgress(pkey).then((saved) => {
+      if (!alive) return;
+      if (saved && saved.startedAt) {
+        startedAt.current = saved.startedAt;
+        setAnswers(saved.answers || {});
+        if (saved.idx > 0 && saved.idx < qs.length) setIdx(saved.idx);
+      }
+      setReady(true);
+    });
+    return () => { alive = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => {
+    if (ready) saveTestProgress(pkey, { startedAt: startedAt.current, answers, idx });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, answers, idx]);
+
   // Global countdown → auto-submit at 0. Calls submitRef so the timeout grades the
   // latest answers (not a stale first-render closure).
   useEffect(() => {
-    timerRef.current = setInterval(() => {
-      setSecs((s) => { if (s <= 1) { clearInterval(timerRef.current); submitRef.current && submitRef.current(); return 0; } return s - 1; });
-    }, 1000);
+    if (!ready) return undefined;
+    const tick = () => {
+      const left = Math.max(0, Math.round(totalSecs - (Date.now() - startedAt.current) / 1000));
+      setSecs(left);
+      if (left <= 0) { clearInterval(timerRef.current); submitRef.current && submitRef.current(); }
+    };
+    timerRef.current = setInterval(tick, 1000);
+    tick(); // a restored test whose time already ran out submits straight away
     return () => clearInterval(timerRef.current);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [ready]);
 
   const stampTime = () => {
     const dt = Math.round((Date.now() - enter.current) / 1000);
@@ -661,6 +723,7 @@ function Runner({ test, subject, chapter, onBack, onFinish }) {
 
   const submit = () => {
     clearInterval(timerRef.current);
+    clearTestProgress(pkey); // STU-004
     stampTime();
     let correct = 0, incorrect = 0, unanswered = 0, score = 0;
     const perQ = qs.map((q, i) => {
@@ -715,7 +778,7 @@ function Runner({ test, subject, chapter, onBack, onFinish }) {
           These papers carry no A/B/C sections, so it renders as one untitled group. */}
       <TTPalette
         visible={palette}
-        onClose={onBack}
+        onClose={() => setPalette(false)} // STU-020: closes the palette, not the test
         secondsLeft={secs}
         progressText={`${idx + 1} / ${qs.length}`}
         groups={[{
@@ -836,6 +899,14 @@ const Center = ({ children }) => <View style={st.center}>{children}</View>;
 const Empty = ({ title, sub }) => (
   <View style={st.center}><Text style={st.emptyTitle}>{title}</Text><Text style={st.emptySub}>{sub}</Text></View>
 );
+// STU-017: a failed fetch, not an empty list.
+const LoadError = ({ onRetry }) => (
+  <View style={st.center}>
+    <Text style={st.emptyTitle}>Couldn't load.</Text>
+    <Text style={st.emptySub}>Check your internet connection.</Text>
+    <TouchableOpacity onPress={onRetry} style={st.retryBtn} accessibilityRole="button"><Text style={st.retryTxt}>Retry</Text></TouchableOpacity>
+  </View>
+);
 
 const st = StyleSheet.create({
   safe: { flex: 1, backgroundColor: C.bg },
@@ -846,6 +917,8 @@ const st = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 40 },
   emptyTitle: { fontSize: 17, fontFamily: FONT.extrabold, color: C.text },
   emptySub: { fontSize: 14, color: C.muted, marginTop: 6, textAlign: 'center' },
+  retryBtn: { marginTop: 14, borderWidth: 1.5, borderColor: C.primary, borderRadius: 10, paddingVertical: 9, paddingHorizontal: 22 },
+  retryTxt: { color: C.primary, fontFamily: FONT.bold },
   chev: { fontSize: 26, color: C.grey, fontWeight: '300' },
 
   subjectCard: { flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: C.white, borderRadius: 14, padding: 14, borderWidth: 1, borderColor: C.border },

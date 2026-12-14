@@ -7,6 +7,20 @@ import { fetchMe, updateProfileApi, uploadProfilePhoto } from '../api/authApi';
 import { getContentClasses } from '../api/resourcesApi';
 import { disconnectSupportSocket } from '../realtime/supportSocket';
 import { reportError } from '../utils/errorLog';
+import ParentPinModal from '../components/ParentPinModal';
+
+// STU-018: onboarding is remembered per account, and survives logout. The old global
+// key is honoured once (handed to whoever is signed in) so existing users don't repeat it.
+const LEGACY_ONBOARDED = '@ailernova_onboarded';
+const onboardedKey = (id) => `${LEGACY_ONBOARDED}:${id}`;
+async function readOnboarded(id) {
+  if (!id) return false;
+  if ((await AsyncStorage.getItem(onboardedKey(id))) === 'true') return true;
+  if ((await AsyncStorage.getItem(LEGACY_ONBOARDED)) !== 'true') return false;
+  await AsyncStorage.setItem(onboardedKey(id), 'true');
+  await AsyncStorage.removeItem(LEGACY_ONBOARDED);
+  return true;
+}
 
 const AuthContext = createContext(null);
 
@@ -45,19 +59,22 @@ export const AuthProvider = ({ children }) => {
   // has landed since — so a slow /me can never revert a role the user just changed
   // (e.g. reverting a fresh 'parent' back to the stale 'student' row).
   const userOp = useRef(0);
+  // STU-021: open PIN prompt ({ mode: 'set' | 'verify' }) for a switch to the Parent view.
+  const [pinGate, setPinGate] = useState(null);
 
   useEffect(() => {
     (async () => {
       try {
-        const [storedToken, storedUser, storedPerms, onboarded, storedClass, storedView] = await Promise.all([
+        const [storedToken, storedUser, storedPerms, storedClass, storedView] = await Promise.all([
           getToken(),
           getUser(),
           getPermissions(),
-          AsyncStorage.getItem('@ailernova_onboarded'),
           AsyncStorage.getItem('@ailernova_class'),
           AsyncStorage.getItem('@ailernova_active_view'),
         ]);
-        if (storedView === 'student' || storedView === 'parent') setActiveViewState(storedView);
+        // STU-021: never restore 'parent' silently — a restart lands on the chooser,
+        // and picking Parent there asks for the PIN again.
+        if (storedView === 'student') setActiveViewState(storedView);
         if (storedToken && storedUser) {
           setToken(storedToken);
           setUser(storedUser);
@@ -71,7 +88,7 @@ export const AuthProvider = ({ children }) => {
             }
           }).catch(() => {});
         }
-        setHasOnboarded(onboarded === 'true');
+        setHasOnboarded(storedToken && storedUser ? await readOnboarded(storedUser.id) : false); // STU-018
         if (storedClass) setSelClass(storedClass);
       } catch (_) {
       } finally {
@@ -88,7 +105,7 @@ export const AuthProvider = ({ children }) => {
 
   // Flip a student between the student app and the parent dashboard (same login).
   // Pass null to send them back to the chooser. Persisted so a reload keeps the view.
-  const setActiveView = useCallback(async (view) => {
+  const commitView = useCallback(async (view) => {
     const v = view === 'student' || view === 'parent' ? view : null;
     setActiveViewState(v);
     try {
@@ -97,12 +114,35 @@ export const AuthProvider = ({ children }) => {
     } catch (e) { reportError('context/AuthContext.js:setActiveView', e, { view: v }); }
   }, []);
 
+  // STU-021: the one gate for every entry point (Profile's "Switch to Parent view" and
+  // the post-login chooser). 'parent' only lands after the PIN modal succeeds; set a
+  // PIN first if the account has none. Going back to student needs no PIN.
+  const hasParentPin = !!(user && user.hasParentPin);
+  const setActiveView = useCallback(async (view) => {
+    if (view === 'parent') { setPinGate({ mode: hasParentPin ? 'verify' : 'set' }); return; }
+    await commitView(view);
+  }, [hasParentPin, commitView]);
+
+  const onPinSuccess = useCallback(async () => {
+    setPinGate(null);
+    setUser((u) => {
+      if (!u || u.hasParentPin) return u;
+      const next = { ...u, hasParentPin: true };
+      saveUser(next);
+      return next;
+    });
+    await commitView('parent');
+  }, [commitView]);
+
   // `permissions` rides along on the login/register response (see auth.controller). Taking
   // it here rather than waiting for the next /me is what lets an agent who just logged in
   // see the Support tab on this launch instead of the next one.
   const signIn = useCallback(async ({ token: t, user: u, permissions: p }) => {
     userOp.current += 1; // authoritative write — invalidate any in-flight fetchMe
     await Promise.all([saveToken(t), saveUser(u), savePermissions(p || [])]);
+    // STU-018: re-read the flag for THIS account (a different user may have logged in).
+    // Before setToken so the navigator never renders with the previous account's flag.
+    setHasOnboarded(await readOnboarded(u && u.id).catch(() => false));
     setToken(t);
     setUser(u);
     setPermissions(p || []);
@@ -113,10 +153,11 @@ export const AuthProvider = ({ children }) => {
     catch (e) { reportError('context/AuthContext.js:signIn', e); }
   }, []);
 
+  const userId = user && user.id;
   const completeOnboarding = useCallback(async () => {
-    await AsyncStorage.setItem('@ailernova_onboarded', 'true');
+    if (userId) await AsyncStorage.setItem(onboardedKey(userId), 'true'); // STU-018: per account
     setHasOnboarded(true);
-  }, []);
+  }, [userId]);
 
   // Complete-profile / migration: persist grade/board/stream/language/school/accountType.
   const updateProfile = useCallback(async (patch) => {
@@ -188,7 +229,7 @@ export const AuthProvider = ({ children }) => {
   const signOut = useCallback(async () => {
     disconnectSupportSocket();
     await clearAll();
-    await AsyncStorage.removeItem('@ailernova_onboarded');
+    // STU-018: the per-account onboarding flag is deliberately kept across logout.
     await AsyncStorage.removeItem('@ailernova_active_view');
     // The browsing class is now persisted and no longer re-seeded on every scope
     // change, so without this the next account signing in on this device would
@@ -201,6 +242,7 @@ export const AuthProvider = ({ children }) => {
     setHasOnboarded(false);
     setJustLoggedIn(false);
     setActiveViewState(null);
+    setPinGate(null);
   }, []);
 
   // Let the axios layer clear the session on a 401 (expired/invalid token).
@@ -261,6 +303,12 @@ export const AuthProvider = ({ children }) => {
       signIn, signOut, completeOnboarding,
     }}>
       {children}
+      <ParentPinModal
+        visible={!!pinGate}
+        mode={pinGate ? pinGate.mode : 'verify'}
+        onSuccess={onPinSuccess}
+        onCancel={() => setPinGate(null)}
+      />
     </AuthContext.Provider>
   );
 };

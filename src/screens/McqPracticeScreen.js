@@ -6,8 +6,9 @@
 
 import React, { useState, useEffect } from 'react';
 import {
-  View, Text, ScrollView, Pressable, StyleSheet, StatusBar, SafeAreaView, Platform,
+  View, Text, ScrollView, Pressable, StyleSheet, StatusBar, Platform,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { S } from '../theme/studentUI';
 import { FONT } from '../constants/fonts';
 import { Ionicons } from '@expo/vector-icons';
@@ -262,7 +263,6 @@ export default function McqPracticeScreen({ onBack = () => {}, onStartChapter = 
     return (
       <SafeAreaView style={st.safe}>
         <StatusBar barStyle="dark-content" backgroundColor={C.white} />
-        {Platform.OS === 'android' && <View style={{ height: 24, backgroundColor: C.white }} />}
         <View style={st.header}>
           <Pressable onPress={onBack} hitSlop={12} style={st.backRow}>
             <Ionicons name="arrow-back" size={22} color={C.text} />
@@ -280,7 +280,6 @@ export default function McqPracticeScreen({ onBack = () => {}, onStartChapter = 
   return (
     <SafeAreaView style={st.safe}>
       <StatusBar barStyle="dark-content" backgroundColor={C.white} />
-      {Platform.OS === 'android' && <View style={{ height: 24, backgroundColor: C.white }} />}
 
       <View style={st.header}>
         <Pressable onPress={onBack} hitSlop={12} style={st.backRow}>

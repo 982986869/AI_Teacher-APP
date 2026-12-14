@@ -51,8 +51,8 @@ async function submit(req, res, next) {
   try {
     if (req.scope && req.scope.role !== 'student') return ApiResponse.error(res, 'Only students can attempt this.', 403)
     const { subtopicId, answers } = req.body
-    if (!subtopicId) return ApiResponse.error(res, 'subtopicId is required', 422)
-    const data = await svc.submitTest(req.user.id, subtopicId, answers)
+    // STU-006: Full Chapter Test sends subtopicId null; the service grades by question ids.
+    const data = await svc.submitTest(req.user.id, subtopicId || null, answers)
     if (!data) return ApiResponse.error(res, 'Subtopic not found', 404)
     return ApiResponse.success(res, data)
   } catch (err) { next(err) }

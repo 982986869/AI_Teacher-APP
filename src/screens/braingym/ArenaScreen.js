@@ -6,8 +6,9 @@
 
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
-  View, Text, StyleSheet, SafeAreaView, ScrollView, TouchableOpacity, StatusBar, Platform, ActivityIndicator, Pressable, Animated, Easing,
+  View, Text, StyleSheet, ScrollView, TouchableOpacity, StatusBar, Platform, ActivityIndicator, Pressable, Animated, Easing,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Ellipse } from 'react-native-svg';
 import { getBrainGymProgress, getBrainGymLeaderboard } from '../../api/brainGymApi';
 import { FONT } from '../../constants/fonts';
@@ -138,7 +139,6 @@ const ArenaScreen = ({ onBack }) => {
   return (
     <SafeAreaView style={s.safe}>
       <StatusBar barStyle="light-content" backgroundColor="#0B0B0D" />
-      {Platform.OS === 'android' && <View style={{ height: 24, backgroundColor: '#0B0B0D' }} />}
 
       {/* Decorative line-art — slowly rotates */}
       <Animated.View style={[s.mandalaWrap, { transform: [{ rotate }] }]} pointerEvents="none">

@@ -36,6 +36,9 @@ async function forStudent(req, res, next) {
          FROM "sessions" s
          LEFT JOIN users t ON t.id = s.teacher_id
         WHERE s.deleted_at IS NULL AND s.status IN ('scheduled', 'completed')
+          -- STU-026: hide demo seed lectures from students (rows kept; NULL creator still passes)
+          AND lower(COALESCE(s.created_by_name, '')) <> 'demo'
+          AND s.title NOT ILIKE '%(demo)%' AND s.title NOT ILIKE '[demo]%'
           AND (
                 (s.student_id IS NULL AND s.assignment_id IS NULL
                  AND COALESCE(s.audience, 'class') <> 'one_to_one' AND ${clsCond})   -- the class's sessions

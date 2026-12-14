@@ -12,8 +12,9 @@
 
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import {
-  View, Text, StyleSheet, SafeAreaView, StatusBar, Platform, TouchableOpacity, Animated, Easing, ScrollView, Dimensions, Vibration,
+  View, Text, StyleSheet, StatusBar, Platform, TouchableOpacity, Animated, Easing, ScrollView, Dimensions, Vibration,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { initSounds, playLoop, playSound, stopSound } from '../../utils/sound';
 import { bumpPracticeStreak } from '../../utils/storage';
 import { submitBrainGymResult, getBrainGymQuestions, submitBrainGymAttempts } from '../../api/brainGymApi';
@@ -392,6 +393,8 @@ const TimedNumericQuizScreen = ({ level = 1, skill = 'reasoning', onComplete, on
   // ── Reward / badge screen ──
   if (done) {
     const total = qs.length;
+    const okByIndex = {};
+    attemptsRef.current.forEach((a) => { okByIndex[a.index] = a.isCorrect; });
     const pct = total ? Math.round((score / total) * 100) : 0;
     const stars = pct >= 80 ? 3 : pct >= 50 ? 2 : pct > 0 ? 1 : 0;
     const badge = pct >= 80
@@ -412,7 +415,6 @@ const TimedNumericQuizScreen = ({ level = 1, skill = 'reasoning', onComplete, on
       <SafeAreaView style={st.safe}>
         <GradientBg colors={G_NORMAL} />
         <StatusBar barStyle="light-content" />
-        {Platform.OS === 'android' && <View style={{ height: 24 }} />}
         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={st.rewardScroll}>
           <Text style={st.rewardHeader}>Workout Complete! 🎉</Text>
 
@@ -439,9 +441,10 @@ const TimedNumericQuizScreen = ({ level = 1, skill = 'reasoning', onComplete, on
           </View>
 
           <View style={st.perfRow}>
+            {/* STU-011: dots follow the real answer order (they used to be N ticks then crosses). */}
             {Array.from({ length: total }).map((_, i) => (
-              <Animated.View key={i} style={[st.perfDot, i < score ? st.perfOk : st.perfBad, { opacity: dotVals[i] || 1, transform: [{ scale: dotVals[i] || 1 }] }]}>
-                <Text style={st.perfDotTxt}>{i < score ? '✓' : '✕'}</Text>
+              <Animated.View key={i} style={[st.perfDot, okByIndex[i] ? st.perfOk : st.perfBad, { opacity: dotVals[i] || 1, transform: [{ scale: dotVals[i] || 1 }] }]}>
+                <Text style={st.perfDotTxt}>{okByIndex[i] ? '✓' : '✕'}</Text>
               </Animated.View>
             ))}
           </View>
@@ -481,7 +484,6 @@ const TimedNumericQuizScreen = ({ level = 1, skill = 'reasoning', onComplete, on
       <GradientBg colors={grad} />
       <GridOverlay />
       <StatusBar barStyle="light-content" />
-      {Platform.OS === 'android' && <View style={{ height: 24 }} />}
 
       {/* Top bar: close + timer */}
       <View style={st.top}>

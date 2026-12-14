@@ -5,19 +5,19 @@
 // to study, this is what somebody is waiting on. Sorted with the unfinished first and
 // the soonest due at the top, because that is the only question this screen answers.
 //
-// Online tests mark themselves — the server closes the assignment when it sees a
-// matching attempt, so a student who sat the test from the Practice tab does not have
-// to come back here and tick it off. Reading and practice have nothing to grade, so
-// those carry a "Mark as done" button.
+// Each open item carries a "Mark as done" button; handing in written work / photos
+// is on the Home tab's homework card.
 
 import React, { useCallback, useState } from 'react';
 import {
-  View, Text, ScrollView, Pressable, StyleSheet, SafeAreaView,
-  StatusBar, Platform, ActivityIndicator, RefreshControl, Alert,
+  View, Text, ScrollView, Pressable, StyleSheet, StatusBar, Platform, ActivityIndicator, RefreshControl, Alert,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import { FONT } from '../constants/fonts';
-import * as api from '../api/classroomApi';
+// STU-003: teacher homework lives on /api/homework (teachingApi), not the legacy
+// classroom endpoint, which always came back empty ("Nothing set").
+import * as api from '../api/teachingApi';
 
 const C = {
   bg: '#F4F5FB', card: '#FFFFFF', line: 'rgba(17,17,17,0.10)',
@@ -26,16 +26,19 @@ const C = {
 };
 
 // Phrased the way a student reads a deadline, not as a date they have to subtract from.
-const due = (iso) => {
-  if (!iso) return null;
-  const days = Math.round((new Date(iso) - new Date()) / 864e5);
+// dueOn is a 'YYYY-MM-DD' day, compared against today's local midnight (STU-003).
+const due = (dueOn) => {
+  if (!dueOn) return null;
+  const [y, m, d] = String(dueOn).slice(0, 10).split('-').map(Number);
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const days = Math.round((new Date(y, m - 1, d) - today) / 864e5);
   if (days < 0) return { text: `${Math.abs(days)} day${Math.abs(days) === 1 ? '' : 's'} overdue`, tone: 'red' };
   if (days === 0) return { text: 'Due today', tone: 'red' };
   if (days === 1) return { text: 'Due tomorrow', tone: 'amber' };
   return { text: `Due in ${days} days`, tone: 'sub' };
 };
 
-export default function HomeworkScreen({ onBack, onOpenTest }) {
+export default function HomeworkScreen({ onBack }) {
   const [state, setState] = useState({ loading: true, error: null, items: [] });
   const [refreshing, setRefreshing] = useState(false);
   const [busy, setBusy] = useState(null);
@@ -50,24 +53,22 @@ export default function HomeworkScreen({ onBack, onOpenTest }) {
     }
   }, []);
 
-  // Refetch on focus: an online test sat elsewhere in the app should already read as
-  // done by the time the student comes back here.
+  // Refetch on focus, so work ticked off on the Home card reads as done here too.
   useFocusEffect(useCallback(() => { load(true); }, [load]));
 
   const markDone = async (item) => {
-    setBusy(item.assignmentId);
-    try { await api.markHomeworkDone(item.assignmentId); await load(true); }
+    setBusy(item.id);
+    try { await api.markHomeworkDone(item.id, true); await load(true); }
     catch (e) { Alert.alert('Could not update', e?.response?.data?.error || 'Please try again.'); }
     finally { setBusy(null); }
   };
 
-  const todo = state.items.filter((i) => !i.completedAt);
-  const done = state.items.filter((i) => i.completedAt);
+  const todo = state.items.filter((i) => i.status !== 'done');
+  const done = state.items.filter((i) => i.status === 'done');
 
   return (
     <SafeAreaView style={s.safe}>
       <StatusBar barStyle="dark-content" backgroundColor={C.bg} />
-      {Platform.OS === 'android' && <View style={{ height: 24, backgroundColor: C.bg }} />}
 
       <View style={s.head}>
         {!!onBack && (
@@ -102,8 +103,7 @@ export default function HomeworkScreen({ onBack, onOpenTest }) {
             onRefresh={async () => { setRefreshing(true); await load(true); setRefreshing(false); }}
             tintColor={C.accent} />}>
           {todo.map((i) => (
-            <Card key={i.id} item={i} busy={busy === i.assignmentId}
-              onDone={() => markDone(i)} onOpenTest={onOpenTest} />
+            <Card key={i.id} item={i} busy={busy === i.id} onDone={() => markDone(i)} />
           ))}
           {!!done.length && <Text style={s.group}>DONE</Text>}
           {done.map((i) => <Card key={i.id} item={i} done />)}
@@ -113,10 +113,9 @@ export default function HomeworkScreen({ onBack, onOpenTest }) {
   );
 }
 
-function Card({ item, done, busy, onDone, onOpenTest }) {
-  const d = done ? null : due(item.dueAt);
+function Card({ item, done, busy, onDone }) {
+  const d = done ? null : due(item.dueOn);
   const tone = d && (d.tone === 'red' ? C.red : d.tone === 'amber' ? C.amber : C.sub);
-  const isTest = item.kind === 'online_test';
   return (
     <View style={[s.card, done && s.cardDone]}>
       <View style={s.rowTop}>
@@ -126,33 +125,20 @@ function Card({ item, done, busy, onDone, onOpenTest }) {
           : !!d && <Text style={[s.dueTag, { color: tone, borderColor: tone }]}>{d.text}</Text>}
       </View>
 
-      {!!item.targetName && <Text style={s.target} numberOfLines={1}>{item.targetName}</Text>}
-      {!!item.instructions && <Text style={s.instr}>{item.instructions}</Text>}
+      {!!item.subject && <Text style={s.target} numberOfLines={1}>{item.subject}</Text>}
+      {!!item.details && <Text style={s.instr}>{item.details}</Text>}
 
       <Text style={s.byline}>
         {item.teacherName ? `Set by ${item.teacherName}` : 'Set by your teacher'}
-        {done && item.total ? `  ·  scored ${item.score}/${item.total}` : ''}
       </Text>
 
       {!done && (
         <View style={s.actions}>
-          {isTest && !!onOpenTest && (
-            <Pressable style={s.primary} onPress={() => onOpenTest(item)} accessibilityRole="button">
-              <Text style={s.primaryTxt}>Start test</Text>
-            </Pressable>
-          )}
-          {/* A test closes itself once the attempt lands, so offering "mark as done"
-              there would let a student tick off work they never sat. */}
-          {!isTest && (
-            <Pressable style={[s.ghost, busy && { opacity: 0.6 }]} onPress={onDone} disabled={busy}
-              accessibilityRole="button">
-              {busy ? <ActivityIndicator size="small" color={C.accent} />
-                : <Text style={s.ghostTxt}>Mark as done</Text>}
-            </Pressable>
-          )}
-          {isTest && !onOpenTest && (
-            <Text style={s.note}>Open this test from the Practice tab — it ticks off automatically.</Text>
-          )}
+          <Pressable style={[s.ghost, busy && { opacity: 0.6 }]} onPress={onDone} disabled={busy}
+            accessibilityRole="button">
+            {busy ? <ActivityIndicator size="small" color={C.accent} />
+              : <Text style={s.ghostTxt}>Mark as done</Text>}
+          </Pressable>
         </View>
       )}
     </View>
@@ -182,11 +168,8 @@ const s = StyleSheet.create({
   byline: { fontSize: 11.5, color: C.faint, marginTop: 10 },
 
   actions: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 13 },
-  primary: { backgroundColor: C.accent, borderRadius: 11, paddingVertical: 11, paddingHorizontal: 20 },
-  primaryTxt: { color: '#fff', fontSize: 13.5, fontFamily: FONT.bold },
   ghost: { borderWidth: 1.5, borderColor: C.accent, borderRadius: 11, paddingVertical: 10, paddingHorizontal: 18 },
   ghostTxt: { color: C.accent, fontSize: 13.5, fontFamily: FONT.bold },
-  note: { flex: 1, fontSize: 11.5, color: C.faint, lineHeight: 17 },
 
   group: { fontSize: 10.5, fontFamily: FONT.bold, color: C.faint, letterSpacing: 0.6,
     marginTop: 10, marginBottom: 10 },

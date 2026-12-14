@@ -1,9 +1,8 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import {
-  View, Text, StyleSheet, SafeAreaView,
-  TouchableOpacity, Dimensions, StatusBar,
-  ScrollView, Animated,
+  View, Text, StyleSheet, TouchableOpacity, Dimensions, StatusBar, ScrollView, Animated, BackHandler,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '../context/AuthContext';
 import { COLORS } from '../theme/designSystem';
 
@@ -122,6 +121,17 @@ const OnboardingScreen = ({ navigation }) => {
       setCurrentIndex(i => i - 1);
     }
   };
+
+  // STU-009: hardware Back steps back through the questions instead of closing the
+  // app (it used to exit and lose every answer). On step 1 it falls through as before.
+  useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (currentIndex === 0) return false;
+      handleBack();
+      return true;
+    });
+    return () => sub.remove();
+  }, [currentIndex]);
 
   return (
     <SafeAreaView style={styles.safe}>

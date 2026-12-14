@@ -7,7 +7,8 @@
 //   <BoosterSplash onDone={() => {/* go to intro */}} />
 
 import React, { useEffect, useRef } from 'react';
-import { View, StyleSheet, SafeAreaView, StatusBar, Animated, Easing, TouchableWithoutFeedback, Text } from 'react-native';
+import { View, StyleSheet, StatusBar, Animated, Easing, TouchableWithoutFeedback, Text } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 const AMBER = '#F5B301';
 

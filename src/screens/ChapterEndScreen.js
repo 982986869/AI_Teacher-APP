@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import {
-  View, Text, Image, StyleSheet, SafeAreaView, ScrollView,
-  TouchableOpacity, StatusBar, Platform, Dimensions,
+  View, Text, Image, StyleSheet, ScrollView, TouchableOpacity, StatusBar, Platform, Dimensions,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { S } from '../theme/studentUI';
 import { FONT } from '../constants/fonts';
 
@@ -89,7 +89,6 @@ export default function ChapterEndScreen({ chapterName = 'Chapter', questions = 
   return (
     <SafeAreaView style={st.safe}>
       <StatusBar barStyle="dark-content" backgroundColor={S.canvas} />
-      {Platform.OS === 'android' && <View style={{ height: 24, backgroundColor: S.canvas }} />}
 
       <View style={st.header}>
         <TouchableOpacity onPress={onBack} style={st.backRow}>

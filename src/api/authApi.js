@@ -36,6 +36,13 @@ export const updateProfileApi = async (patch) => {
   return res.data.data; // { user, scope }
 };
 
+// STU-021: parent PIN gating the Parent view. Set/change (currentPin needed once one
+// exists) and verify; a wrong PIN rejects with 401, an existing PIN on "set" with 409.
+export const setParentPinApi = async (pin, currentPin) =>
+  (await axiosInstance.post('/api/auth/parent-pin', { pin, currentPin })).data.data;
+export const verifyParentPinApi = async (pin) =>
+  (await axiosInstance.post('/api/auth/parent-pin/verify', { pin })).data.data;
+
 // Delete the signed-in account. Soft delete on the server: the person is signed out
 // and cannot sign in again — but for 30 days they can restore the account themselves
 // from the address they deleted it with (see requestReactivation below). The server

@@ -62,39 +62,11 @@ const RANGES = [
   { key: 'd90',   label: 'Last 3 months', days: 90 },
 ];
 
-// DEMO — a dummy recorded lecture so the Recorded Lectures section always has something
-// to show. Video is a real Ailernova clip (ailernova.in; .com has none). Remove this and
-// the `DUMMY_RECORDING` reference below once real recordings are published. Note it also
-// keeps `hasAnything` true, so the coming-soon panel stays hidden while it exists.
-const DUMMY_RECORDING = {
-  id: 'demo-recording',
-  title: 'Sample Recorded Lecture',
-  subject: 'Demo',
-  teacherName: 'Ms. Nova',
-  durationMin: 12,
-  startsAt: '2026-07-20T10:00:00.000Z',
-  status: 'completed',
-  recordingUrl: 'https://ailernova.in/wp-content/themes/ailernova-theme/image/0_Student_Girl_1280x720.mp4',
-};
-
-// PLACEHOLDER playlist for the watch page. Real recordings have exactly one video
-// (session.recordingUrl); until more are published, opening any lecture shows that
-// clip plus a second sample so the page's playlist behaviour is visible. Replace
-// this whole list with the session's real assets when they exist.
-const DEMO_CLIPS = [
-  {
-    id: 'clip-1',
-    title: 'Full session recording',
-    sub: 'Part 1  ·  the whole class',
-    uri: 'https://ailernova.in/wp-content/themes/ailernova-theme/image/0_Student_Girl_1280x720.mp4',
-  },
-  {
-    id: 'clip-2',
-    title: 'Worked examples',
-    sub: 'Part 2  ·  sample clip',
-    uri: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4',
-  },
-];
+// STU-026: the dummy 'Sample Recorded Lecture' and the sample-clip playlist are gone —
+// real students saw them as content. The player now plays the session's own recording.
+const clipsFor = (session) => (session?.recordingUrl
+  ? [{ id: 'rec', title: 'Full session recording', sub: 'The whole class', uri: session.recordingUrl }]
+  : []);
 
 const DAY = 86400000;
 const ms = (iso) => new Date(iso).getTime();
@@ -114,7 +86,8 @@ function T({ w = 'reg', s = 14, c = N.inkSoft, F, style, children, ...rest }) {
 // binary signal — 100% once opened — for anything watched before progress was
 // tracked, so old rows do not suddenly read 0%.
 function WatchRing({ watched, size = 46, F, pct }) {
-  const value = typeof pct === 'number' ? Math.max(0, Math.min(100, pct)) : (watched ? 100 : 0);
+  // STU-025: only real playback progress counts. Opening a lecture used to read 100%.
+  const value = typeof pct === 'number' ? Math.max(0, Math.min(100, pct)) : 0;
   const r = (size - 5) / 2;
   const c = 2 * Math.PI * r;
   const small = size < 34;
@@ -263,7 +236,8 @@ function SubjectThumb({ subject, style, radius = 14 }) {
 // of its own, and adding one to reach a single page would restructure the whole
 // tab navigator. It behaves as a page — own header, own back affordance.
 function WatchPage({ session, onClose, F, insetTop, onProgress }) {
-  const [clip, setClip] = useState(DEMO_CLIPS[0]);
+  const clips = clipsFor(session);
+  const [clip, setClip] = useState(clips[0]);
   const video = useRef(null);
   const lastPct = useRef(0);
 
@@ -271,7 +245,7 @@ function WatchPage({ session, onClose, F, insetTop, onProgress }) {
   // ring's percentage comes from here. Reported only when the whole percent changes,
   // and only for the first clip — that is the one standing in for the real recording.
   const onStatus = (st) => {
-    if (!st?.isLoaded || !st.durationMillis || clip.id !== DEMO_CLIPS[0].id) return;
+    if (!st?.isLoaded || !st.durationMillis) return;
     const pct = Math.round((st.positionMillis / st.durationMillis) * 100);
     if (pct === lastPct.current) return;
     lastPct.current = pct;
@@ -280,9 +254,9 @@ function WatchPage({ session, onClose, F, insetTop, onProgress }) {
 
   // Reset to the first clip each time a different lecture is opened, so the page
   // never opens mid-playlist from the previous session.
-  useEffect(() => { if (session) setClip(DEMO_CLIPS[0]); }, [session]);
+  useEffect(() => { if (session) setClip(clipsFor(session)[0]); }, [session]);
 
-  if (!session) return null;
+  if (!session || !clip) return null;
   return (
     <Modal visible animationType="slide" onRequestClose={onClose} statusBarTranslucent>
       <View style={hs.watchRoot}>
@@ -318,7 +292,7 @@ function WatchPage({ session, onClose, F, insetTop, onProgress }) {
           <T F={F} s={13} c={N.inkSoft} style={{ marginTop: 3 }}>{clip.sub}</T>
 
           <T F={F} w="bold" s={13} c={N.inkDim} style={{ marginTop: 26, letterSpacing: 1.2 }}>IN THIS SESSION</T>
-          {DEMO_CLIPS.map((c, i) => {
+          {clips.map((c, i) => {
             const on = c.id === clip.id;
             return (
               <Pressable
@@ -341,9 +315,6 @@ function WatchPage({ session, onClose, F, insetTop, onProgress }) {
             );
           })}
 
-          <T F={F} s={12} c={N.inkDim} style={{ marginTop: 18, lineHeight: 18 }}>
-            Sample clips — the real recording plays here once this session is published.
-          </T>
         </ScrollView>
       </View>
     </Modal>
@@ -361,6 +332,7 @@ export default function SessionsScreen() {
   const F = fontsLoaded ? NFONT : { reg: undefined, med: undefined, semi: undefined, bold: undefined };
 
   const [sessions, setSessions] = useState(null); // null = loading
+  const [loadErr, setLoadErr] = useState(false);
   const [notified, setNotified] = useState(false);
   const [loaded, setLoaded]     = useState(false);
   const [watched, setWatched]   = useState({});
@@ -392,7 +364,10 @@ export default function SessionsScreen() {
 
   useFocusEffect(useCallback(() => {
     let alive = true;
-    getStudentSessions().then((rows) => { if (alive) setSessions(rows); }).catch(() => { if (alive) setSessions([]); });
+    // STU-017: a failed fetch is not "no classes" — keep what we had and say so.
+    getStudentSessions()
+      .then((rows) => { if (alive) { setSessions(rows); setLoadErr(false); } })
+      .catch(() => { if (alive) { setSessions((prev) => prev || []); setLoadErr(true); } });
     getWatchedRecordings().then((w) => { if (alive) setWatched(w); }).catch(() => {});
     getRecordingProgress().then((p) => { if (alive) setProgress(p); }).catch(() => {});
     return () => { alive = false; };
@@ -436,7 +411,7 @@ export default function SessionsScreen() {
   const scheduled = rows.filter((s) => s.status === 'scheduled' && !ended(s)).sort((a, b) => ms(a.startsAt) - ms(b.startsAt));
   const hero = scheduled.find(isLive) || scheduled[0] || null;
   const restUpcoming = scheduled.filter((s) => s !== hero);
-  const allRecordings = useMemo(() => [...rows.filter((s) => !!s.recordingUrl), DUMMY_RECORDING], [rows]);
+  const allRecordings = useMemo(() => [...rows.filter((s) => !!s.recordingUrl)], [rows]);
   const past = rows.filter((s) => (s.status === 'completed' || (s.status === 'scheduled' && ended(s))) && !s.recordingUrl);
 
   const subjects = useMemo(() => {
@@ -482,6 +457,13 @@ export default function SessionsScreen() {
           <T F={F} w="bold" s={34} c={N.ink} style={{ letterSpacing: -0.8 }}>Live sessions</T>
           <T F={F} s={15} c={N.inkSoft} style={{ marginTop: 4 }}>1:1 classes with real teachers</T>
         </Appear>
+
+        {loadErr && (
+          <View style={{ marginTop: 14, padding: 12, borderRadius: 12, backgroundColor: 'rgba(255,95,122,0.14)' }}>
+            <T F={F} w="bold" s={13.5} c="#FF8FA3">You're offline or the server didn't answer.</T>
+            <T F={F} s={12.5} c={N.inkSoft} style={{ marginTop: 2 }}>This list may be out of date. Open this tab again to retry.</T>
+          </View>
+        )}
 
         {sessions === null ? (
           <View style={{ paddingTop: 20 }}>
@@ -771,8 +753,9 @@ export default function SessionsScreen() {
               </>
             )}
           </>
-        ) : (
+        ) : loadErr ? null : (
           // ── Honest coming-soon (nothing published yet) ──
+          // STU-017: never claim "coming soon" when the list simply failed to load.
           <>
             <Appear delay={70}>
               <View style={hs.comingCard}>

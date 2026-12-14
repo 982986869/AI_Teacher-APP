@@ -11,7 +11,8 @@
 //   onStart(subjectName, test, att)   — launch a mock test (parent runs it)
 
 import React, { useState, useEffect } from 'react';
-import { View, Text, ScrollView, SafeAreaView, StatusBar, ActivityIndicator, Pressable } from 'react-native';
+import { View, Text, ScrollView, StatusBar, ActivityIndicator, Pressable } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { FONT } from '../constants/fonts';
 import { listMockTests, listMockAttempts } from '../api/mockTestsApi';
 import { TK, ScreenHeader, FilterTabs, SubjectRow, TestCard } from '../components/testCardKit';
@@ -62,7 +63,7 @@ export default function MockTestsCards({ subjects = [], classLevel = 11, onBack,
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: TK.bg }}>
         <StatusBar barStyle="dark-content" backgroundColor={TK.card} />
-        <ScreenHeader title="Mock Tests" subtitle="Pick a subject, then a mock test" onBack={onBack} />
+        <ScreenHeader inset title="Mock Tests" subtitle="Pick a subject, then a mock test" onBack={onBack} />
         <ScrollView contentContainerStyle={{ padding: 16 }} showsVerticalScrollIndicator={false}>
           {/* No mock subjects for this class (e.g. Class 6 has none in the DB) — say so
               instead of leaving the page blank under the header. */}
@@ -94,7 +95,7 @@ export default function MockTestsCards({ subjects = [], classLevel = 11, onBack,
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: TK.bg }}>
       <StatusBar barStyle="dark-content" backgroundColor={TK.card} />
-      <ScreenHeader title={subject.name} subtitle="Full-syllabus mock tests" onBack={() => setSubject(null)} />
+      <ScreenHeader inset title={subject.name} subtitle="Full-syllabus mock tests" onBack={() => setSubject(null)} />
       <FilterTabs
         tab={tab}
         onChange={setTab}

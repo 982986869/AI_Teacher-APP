@@ -14,6 +14,7 @@ const compression = require('compression')
 const { config } = require('./config/env')
 const db = require('./config/database')
 const routes = require('./routes')
+const { requireSignature, signJsonResponses } = require('./utils/pdfSign')
 const { notFound, errorHandler } = require('./middleware/errorHandler')
 const { cleanupExpiredLessons } = require('./services/retention.service')
 const { attachRealtime } = require('./realtime')
@@ -62,9 +63,10 @@ app.use(express.json({ limit: '10mb' }))
 app.use(express.urlencoded({ extended: true }))
 
 // ─── Static PDFs (Class 6 Science NCERT / Worksheets / Notes) ─────────────────
-// Public (no auth) so the app's WebView can open them directly. Permissive CORP
-// so helmet's default same-origin policy doesn't block cross-origin loads.
-app.use('/pdfs', express.static(path.join(__dirname, '..', 'public', 'pdfs'), {
+// Signed links only (STU-005): /api responses sign every /pdfs link they carry
+// (utils/pdfSign.js), and an unsigned or expired request gets a 403. Permissive
+// CORP so helmet's default same-origin policy doesn't block cross-origin loads.
+app.use('/pdfs', requireSignature, express.static(path.join(__dirname, '..', 'public', 'pdfs'), {
   setHeaders: (res) => {
     res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin')
     res.setHeader('Content-Type', 'application/pdf')
@@ -88,8 +90,13 @@ app.use('/question-images', express.static(path.join(__dirname, '..', 'public', 
   },
 }))
 app.use('/vendor', express.static(path.join(__dirname, '..', 'public', 'vendor'), {
-  setHeaders: (res) => {
+  setHeaders: (res, filePath) => {
     res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin')
+    // In-app PDF viewer (STU-023): pdf.js renders fonts/images from blob:/data: URLs.
+    if (filePath.endsWith(path.join('pdfjs', 'viewer.html'))) {
+      res.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self'; worker-src 'self' blob:; " +
+        "img-src 'self' data: blob:; font-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'self'")
+    }
     res.setHeader('Cache-Control', 'public, max-age=604800, immutable') // versionless static libs — a week is safe
   },
 }))
@@ -115,7 +122,7 @@ app.use('/books', express.static(path.join(__dirname, '..', 'public', 'books'), 
 }))
 
 // ─── Routes ──────────────────────────────────────────────────────────────────
-app.use('/api', routes)
+app.use('/api', signJsonResponses, routes)
 
 // ─── Error handling (must come last) ─────────────────────────────────────────
 app.use(notFound)

@@ -9,9 +9,9 @@
 // put in constants.js. Nothing here invents a figure, a face or a backer.
 import React, { useState, useRef, useEffect, useMemo, useContext } from 'react';
 import {
-  View, ScrollView, Animated, Easing, StyleSheet, Modal, SafeAreaView,
-  Linking, LayoutAnimation, Platform, Image, Dimensions,
+  View, ScrollView, Animated, Easing, StyleSheet, Modal, Linking, LayoutAnimation, Platform, Image, Dimensions,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Line, Circle, Path, G, Polyline, Polygon, Defs, RadialGradient, Stop } from 'react-native-svg';
 import { Star, Plus, X, Check, Play, Sparkles, ArrowUpRight, UserRound, Medal, ChevronDown, Image as ImageIcon, HelpCircle, Wallet, Users, FileText, ArrowDown, CalendarDays, Mail, MessageCircle } from 'lucide-react-native';
 import { C, T, CONTENT, Wordmark } from './constants';

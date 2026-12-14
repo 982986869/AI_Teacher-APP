@@ -4,8 +4,9 @@
 // short video. A PLAY button is ALWAYS visible so the learner can jump in any time.
 import React, { useEffect, useRef, useState, useMemo } from 'react';
 import {
-  View, Text, StyleSheet, SafeAreaView, StatusBar, Platform, TouchableOpacity, Animated,
+  View, Text, StyleSheet, StatusBar, Platform, TouchableOpacity, Animated,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { attacks } from './arenaLogic';
 
 const DEMO_N = 4;
@@ -83,7 +84,6 @@ export default function ArenaHowToPlay({ onPlay, onExit }) {
   return (
     <SafeAreaView style={s.safe}>
       <StatusBar barStyle="light-content" backgroundColor="#0B0B0D" />
-      {Platform.OS === 'android' && <View style={{ height: 24, backgroundColor: '#0B0B0D' }} />}
 
       <View style={s.head}>
         <TouchableOpacity onPress={onExit} style={s.x} activeOpacity={0.85} accessibilityLabel="Back">

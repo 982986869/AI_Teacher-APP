@@ -38,10 +38,9 @@
 //   onBack()
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  View, Text, ScrollView, Pressable, StyleSheet, StatusBar, SafeAreaView, ActivityIndicator,
-  Animated, Easing,
+  View, Text, ScrollView, Pressable, StyleSheet, StatusBar, ActivityIndicator, Animated, Easing,
 } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import Svg, { Circle } from 'react-native-svg';
 import { Check, CircleAlert } from 'lucide-react-native';
@@ -284,7 +283,7 @@ export default function ChapterPracticeScreen({
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: TK.bg }}>
       <StatusBar barStyle="dark-content" backgroundColor={TK.card} />
-      <ScreenHeader
+      <ScreenHeader inset
         title={chapter.name || 'Chapter'}
         titleLines={2}
         subtitle={subtitle}

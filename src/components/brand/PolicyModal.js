@@ -20,6 +20,7 @@ import {
   View, Text, Modal, StyleSheet, ActivityIndicator, Pressable, Linking, Platform,
 } from 'react-native';
 import { WebView } from 'react-native-webview';
+import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { X } from 'lucide-react-native';
 import { COLORS, FONT_FAMILY, SPACING } from '../../theme/designSystem';
 
@@ -45,7 +46,10 @@ export default function PolicyModal({ visible, onClose, url, html, title = 'Priv
       onShow={handleShow}
       presentationStyle={Platform.OS === 'ios' ? 'pageSheet' : undefined}
     >
-      <View style={s.root}>
+      {/* STU-022: own safe-area provider (Android modals need one) so the header and
+          close X sit below the status bar instead of under it. */}
+      <SafeAreaProvider>
+      <SafeAreaView style={s.root} edges={['top', 'bottom']}>
         <View style={s.head}>
           <Text style={s.title} numberOfLines={1}>{title}</Text>
           <Pressable
@@ -63,6 +67,9 @@ export default function PolicyModal({ visible, onClose, url, html, title = 'Priv
           {!failed && (
             <WebView
               source={html ? { html } : { uri: url }}
+              // STU-022: the page is the full marketing site — hide its menu bar, footer,
+              // WhatsApp bubble and the h1 that repeats this sheet's own title.
+              injectedJavaScript={html ? undefined : EMBED_CSS_JS}
               onLoadEnd={() => setLoading(false)}
               onError={() => { setLoading(false); if (!html) setFailed(true); }}
               onHttpError={() => { setLoading(false); if (!html) setFailed(true); }}
@@ -93,10 +100,15 @@ export default function PolicyModal({ visible, onClose, url, html, title = 'Priv
             </View>
           )}
         </View>
-      </View>
+      </SafeAreaView>
+      </SafeAreaProvider>
     </Modal>
   );
 }
+
+const EMBED_CSS_JS = `(function(){var st=document.createElement('style');
+st.textContent='header,nav,footer,.whatsapp-icon,body>h1,main h1:first-of-type{display:none!important}body{padding:0 16px!important}';
+document.head.appendChild(st);})();true;`;
 
 const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: COLORS.background },

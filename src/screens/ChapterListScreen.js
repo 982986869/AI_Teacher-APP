@@ -3,14 +3,9 @@
 
 import React from 'react';
 import {
-  View,
-  Text,
-  ScrollView,
-  Pressable,
-  StyleSheet,
-  StatusBar,
-  SafeAreaView,
+  View, Text, ScrollView, Pressable, StyleSheet, StatusBar,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { S } from '../theme/studentUI';
 import { FONT } from '../constants/fonts';
 import { Ionicons } from '@expo/vector-icons';

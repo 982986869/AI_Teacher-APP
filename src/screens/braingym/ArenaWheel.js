@@ -4,8 +4,9 @@
 // (it turns white), then START launches that game. Each segment → a different game.
 import React, { useState, useRef, useEffect } from 'react';
 import {
-  View, Text, StyleSheet, SafeAreaView, StatusBar, Platform, TouchableOpacity, Dimensions, Animated, Easing,
+  View, Text, StyleSheet, StatusBar, Platform, TouchableOpacity, Dimensions, Animated, Easing,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { BG } from './palette';
 import Svg, { Path, Circle, Rect, Line, Polygon, G, Text as SvgText, TextPath, Defs } from 'react-native-svg';
 import { useAuth } from '../../context/AuthContext';
@@ -126,7 +127,6 @@ export default function ArenaWheel({ onStartGame, onTabPress, onBack }) {
   return (
     <SafeAreaView style={st.safe}>
       <StatusBar barStyle="light-content" backgroundColor="#0B0B0D" />
-      {Platform.OS === 'android' && <View style={{ height: 24, backgroundColor: '#0B0B0D' }} />}
 
       {/* header */}
       <View style={st.header}>

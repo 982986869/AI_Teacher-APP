@@ -3,8 +3,9 @@
 // any leak into the student dashboard while keeping the architecture role-ready.
 import React from 'react';
 import {
-  View, Text, StyleSheet, SafeAreaView, StatusBar, Platform, TouchableOpacity, ScrollView,
+  View, Text, StyleSheet, StatusBar, Platform, TouchableOpacity, ScrollView,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import LottieView from 'lottie-react-native';
 import { useAuth } from '../context/AuthContext';
 import FacultyCards from '../components/FacultyCards';
@@ -21,7 +22,6 @@ export default function RoleHomeScreen({ role = 'teacher' }) {
   return (
     <SafeAreaView style={st.safe}>
       <StatusBar barStyle="light-content" backgroundColor="#0B0B0D" />
-      {Platform.OS === 'android' && <View style={{ height: 24, backgroundColor: '#0B0B0D' }} />}
       <View style={st.top}>
         <Text style={st.hi}>{user?.name || 'Welcome'}</Text>
         <TouchableOpacity onPress={signOut} style={st.logout}><Text style={st.logoutTxt}>Log out</Text></TouchableOpacity>

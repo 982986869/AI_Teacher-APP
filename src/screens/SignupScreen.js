@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import {
-  View, Text, ScrollView, TouchableOpacity, Image, Alert,
-  StyleSheet, SafeAreaView, StatusBar,
+  View, Text, ScrollView, TouchableOpacity, Image, Alert, StyleSheet, StatusBar,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { User, Mail, Phone as PhoneIcon, Lock, Eye, EyeOff, Camera } from 'lucide-react-native';
 import * as ImagePicker from 'expo-image-picker';
 

@@ -1,8 +1,8 @@
 import React from 'react';
 import {
-  View, Text, StyleSheet, SafeAreaView,
-  TouchableOpacity, StatusBar, ScrollView,
+  View, Text, StyleSheet, TouchableOpacity, StatusBar, ScrollView,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '../../context/AuthContext';
 
 // "You're all set!" completion screen.

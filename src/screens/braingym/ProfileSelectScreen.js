@@ -29,9 +29,9 @@
 
 import React, { useRef, useEffect } from 'react';
 import {
-  View, Text, Image, StyleSheet, SafeAreaView, StatusBar, Platform,
-  TouchableOpacity, Animated, Easing,
+  View, Text, Image, StyleSheet, StatusBar, Platform, TouchableOpacity, Animated, Easing,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { ArrowRight } from 'lucide-react-native';
 import { useAuth } from '../../context/AuthContext';
 import { COLORS, FONT_FAMILY } from '../../theme/designSystem';
@@ -163,7 +163,6 @@ const ProfileSelectScreen = ({ onSelect }) => {
   return (
     <SafeAreaView style={s.safe}>
       <StatusBar barStyle="dark-content" backgroundColor={C.paper} />
-      {Platform.OS === 'android' && <View style={{ height: 24, backgroundColor: C.paper }} />}
 
       <View style={s.page}>
         <Animated.View style={{ opacity: head, transform: [{ translateY: headY }] }}>

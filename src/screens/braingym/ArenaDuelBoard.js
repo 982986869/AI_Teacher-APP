@@ -6,9 +6,9 @@
 // which replays it to decide the winner (anti-cheat).
 import React, { useEffect, useRef, useState, useMemo } from 'react';
 import {
-  View, Text, StyleSheet, SafeAreaView, StatusBar, Platform, TouchableOpacity, Dimensions, Animated,
+  View, Text, StyleSheet, StatusBar, Platform, TouchableOpacity, Dimensions, Animated,
 } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { legalMoves, MAX_TIME_MS } from './arenaLogic';
 import QuitConfirm from './QuitConfirm';
 
@@ -155,7 +155,6 @@ export default function ArenaDuelBoard({ match, onDone, onExit }) {
   return (
     <SafeAreaView style={st.safe}>
       <StatusBar barStyle="light-content" backgroundColor="#0B0B0D" />
-      {Platform.OS === 'android' && <View style={{ height: 24, backgroundColor: '#0B0B0D' }} />}
 
       <View style={st.head}>
         <TouchableOpacity onPress={() => setQuit(true)} style={st.x} activeOpacity={0.85} accessibilityLabel="Quit battle">

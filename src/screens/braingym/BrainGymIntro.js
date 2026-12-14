@@ -8,7 +8,8 @@
 //   there is no previous screen, in which case back on the first slide does nothing.
 
 import React, { useState, useRef, useEffect } from 'react';
-import { View, Text, StyleSheet, SafeAreaView, StatusBar, Platform, Pressable, Animated, Easing } from 'react-native';
+import { View, Text, StyleSheet, StatusBar, Platform, Pressable, Animated, Easing } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { pressSpring, PRESS_SCALE } from './motion';
 
 const BRAND = 'Brain Gym';   // ← rename the feature here
@@ -143,7 +144,6 @@ const BrainGymIntro = ({ onDone, onBack }) => {
   return (
     <SafeAreaView style={s.safe}>
       <StatusBar barStyle="light-content" backgroundColor="#0E0E10" />
-      {Platform.OS === 'android' && <View style={{ height: 24, backgroundColor: '#0E0E10' }} />}
 
       <View style={s.arc} />
 

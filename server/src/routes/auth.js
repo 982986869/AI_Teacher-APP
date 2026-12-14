@@ -4,7 +4,7 @@ const express = require('express')
 const { Router } = require('express')
 const multer = require('multer')
 const { body } = require('express-validator')
-const { register, login, googleAuth, me, updateProfile, uploadPhoto, deleteAccount } = require('../controllers/auth.controller')
+const { register, login, googleAuth, me, updateProfile, uploadPhoto, deleteAccount, setParentPin, verifyParentPin } = require('../controllers/auth.controller')
 const { forgotPassword, resetWithCode } = require('../controllers/passwordReset.controller')
 const { showResetPage, submitReset } = require('../controllers/resetPage.controller')
 const { authenticate } = require('../middleware/auth')
@@ -183,6 +183,9 @@ router.post('/photo',    authenticate,  photoUpload.single('file'), uploadPhoto)
 // Account deletion. DELETE on /me because it acts on the caller and nobody else —
 // there is no :id form, so one student can never delete another's account.
 router.delete('/me',     authenticate,  deleteAccount)
+// STU-021: parent PIN that gates a student's switch to the Parent view.
+router.post('/parent-pin',        authenticate, codeLimit, setParentPin)
+router.post('/parent-pin/verify', authenticate, codeLimit, verifyParentPin)
 
 // Undoing that deletion, within the grace period. All three are deliberately public:
 // the whole point is that the caller cannot sign in, so requiring a token would make

@@ -45,6 +45,55 @@ async function fetchScopeUser(id) {
   return rows && rows[0]
 }
 
+// STU-021: whether a parent PIN is set — the hash itself never leaves the server.
+// Separate, fail-soft query so a server deployed before parent_pin.sql still logs in;
+// a wrong `false` only makes the app offer "set", which answers 409 and flips to verify.
+async function withPinFlag(user) {
+  if (!user) return user
+  try {
+    const rows = await db.$queryRawUnsafe(
+      'SELECT parent_pin_hash IS NOT NULL AS "has" FROM "users" WHERE id = $1::uuid LIMIT 1', user.id,
+    )
+    user.hasParentPin = !!(rows[0] && rows[0].has)
+  } catch (_) { user.hasParentPin = false }
+  return user
+}
+
+async function readPinHash(userId) {
+  const rows = await db.$queryRawUnsafe('SELECT parent_pin_hash FROM "users" WHERE id = $1::uuid LIMIT 1', userId)
+  return rows[0] ? rows[0].parent_pin_hash : null
+}
+
+const PIN_RE = /^\d{4}$/
+
+// POST /api/auth/parent-pin { pin, currentPin? } — set, or change (needs the current PIN).
+async function setParentPin(req, res, next) {
+  try {
+    const { pin, currentPin } = req.body || {}
+    if (!PIN_RE.test(String(pin || ''))) return ApiResponse.error(res, 'PIN must be exactly 4 digits', 422)
+    const existing = await readPinHash(req.user.id)
+    if (existing) {
+      if (currentPin == null) return ApiResponse.error(res, 'A parent PIN is already set', 409)
+      if (!(await bcrypt.compare(String(currentPin), existing))) return ApiResponse.error(res, 'Current PIN is incorrect', 401)
+    }
+    const hash = await bcrypt.hash(String(pin), 12)
+    await db.$executeRawUnsafe('UPDATE "users" SET parent_pin_hash = $1 WHERE id = $2::uuid', hash, req.user.id)
+    return ApiResponse.success(res, { hasParentPin: true }, 'Parent PIN saved')
+  } catch (err) { next(err) }
+}
+
+// POST /api/auth/parent-pin/verify { pin } — rate limited in routes/auth.js.
+async function verifyParentPin(req, res, next) {
+  try {
+    const pin = String((req.body && req.body.pin) || '')
+    const existing = await readPinHash(req.user.id)
+    if (!existing || !PIN_RE.test(pin) || !(await bcrypt.compare(pin, existing))) {
+      return ApiResponse.error(res, 'Incorrect PIN', 401)
+    }
+    return ApiResponse.success(res, { ok: true })
+  } catch (err) { next(err) }
+}
+
 // A student who never picks a profile photo still gets a real, distinct-looking
 // avatar instead of a bare initial — a free deterministic avatar image, seeded by
 // the user's own id. Fetched once and saved to our own uploads, so the app never
@@ -208,7 +257,7 @@ async function login(req, res, next) {
     if (await isSoftDeleted(user.id)) return next(deactivated())
 
     const { passwordHash: _omit, ...safeUser } = user
-    const full = await ensurePhoto((await fetchScopeUser(user.id)) || safeUser)
+    const full = await withPinFlag(await ensurePhoto((await fetchScopeUser(user.id)) || safeUser)) // STU-021
 
     // Login history for the activity dashboard. Recorded HERE rather than from the
     // client so it cannot be skipped, replayed or backdated by the app — the server
@@ -285,7 +334,7 @@ async function googleAuth(req, res, next) {
       })
     }
 
-    const full = await ensurePhoto((await fetchScopeUser(user.id)) || user)
+    const full = await withPinFlag(await ensurePhoto((await fetchScopeUser(user.id)) || user)) // STU-021
 
     // Same login history as the password path — without this, every Google user
     // shows a blank sign-in record on the activity dashboard. `isNewUser` separates
@@ -313,7 +362,7 @@ async function googleAuth(req, res, next) {
 // ─── Me ──────────────────────────────────────────────────────────────────────
 
 async function me(req, res) {
-  const user = await ensurePhoto(req.user)
+  const user = await withPinFlag(await ensurePhoto(req.user)) // STU-021: hasParentPin, never the hash
   // The app gates its Support tab and its reply/resolve buttons on this list. It is the
   // server's copy of the role map, never a second one kept in the app — a new role or a
   // regranted permission must not need an app release.
@@ -368,7 +417,7 @@ async function updateProfile(req, res, next) {
     vals.push(req.user.id)
     await db.$executeRawUnsafe(`UPDATE "users" SET ${sets.join(', ')} WHERE id = $${vals.length}::uuid`, ...vals)
 
-    const user = await fetchScopeUser(req.user.id)
+    const user = await withPinFlag(await fetchScopeUser(req.user.id)) // STU-021: keep hasParentPin on the stored user
     return ApiResponse.success(res, { user, scope: deriveScope(user) }, 'Profile updated')
   } catch (err) {
     next(err)
@@ -392,7 +441,7 @@ async function uploadPhoto(req, res, next) {
     const url = await uploadImage(req.file.buffer, { contentType: mime, originalName: req.file.originalname, folder: 'avatars' })
     await db.$executeRawUnsafe(`UPDATE "users" SET "photo_url" = $1 WHERE id = $2::uuid`, url, req.user.id)
 
-    const user = await fetchScopeUser(req.user.id)
+    const user = await withPinFlag(await fetchScopeUser(req.user.id)) // STU-021
     return ApiResponse.success(res, { user, scope: deriveScope(user) }, 'Profile photo updated')
   } catch (err) {
     next(err)
@@ -455,4 +504,4 @@ async function deleteAccount(req, res, next) {
   }
 }
 
-module.exports = { register, login, googleAuth, me, updateProfile, uploadPhoto, deleteAccount }
+module.exports = { register, login, googleAuth, me, updateProfile, uploadPhoto, deleteAccount, setParentPin, verifyParentPin }

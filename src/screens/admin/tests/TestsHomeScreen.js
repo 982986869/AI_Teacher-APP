@@ -14,7 +14,8 @@
 // (SubjectRow/TestCard/ClassChips) plus the already-dark `../ui/kit` primitives
 // (AdminHeader/AdminSearchBar/ChipRow/AdminSegmented), same recipe as AdminHomeScreen.js.
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { View, Text, ScrollView, SafeAreaView, StatusBar, ActivityIndicator, Pressable, Alert, RefreshControl } from 'react-native';
+import { View, Text, ScrollView, StatusBar, ActivityIndicator, Pressable, Alert, RefreshControl } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import { Pencil, Copy, Eye, Send, Archive, RotateCcw, Trash2, ListChecks, Plus, ChevronRight, EllipsisVertical } from 'lucide-react-native';
 import {

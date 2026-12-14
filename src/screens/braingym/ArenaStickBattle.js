@@ -5,8 +5,9 @@
 // Matches the ArenaFlipBattle pattern (howto → game → reward).
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import {
-  View, Text, StyleSheet, SafeAreaView, StatusBar, Platform, TouchableOpacity, Animated, Easing, Vibration,
+  View, Text, StyleSheet, StatusBar, Platform, TouchableOpacity, Animated, Easing, Vibration,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { tokensFor, buildRun } from './stickLogic';
 import PracticeReward from './PracticeReward';
 import { pressSpring, PRESS_SCALE } from './motion';
@@ -158,7 +159,6 @@ function StickHowTo({ onPlay, onExit }) {
   return (
     <SafeAreaView style={st.safe}>
       <StatusBar barStyle="light-content" backgroundColor="#0B0B0D" />
-      {Platform.OS === 'android' && <View style={{ height: 24, backgroundColor: '#0B0B0D' }} />}
       <View style={st.head}>
         <PressBtn onPress={onExit} style={st.x} activeOpacity={0.85} accessibilityLabel="Close"><Text style={st.xTxt}>✕</Text></PressBtn>
         <Text style={st.headTitle}>MATCHSTICKS</Text>
@@ -247,7 +247,6 @@ function StickGame({ onExit, onGameOver }) {
   return (
     <SafeAreaView style={st.safe}>
       <StatusBar barStyle="light-content" backgroundColor="#0B0B0D" />
-      {Platform.OS === 'android' && <View style={{ height: 24, backgroundColor: '#0B0B0D' }} />}
       <View style={st.head}>
         <PressBtn onPress={onExit} style={st.x} activeOpacity={0.85} accessibilityLabel="Close"><Text style={st.xTxt}>✕</Text></PressBtn>
         <Text style={st.headTitle}>MATCHSTICKS</Text>

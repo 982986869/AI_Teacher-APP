@@ -90,20 +90,30 @@ async function getSubtopicTest(subtopicId) {
 }
 
 // ─── Submit: grade answers → accuracy / completion / score ────────────────────
-// answers = [{ questionId, optionId }]
+// answers = [{ questionId, optionId }] or { [questionId]: optionId }
+// STU-006: the app sends the object form; mapping it as an array threw -> 500.
+function normaliseAnswers(answers) {
+  if (Array.isArray(answers)) return answers
+  return Object.entries(answers || {}).map(([questionId, optionId]) => ({ questionId, optionId }))
+}
+
+// subtopicId null (STU-006: Full Chapter Test) = grade the answered question ids.
 async function gradeSubmission(subtopicId, answers) {
+  answers = normaliseAnswers(answers)
+  const ids = answers.map((a) => String(a.questionId)).filter((id) => /^\d+$/.test(id)).map((id) => BigInt(id))
   const rows = await db.mcq_questions.findMany({
-    where: { subtopic_id: BigInt(subtopicId) },
-    select: { id: true, correct_option_id: true },
+    where: subtopicId != null ? { subtopic_id: BigInt(subtopicId) } : { id: { in: ids } },
+    select: { id: true, correct_option_id: true, subtopic_id: true },
   })
   if (!rows.length) return null
   const correctMap = new Map(
     rows.map((r) => [String(r.id), r.correct_option_id != null ? String(r.correct_option_id) : null])
   )
+  const subtopicMap = new Map(rows.map((r) => [String(r.id), r.subtopic_id]))
   const total = rows.length
   let attempted = 0
   let correct = 0
-  const results = (answers || []).map((a) => {
+  const results = answers.filter((a) => correctMap.has(String(a.questionId))).map((a) => {
     const qid = String(a.questionId)
     const sel = a.optionId != null ? String(a.optionId) : null
     if (sel != null) attempted++
@@ -115,6 +125,7 @@ async function gradeSubmission(subtopicId, answers) {
       selectedOptionId: a.optionId != null ? Number(a.optionId) : null,
       correctOptionId: correctId != null ? Number(correctId) : null,
       isCorrect,
+      subtopicId: num(subtopicMap.get(qid)), // STU-006: each row keeps its own question's subtopic
     }
   })
   const pct = (n, d) => (d ? Math.round((n / d) * 10000) / 100 : 0)
@@ -157,7 +168,7 @@ async function submitTest(userId, subtopicId, answers) {
     attempted.forEach((r, i) => {
       const b = i * 5
       tuples.push(`($${b + 1}::uuid,$${b + 2}::bigint,$${b + 3}::bigint,$${b + 4}::bigint,$${b + 5}::boolean,now())`)
-      params.push(userId, r.questionId, subtopicId, r.selectedOptionId, r.isCorrect)
+      params.push(userId, r.questionId, r.subtopicId, r.selectedOptionId, r.isCorrect)
     })
     await db.$executeRawUnsafe(
       `insert into mcq_attempts (user_id, question_id, subtopic_id, selected_option_id, is_correct, updated_at)
@@ -202,4 +213,4 @@ async function getProgress(subjectSlug, chapterSlug, userId, classLevel = null) 
   return { chapter: { total, answered, score: pct(correct, answered) }, subtopics }
 }
 
-module.exports = { listChaptersWithContent, listSubtopics, getSubtopicTest, getChapterTest, gradeSubmission, submitTest, getProgress }
+module.exports = { listChaptersWithContent, listSubtopics, getSubtopicTest, getChapterTest, gradeSubmission, submitTest, getProgress, normaliseAnswers }

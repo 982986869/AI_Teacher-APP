@@ -112,6 +112,22 @@ async function getResults(userId, classLevel = null, period = 'week', offset = 0
          (SELECT coalesce(sum(correct_count * 100.0 / graded_count), 0) FROM offline_test_attempts
             WHERE user_id = $1::uuid AND graded_count > 0
               AND ($2::timestamptz IS NULL OR (created_at >= $2 AND created_at < $3))) AS "offPctSum",
+         -- STU-006: MCQ practice sittings, grouped exactly like the 'Practice' rows of
+         -- the Recent list below (one subtopic on one day), so the counts agree.
+         (SELECT count(*)::int FROM (
+            SELECT 1 FROM mcq_attempts a
+              JOIN subtopics st ON st.id = a.subtopic_id
+              JOIN chapters ch ON ch.id = st.chapter_id
+              JOIN subjects sub ON sub.id = ch.subject_id
+             WHERE a.user_id = $1::uuid AND ($2::timestamptz IS NULL OR (a.updated_at >= $2 AND a.updated_at < $3))
+             GROUP BY st.id, a.updated_at::date) p) AS "mcqCount",
+         (SELECT coalesce(sum(pct), 0) FROM (
+            SELECT count(*) FILTER (WHERE a.is_correct) * 100.0 / count(*) AS pct FROM mcq_attempts a
+              JOIN subtopics st ON st.id = a.subtopic_id
+              JOIN chapters ch ON ch.id = st.chapter_id
+              JOIN subjects sub ON sub.id = ch.subject_id
+             WHERE a.user_id = $1::uuid AND ($2::timestamptz IS NULL OR (a.updated_at >= $2 AND a.updated_at < $3))
+             GROUP BY st.id, a.updated_at::date) p) AS "mcqPctSum",
          (
            (SELECT coalesce(sum(time_taken_sec), 0)::int FROM mock_test_attempts
               WHERE user_id = $1::uuid AND ($2::timestamptz IS NULL OR (created_at >= $2 AND created_at < $3)))
@@ -315,9 +331,10 @@ async function getResults(userId, classLevel = null, period = 'week', offset = 0
   // Both online-test flows are one number to the student — they sat "an online test";
   // which table it landed in is our plumbing, not their concept.
   const onlineCount = Number(o.otCount || 0) + Number(o.offCount || 0)
-  const testsTaken = mockCount + quizCount + onlineCount
+  const practiceCount = Number(o.mcqCount || 0) // STU-006: practice sittings count too
+  const testsTaken = mockCount + quizCount + onlineCount + practiceCount
   const pctSum = Number(o.mockPctSum || 0) + Number(o.quizPctSum || 0)
-                 + Number(o.otPctSum || 0) + Number(o.offPctSum || 0)
+                 + Number(o.otPctSum || 0) + Number(o.offPctSum || 0) + Number(o.mcqPctSum || 0)
   const avgScore = testsTaken > 0 ? Math.round(pctSum / testsTaken) : 0
   const studySeconds = Number(o.studySeconds || 0)
 
@@ -361,6 +378,7 @@ async function getResults(userId, classLevel = null, period = 'week', offset = 0
       mocks: mockCount,
       quizzes: quizCount,
       online: onlineCount,
+      practice: practiceCount,
       avgScore,
       studySeconds,
       studyHours: Math.round((studySeconds / 3600) * 10) / 10,

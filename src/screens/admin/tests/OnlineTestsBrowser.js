@@ -4,7 +4,8 @@
 // content managed. Read-heavy: browse + delete (imported content has no draft/publish). Rendered
 // inside the Tests tab under the Mock/Online toggle. Self-contained breadcrumb state.
 import React, { useState, useEffect, useCallback } from 'react';
-import { View, Text, Image, ScrollView, SafeAreaView, StatusBar, ActivityIndicator, Pressable, Alert, RefreshControl } from 'react-native';
+import { View, Text, Image, ScrollView, StatusBar, ActivityIndicator, Pressable, Alert, RefreshControl } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { ChevronRight, EllipsisVertical, Trash2, FileText, CircleCheck } from 'lucide-react-native';
 import { FONT } from '../../../constants/fonts';
 import { TK, ScreenHeader, SubjectRow, ChapterRow } from '../../../components/testCardKit';
@@ -92,7 +93,7 @@ export default function OnlineTestsBrowser({ navigation, mode, setMode }) {
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: TK.bg }}>
         <StatusBar barStyle="dark-content" backgroundColor={TK.card} />
-        <ScreenHeader title={cur.test.name} subtitle={cls != null ? `Class ${cls} · Online Test` : 'Online Test'} onBack={back} />
+        <ScreenHeader inset title={cur.test.name} subtitle={cls != null ? `Class ${cls} · Online Test` : 'Online Test'} onBack={back} />
         {detail.loading ? <Loading /> : detail.error ? <ErrState msg={detail.error} onRetry={() => openDetail(cur.test)} /> : (
           <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }} showsVerticalScrollIndicator={false}>
             <Text style={{ color: TK.textMuted, fontFamily: FONT.extrabold, fontSize: 12, letterSpacing: 0.4, marginBottom: 10 }}>
@@ -141,7 +142,7 @@ export default function OnlineTestsBrowser({ navigation, mode, setMode }) {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: TK.bg }}>
       <StatusBar barStyle="dark-content" backgroundColor={TK.card} />
-      <ScreenHeader title={title} subtitle={subtitle} onBack={cur.level === 'subjects' ? undefined : back} />
+      <ScreenHeader inset title={title} subtitle={subtitle} onBack={cur.level === 'subjects' ? undefined : back} />
       {cur.level === 'subjects' && <TestModeToggle mode={mode} onChange={setMode} />}
       {cur.level === 'subjects' && classes.length > 0 && <ClassSelector classes={classes} value={cls} onChange={pickClass} />}
       <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: 28 }} showsVerticalScrollIndicator={false}

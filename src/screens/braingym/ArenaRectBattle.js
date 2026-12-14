@@ -5,8 +5,9 @@
 // Server-authoritative result via the per-round move logs; offline fallback if needed.
 import React, { useEffect, useRef, useState, useCallback, useMemo } from 'react';
 import {
-  View, Text, StyleSheet, SafeAreaView, StatusBar, Platform, TouchableOpacity, Animated, Easing, Dimensions, Vibration,
+  View, Text, StyleSheet, StatusBar, Platform, TouchableOpacity, Animated, Easing, Dimensions, Vibration,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Circle, Line } from 'react-native-svg';
 import { useAuth } from '../../context/AuthContext';
 import { matchmakeArena, submitArenaResult, abandonMatch } from '../../api/arenaApi';
@@ -68,7 +69,6 @@ function CenteredScreen({ children, onExit }) {
   return (
     <SafeAreaView style={s.safe}>
       <StatusBar barStyle="light-content" backgroundColor="#0B0B0D" />
-      {Platform.OS === 'android' && <View style={{ height: 24, backgroundColor: '#0B0B0D' }} />}
       {onExit && (
         <View style={s.topbar}>
           <PressBtn onPress={onExit} style={s.x} activeOpacity={0.85} accessibilityLabel="Close"><Text style={s.xTxt}>✕</Text></PressBtn>
@@ -87,7 +87,6 @@ function VS({ oppName, meName }) {
   return (
     <SafeAreaView style={s.safe}>
       <StatusBar barStyle="light-content" backgroundColor="#0B0B0D" />
-      {Platform.OS === 'android' && <View style={{ height: 24, backgroundColor: '#0B0B0D' }} />}
       <View style={s.vsWrap}>
         <View style={s.vsTop}><Text style={s.vsName}>{oppName}</Text><Face bg="#E0509A" emoji="😌" size={86} /></View>
         <Animated.View style={[s.vsBadge, { transform: [{ scale }] }]}><Text style={s.vsTxt}>VS</Text></Animated.View>
@@ -105,7 +104,6 @@ function RoundCounter({ n, oppName, meName }) {
   return (
     <SafeAreaView style={s.safe}>
       <StatusBar barStyle="light-content" backgroundColor="#0B0B0D" />
-      {Platform.OS === 'android' && <View style={{ height: 24, backgroundColor: '#0B0B0D' }} />}
       <View style={s.vsWrap}>
         <View style={s.vsTop}><Text style={s.vsName}>{oppName}</Text><Face bg="#E0509A" emoji="😌" size={70} /></View>
         <View style={s.line} />
@@ -148,7 +146,6 @@ function GameOver({ winner, oppName, meName }) {
   return (
     <SafeAreaView style={s.safe}>
       <StatusBar barStyle="light-content" backgroundColor="#0B0B0D" />
-      {Platform.OS === 'android' && <View style={{ height: 24, backgroundColor: '#0B0B0D' }} />}
       <View style={s.vsWrap}>
         <View style={s.vsTop}><Text style={s.vsName}>{oppName}</Text><Face bg="#E0509A" emoji="😔" size={70} /></View>
         <Animated.View style={{ alignItems: 'center', justifyContent: 'center', transform: [{ scale }, { translateX: tx }] }}>
@@ -194,7 +191,6 @@ function RectHowTo({ onPlay, onExit }) {
   return (
     <SafeAreaView style={s.safe}>
       <StatusBar barStyle="light-content" backgroundColor="#0B0B0D" />
-      {Platform.OS === 'android' && <View style={{ height: 24, backgroundColor: '#0B0B0D' }} />}
       <View style={s.topbar}>
         <PressBtn onPress={onExit} style={s.x} activeOpacity={0.85} accessibilityLabel="Close"><Text style={s.xTxt}>✕</Text></PressBtn>
         <Text style={s.htTitle}>RECTANGLE IT</Text>

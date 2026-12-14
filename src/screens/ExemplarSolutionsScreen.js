@@ -1,11 +1,8 @@
 import React from 'react';
 import {
-  View,
-  Text,
-  TouchableOpacity,
-  SafeAreaView,
-  StyleSheet,
+  View, Text, TouchableOpacity, StyleSheet,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import physicsChapters from '../data/physicsChapters';
 
 // Same template (Image 1) for EVERY chapter.

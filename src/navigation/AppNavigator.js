@@ -122,9 +122,11 @@ const AppNavigator = () => {
     // admin can make an account a teacher, so reaching this means an admin granted it.
     // Never leaks into the student app; kept separate from the admin path above.
     screen = <Stack.Screen name="TeacherApp" getComponent={SCREENS.TeacherApp} />;
-  } else if (justLoggedIn && !gymDone) {
+  } else if (justLoggedIn && !gymDone && !hasOnboarded) {
     // Student can only see their own student dashboard — no parent view switching.
     // Brain Gym onboarding runs first for new logins.
+    // STU-018: the Brain Gym intro is for a new account only; it used to replay on
+    // every login. The daily workout wheel below still runs per login.
     screen = (
       <Stack.Screen name="BrainGym">
         {props => {

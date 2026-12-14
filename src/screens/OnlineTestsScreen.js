@@ -11,8 +11,9 @@
 // exist in src/data. If you haven't added a subject yet, comment out its import
 // and its entry in SUBJECTS below.
 
-import React, { useState, useEffect } from 'react';
-import { View, Text, ScrollView, Pressable, StyleSheet, StatusBar, SafeAreaView, ActivityIndicator, TextInput } from 'react-native';
+import React, { useState, useEffect, useRef } from 'react';
+import { View, Text, ScrollView, Pressable, StyleSheet, StatusBar, ActivityIndicator, TextInput, BackHandler } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { S } from '../theme/studentUI';
 import { FONT } from '../constants/fonts';
 
@@ -358,40 +359,67 @@ function OnlineTestsDrillDown({ onBack, onStartTest = () => {}, selectedClass })
   const [c12Chapters, setC12Chapters] = useState({ physics: [], chemistry: [], maths: [] });
   const [c6Maths, setC6Maths] = useState([]);
   const [apiQuestions, setApiQuestions] = useState({ loading: false, list: [] });
+  // STU-017: a failed fetch shows "Couldn't load" + Retry, not an empty list.
+  const [listErr, setListErr] = useState(false);
+  const [qErr, setQErr] = useState(false);
+  const [reload, setReload] = useState(0);
   const SUBJECTS = buildSubjects(selectedClass, c12Chapters, c6Maths);
+
+  // STU-015/016: hardware Back steps chapter → subject → out, like the header's Back.
+  // Registered once, so a test opened on top (TestQuestionScreen) still handles it first.
+  const backRef = useRef(null);
+  backRef.current = () => { if (chapter) setChapter(null); else if (subject) setSubject(null); else onBack(); return true; };
+  useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => backRef.current());
+    return () => sub.remove();
+  }, []);
 
   useEffect(() => {
     if (!isClass12) { setC12Chapters({ physics: [], chemistry: [], maths: [] }); return undefined; }
     let alive = true;
+    let failed = false;
+    const fail = () => { failed = true; return []; };
+    setListErr(false);
     const norm = (chs) => (chs || []).map((c) => ({ id: c.slug, name: c.name, slug: c.slug }));
     Promise.all([
-      getChapters('physics', 'online_test', 12).catch(() => []),
-      getChapters('chemistry', 'online_test', 12).catch(() => []),
-      getChapters('mathematics', 'online_test', 12).catch(() => []),
-    ]).then(([p, c, m]) => { if (alive) setC12Chapters({ physics: norm(p), chemistry: norm(c), maths: norm(m) }); });
+      getChapters('physics', 'online_test', 12).catch(fail),
+      getChapters('chemistry', 'online_test', 12).catch(fail),
+      getChapters('mathematics', 'online_test', 12).catch(fail),
+    ]).then(([p, c, m]) => { if (alive) { setC12Chapters({ physics: norm(p), chemistry: norm(c), maths: norm(m) }); setListErr(failed); } });
     return () => { alive = false; };
-  }, [isClass12]);
+  }, [isClass12, reload]);
 
   // Class 6 Maths (Ganita Prakash) online-test chapters (DB-backed).
   useEffect(() => {
     if (selectedClass !== 'Class 6') { setC6Maths([]); return undefined; }
     let alive = true;
+    setListErr(false);
     const norm = (chs) => (chs || []).map((c) => ({ id: c.slug, name: c.name, slug: c.slug }));
     getChapters('maths-ganita-prakash', 'online_test', 6)
       .then((chs) => { if (alive) setC6Maths(norm(chs)); })
-      .catch(() => { if (alive) setC6Maths([]); });
+      .catch(() => { if (alive) { setC6Maths([]); setListErr(true); } });
     return () => { alive = false; };
-  }, [selectedClass]);
+  }, [selectedClass, reload]);
 
   useEffect(() => {
     if (!subject?.online12 || !chapter) return undefined;
     let alive = true;
-    setApiQuestions({ loading: true, list: [] });
+    setApiQuestions({ loading: true, list: [] }); setQErr(false);
     getQuestionsByPath(subject.apiSlug, chapter.slug, 'online_test', classNum)
       .then((qs) => { if (alive) setApiQuestions({ loading: false, list: (qs || []).map(normalizeApiQuestion) }); })
-      .catch(() => { if (alive) setApiQuestions({ loading: false, list: [] }); });
+      .catch(() => { if (alive) { setApiQuestions({ loading: false, list: [] }); setQErr(true); } });
     return () => { alive = false; };
-  }, [subject, chapter]);
+  }, [subject, chapter, reload]);
+
+  const LoadError = () => (
+    <View style={{ paddingVertical: 48, alignItems: 'center', gap: 6 }}>
+      <Text style={s.subjectName}>Couldn't load.</Text>
+      <Text style={{ color: C.textMuted, fontSize: 14 }}>Check your internet connection.</Text>
+      <Pressable onPress={() => setReload((n) => n + 1)} style={s.retryBtn} accessibilityRole="button">
+        <Text style={s.retryTxt}>Retry</Text>
+      </Pressable>
+    </View>
+  );
 
   const Header = ({ title, subtitle }) => (
     <View style={s.header}>
@@ -411,6 +439,7 @@ function OnlineTestsDrillDown({ onBack, onStartTest = () => {}, selectedClass })
         <StatusBar barStyle="dark-content" backgroundColor={C.headerMint} />
         <Header title="Online Tests" subtitle="Pick a subject, then a chapter" />
         <ScrollView contentContainerStyle={s.body} showsVerticalScrollIndicator={false}>
+          {listErr && <LoadError />}
           {SUBJECTS.map((subj, si) => (
             <Pressable key={`${subj.key}-${si}`} style={s.subjectCard} onPress={() => setSubject(subj)}>
               <View style={[s.subjectIcon, { backgroundColor: subj.tile }]}>
@@ -455,7 +484,8 @@ function OnlineTestsDrillDown({ onBack, onStartTest = () => {}, selectedClass })
         <StatusBar barStyle="dark-content" backgroundColor={C.headerMint} />
         <Header title={chapter.name} subtitle="Start the chapter test" />
         <ScrollView contentContainerStyle={s.body} showsVerticalScrollIndicator={false}>
-          {tests.length === 0 && (
+          {qErr && <LoadError />}
+          {tests.length === 0 && !qErr && (
             <View style={{ paddingVertical: 48, alignItems: 'center' }}>
               <Text style={{ color: C.textMuted, fontSize: 14 }}>No questions available yet.</Text>
             </View>
@@ -491,6 +521,7 @@ function OnlineTestsDrillDown({ onBack, onStartTest = () => {}, selectedClass })
       <StatusBar barStyle="dark-content" backgroundColor={C.headerMint} />
       <Header title={subject.name} subtitle={`${subject.chapters.length} chapters \u00B7 tap one to start`} />
       <ScrollView contentContainerStyle={s.body} showsVerticalScrollIndicator={false}>
+        {listErr && subject.chapters.length === 0 && <LoadError />}
         {subject.chapters.map((ch, i) => (
           <Pressable
             key={`${ch.id}-${i}`}
@@ -546,6 +577,8 @@ const s = StyleSheet.create({
   testSub: { fontSize: 12, color: C.textMuted, marginTop: 2, fontFamily: FONT.semibold },
 
   chevron: { fontSize: 24, color: S.faint, fontFamily: FONT.regular, marginLeft: 8 },
+  retryBtn: { marginTop: 10, borderWidth: 1.5, borderColor: C.mint, borderRadius: 10, paddingVertical: 9, paddingHorizontal: 22 },
+  retryTxt: { color: C.mint, fontFamily: FONT.bold },
 });
 
 // ── flat Class-11 card list styles ────────────────────────────────────────────

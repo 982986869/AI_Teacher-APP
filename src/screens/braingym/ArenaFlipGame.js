@@ -5,9 +5,9 @@
 // reward. A small round button bottom-right resets the board. "?" shows the goal.
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import {
-  View, Text, StyleSheet, SafeAreaView, StatusBar, Platform, TouchableOpacity, Dimensions, Animated, Easing,
+  View, Text, StyleSheet, StatusBar, Platform, TouchableOpacity, Dimensions, Animated, Easing,
 } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FLIP_N, flipAt, allUp, scrambleFlip, hintCellFor } from './arenaLogic';
 import { initSounds, playSound } from '../../utils/sound';
 import QuitConfirm from './QuitConfirm';
@@ -140,7 +140,6 @@ export default function ArenaFlipGame({ onExit, onGameOver }) {
   return (
     <SafeAreaView style={s.safe}>
       <StatusBar barStyle="light-content" backgroundColor="#0B0B0D" />
-      {Platform.OS === 'android' && <View style={{ height: 24, backgroundColor: '#0B0B0D' }} />}
 
       <View style={s.head}>
         <TouchableOpacity onPress={() => setQuit(true)} style={s.icon} activeOpacity={0.85} accessibilityLabel="Quit"><Text style={s.iconTxt}>✕</Text></TouchableOpacity>

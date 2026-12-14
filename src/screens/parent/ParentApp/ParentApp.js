@@ -4,7 +4,8 @@
 // loads Poppins, uses AuthContext, real getParentReport() + linkChild() gate, with
 // skeleton/error/empty states. Sessions/tutor is a UI-only preview (no backend yet).
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { View, SafeAreaView, Alert, Modal, Linking, Platform } from 'react-native';
+import { View, Alert, Modal, Linking, Platform } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import {
   useFonts,

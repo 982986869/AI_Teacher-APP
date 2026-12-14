@@ -11,7 +11,8 @@
 // own local dark Header/SearchField/ClassChips/SubjectRow instead (same pattern as
 // AdminHomeScreen.js's local DK reskin).
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { View, Text, ScrollView, SafeAreaView, StatusBar, ActivityIndicator, Pressable, RefreshControl, TextInput } from 'react-native';
+import { View, Text, ScrollView, StatusBar, ActivityIndicator, Pressable, RefreshControl, TextInput } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import { getAdminResourceSubjects, getAdminResourceClasses } from '../../../api/adminApi';
 import { FONT } from '../../../constants/fonts';

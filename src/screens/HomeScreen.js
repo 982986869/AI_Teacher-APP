@@ -23,7 +23,7 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import {
   View, Text, StyleSheet, ScrollView, StatusBar, Animated,
-  Easing, RefreshControl, Pressable, Image, Alert,
+  Easing, RefreshControl, Pressable, Image, Alert, BackHandler, ToastAndroid,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
@@ -33,7 +33,7 @@ import { onAITeacherRequest } from '../navigation/aiTeacherLauncher';
 import Svg, { Circle } from 'react-native-svg';
 import { LinearGradient } from 'expo-linear-gradient';
 import {
-  Bell, Settings, Play, Sparkles, CircleCheck, MessageCircle, Swords, Megaphone, X,
+  Settings, Play, Sparkles, CircleCheck, MessageCircle, Swords, Megaphone, X,
   CircleAlert, TrendingUp, Target, Clock, Brain, ArrowRight, ChevronRight, Users, BookOpen,
 } from 'lucide-react-native';
 // The illustrated AI Teacher on the lesson card (2026-11 home mock). Pixabay image
@@ -430,6 +430,28 @@ const HomeScreen = () => {
     return unsub;
   }, [navigation]);
 
+  // STU-001 / STU-016: hardware Back. An open in-place overlay closes exactly as its
+  // own back button would; with none open, Back needs a second press within 2s to
+  // exit. A lesson's player registers its own listener later, so it wins while live.
+  // Read through a ref so the listener is added once per focus: re-adding it on every
+  // render would put it ahead of the player's.
+  const lastBackAt = useRef(0);
+  const onBackRef = useRef(null);
+  onBackRef.current = () => {
+    if (showAITeacher) { setShowAITeacher(false); load(true); return true; }
+    if (showBrainGym) { setShowBrainGym(false); load(true); return true; }
+    if (showActivities) { setShowActivities(false); load(true); return true; }
+    if (showBooks) { setShowBooks(false); load(true); mine.load(); return true; }
+    if (Date.now() - lastBackAt.current < 2000) { BackHandler.exitApp(); return true; }
+    lastBackAt.current = Date.now();
+    ToastAndroid.show('Press back again to exit', ToastAndroid.SHORT);
+    return true;
+  };
+  useFocusEffect(useCallback(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => onBackRef.current());
+    return () => sub.remove();
+  }, []));
+
   // Feature flags — a feature that is off cannot be launched from anywhere on Home,
   // and its card is hidden. Fail-open (missing flag = on).
   const aiTeacherOn = isFeatureEnabled('aiTeacher');
@@ -551,6 +573,8 @@ They cannot change anything or see your messages.`
     const id = rec.id || rec.action;
     if (id === 'start' || id === 'streak' || id === 'braingym' || id === 'arena') { openBrainGym(); return; }
     if (id === 'weak') { openAITeacher(String(rec.title || '').replace(/^Revisit\s+/i, '')); return; }
+    // STU-012: no Mistake Book screen exists; Practice is where mistakes get reworked.
+    if (id === 'mistakes') { navigation.navigate('Practice'); return; }
     openAITeacher();
   };
 
@@ -559,7 +583,7 @@ They cannot change anything or see your messages.`
   if (showAITeacher) {
     return (
       <AITeacherScreen
-        initialSubject={seedSubject || 'Physics'}
+        initialSubject={seedSubject || null} // STU-010: no fake 'Physics' default
         initialTopic={seedTopic}
         onBack={() => { setShowAITeacher(false); load(true); }}
       />
@@ -620,7 +644,7 @@ They cannot change anything or see your messages.`
             {scope?.tester && <ClassPicker value={selectedClass} onChange={setSelectedClass} />}
             {/* Brain Gym is reachable from the tile further down, but that sits below
                 the current lesson and is the first thing a long Home pushes off the
-                screen. Up here it is always one tap away. Before the bell and the gear
+                screen. Up here it is always one tap away. Before the gear
                 for the same reason the class picker is: it is somewhere to GO, not
                 chrome. Same `brainGymOn` gate as the tile, so one flag still hides
                 every route into it. */}
@@ -629,9 +653,7 @@ They cannot change anything or see your messages.`
                 <Brain size={19} color={DAY.inkSoft} strokeWidth={2.2} />
               </Squeeze>
             )}
-            <Squeeze style={hs.iconBtn} accessibilityLabel="Notifications">
-              <Bell size={19} color={DAY.inkSoft} strokeWidth={2.2} />
-            </Squeeze>
+            {/* STU-013: notification bell removed — it had no screen behind it. */}
             <Squeeze style={hs.iconBtn} onPress={() => navigation.navigate('Profile')} accessibilityLabel="Settings">
               <Settings size={19} color={DAY.inkSoft} strokeWidth={2.2} />
             </Squeeze>

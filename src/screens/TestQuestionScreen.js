@@ -8,8 +8,11 @@
 // here is this bank's own shape: sections A/B/C, letter answers, a single duration.
 
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { View, Text, StyleSheet, StatusBar, SafeAreaView, Platform } from 'react-native';
+import { View, Text, StyleSheet, StatusBar, Platform, Alert, BackHandler } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { TT, TTF, TimedTestFrame, TTConfirmDialog, TTPalette } from '../components/timedTestDark';
+import { useImmersiveScreen } from '../navigation/DockVisibility';
+import { getTestProgress, saveTestProgress, clearTestProgress } from '../utils/storage';
 
 const SECTION_ORDER = ['A', 'B', 'C'];
 const SECTION_RULE = {
@@ -32,7 +35,11 @@ export default function TestQuestionScreen({
   durationSeconds = 90 * 60,
   onExit = () => {},
   onSubmit = () => {},
+  progressKey = null,         // STU-004: if given, answers + start time survive an app kill
 }) {
+  // STU-019: no dock / chat bubble over a timed test.
+  useImmersiveScreen(true, { hideDock: true });
+
   // Group questions by section (A/B/C). Questions with no section -> 'A'.
   const sections = useMemo(() => {
     const map = {};
@@ -69,21 +76,58 @@ export default function TestQuestionScreen({
   const submitRef = useRef(null);
   useEffect(() => { submitRef.current = handleSubmit; });
 
+  // STU-004: restore a saved attempt before the clock starts. The countdown is
+  // derived from startedAt, so time spent with the app killed/backgrounded counts.
+  const startedAt = useRef(Date.now());
+  const [ready, setReady] = useState(!progressKey);
   useEffect(() => {
-    // The remaining count lives in a local owned by this interval, so the tick is a
-    // plain value set — no setState call inside a state updater (updaters must stay
-    // pure; React may invoke them twice).
-    let left = durationSeconds;
-    timerRef.current = setInterval(() => {
-      left -= 1;
-      setRemaining(left > 0 ? left : 0);
+    if (!progressKey) return undefined;
+    let alive = true;
+    getTestProgress(progressKey).then((saved) => {
+      if (!alive) return;
+      if (saved && saved.startedAt) {
+        startedAt.current = saved.startedAt;
+        setAnswers(saved.answers || {});
+        if (saved.idx && sections.some((sec) => sec.id === saved.idx.sec)) { setActiveSec(saved.idx.sec); setIndex(saved.idx.i || 0); }
+      }
+      setReady(true);
+    });
+    return () => { alive = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => {
+    if (ready && progressKey) saveTestProgress(progressKey, { startedAt: startedAt.current, answers, idx: { sec: activeSec, i: index } });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, answers, activeSec, index]);
+
+  useEffect(() => {
+    if (!ready) return undefined;
+    // A plain value set per tick — no setState call inside a state updater (updaters
+    // must stay pure; React may invoke them twice).
+    const tick = () => {
+      const left = Math.max(0, Math.round(durationSeconds - (Date.now() - startedAt.current) / 1000));
+      setRemaining(left);
       if (left <= 0) {
         clearInterval(timerRef.current);
         if (submitRef.current) submitRef.current(true);
       }
-    }, 1000);
+    };
+    timerRef.current = setInterval(tick, 1000);
+    tick(); // a restored test whose time already ran out submits straight away
     return () => clearInterval(timerRef.current);
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready]);
+
+  // STU-020: the back arrow and hardware Back ask before abandoning a running test.
+  const confirmExit = () => Alert.alert('Leave test?', 'Your answers will not be saved.', [
+    { text: 'Cancel', style: 'cancel' },
+    { text: 'Leave', style: 'destructive', onPress: () => { if (progressKey) clearTestProgress(progressKey); onExit(); } },
+  ]);
+  const exitRef = useRef(confirmExit);
+  exitRef.current = confirmExit;
+  useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => { exitRef.current(); return true; });
+    return () => sub.remove();
   }, []);
 
   const select = (key) => current && setAnswers((a) => ({ ...a, [current.id]: key }));
@@ -102,6 +146,7 @@ export default function TestQuestionScreen({
 
   const handleSubmit = (auto) => {
     clearInterval(timerRef.current);
+    if (progressKey) clearTestProgress(progressKey); // STU-004
     onSubmit({ answers, answeredCount, total: grandTotal, questions, autoSubmitted: !!auto });
   };
 
@@ -148,7 +193,7 @@ export default function TestQuestionScreen({
   return (
     <Page>
       <TimedTestFrame
-        onClose={onExit}
+        onClose={confirmExit}
         secondsLeft={remaining}
         progressText={`${index + 1} / ${total}`}
         // Section switching is back in the frame as a tab row, so the sheet no longer
@@ -184,7 +229,7 @@ export default function TestQuestionScreen({
             jumpTo still navigates by section + local index. */}
         <TTPalette
           visible={paletteVisible}
-          onClose={onExit}
+          onClose={() => setPaletteVisible(false)} // STU-020: closes the palette, not the test
           secondsLeft={remaining}
           progressText={`${index + 1} / ${total}`}
           groups={paletteGroups}

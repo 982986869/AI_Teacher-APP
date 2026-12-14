@@ -5,10 +5,10 @@
 // builds toward its own rectangle. The full move log is reported up for the match.
 import React, { useEffect, useRef, useState, useMemo } from 'react';
 import {
-  View, Text, StyleSheet, SafeAreaView, StatusBar, Platform, TouchableOpacity, Dimensions, Animated,
+  View, Text, StyleSheet, StatusBar, Platform, TouchableOpacity, Dimensions, Animated,
 } from 'react-native';
 import Svg, { Line, Circle } from 'react-native-svg';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { findRectangle, botRectMove } from './arenaLogic';
 import { playSound } from '../../utils/sound';
 import QuitConfirm from './QuitConfirm';
@@ -121,7 +121,6 @@ export default function ArenaRectBoard({
   return (
     <SafeAreaView style={stt.safe}>
       <StatusBar barStyle="light-content" backgroundColor="#0B0B0D" />
-      {Platform.OS === 'android' && <View style={{ height: 24, backgroundColor: '#0B0B0D' }} />}
 
       <View style={stt.head}>
         <TouchableOpacity onPress={() => setQuit(true)} style={stt.x} activeOpacity={0.85} accessibilityLabel="Quit">

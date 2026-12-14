@@ -32,6 +32,8 @@ model User {
   // Written and read with raw SQL, so the generated client need not be regenerated.
   isDeleted         Boolean             @default(false) @map("is_deleted")
   deletedAt         DateTime?           @map("deleted_at") @db.Timestamptz(6)
+  // STU-021: bcrypt hash of the 4-digit parent PIN (prisma/sql/parent_pin.sql). Raw SQL only.
+  parentPinHash     String?             @map("parent_pin_hash")
   brainGymSessions  BrainGymSession[]
   doubtSessions     DoubtSession[]
   knowledge_sources knowledge_sources[]

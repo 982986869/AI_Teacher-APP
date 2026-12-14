@@ -82,6 +82,8 @@ const StudentTabs = () => {
       // A gentle cross-fade between tabs so moving Home → Practice → Results → Profile
       // feels like one continuous app, never a hard cut into "another module".
       screenOptions={{ headerShown: false, animation: 'fade' }}
+      // STU-015/016: hardware Back returns to the previously visited tab, not always Home.
+      backBehavior="history"
       tabBar={(props) => <FloatingDock {...props} />}
     >
       <Tab.Screen name="Home"      getComponent={SCREENS.Home} />

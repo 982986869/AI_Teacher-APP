@@ -17,6 +17,7 @@ import { FONT } from '../constants/fonts';
 import { WebView } from 'react-native-webview';
 import { getNcertSolutions } from '../api/resourcesApi';
 import { API_BASE_URL } from '../constants/config';
+import PdfViewerModal from '../components/PdfViewerModal';
 
 // Dark reskin — this screen used to be its own deliberate "black & white" look;
 // now on the app's shared dark palette like the rest of Resources.
@@ -245,6 +246,7 @@ ${STAGGER_CSS}
 
 function SectionContent({ html, meta, comingSoon }) {
   const [loading, setLoading] = useState(true);
+  const [pdfUrl, setPdfUrl] = useState(null);
 
   // Locally-defined section whose content isn't added yet -> friendly placeholder.
   if (!html && comingSoon) {
@@ -289,12 +291,12 @@ function SectionContent({ html, meta, comingSoon }) {
         originWhitelist={['*']}
         source={{ html: buildDocument(html), baseUrl: API_BASE_URL }}
         // PDF links (Class 11 sample/test papers, case studies — served by the API at
-        // /pdfs/…) open in the phone's own PDF viewer: an Android WebView cannot
-        // render a PDF inline, it would just show a blank page.
+        // /pdfs/…) open in the in-app pdf.js viewer: an Android WebView cannot render a
+        // PDF inline, and Chrome often showed a blank tab instead.
         onShouldStartLoadWithRequest={(req) => {
           const url = req && req.url ? String(req.url) : '';
           if (/\.pdf(\?|#|$)/i.test(url) && /\/pdfs\//.test(url)) {
-            Linking.openURL(url).catch(() => {});
+            setPdfUrl(url);
             return false;
           }
           return true;
@@ -317,6 +319,7 @@ function SectionContent({ html, meta, comingSoon }) {
           </View>
         )}
       />
+      <PdfViewerModal url={pdfUrl} onClose={() => setPdfUrl(null)} />
     </View>
   );
 }
