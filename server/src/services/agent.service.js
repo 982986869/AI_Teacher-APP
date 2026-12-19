@@ -13,6 +13,7 @@ const mastery = require('./mastery.service')
 const planner = require('./planner.service')
 const session = require('./session.service')
 const lessonService = require('./lesson.service')
+const lessonBuildProgress = require('./lessonBuildProgress')
 const lifecycle = require('./masteryLifecycle')
 const teacherBridge = require('./braingym/teacherBridge')
 const mistakeBook = require('./mistakeBook.service')
@@ -236,6 +237,8 @@ async function prepareTurn({ userId, question, subject, gradeLevel, lessonId, sl
     ])
     lesson = byId
     slides = (lesson && withSlides && Array.isArray(withSlides.slides)) ? withSlides.slides : []
+    // STU-032: a question asked while the rest of the lesson is still being written.
+    if (lesson && !slides.length) slides = lessonBuildProgress.slidesFor(userId, lessonId) || []
     if (lesson && !subject) subject = lesson.subject
     // A textbook lesson is taught at the BOOK's class (as when it was generated), so
     // its doubts — and their retrieval — use that class, not the profile's.

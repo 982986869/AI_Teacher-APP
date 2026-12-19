@@ -142,6 +142,11 @@ const AITeacherScreen = ({ initialSubject = null, initialTopic = '', onBack }) =
   const buildPollRef = useRef(null);
   const stopBuildPoll = () => { clearInterval(buildPollRef.current); buildPollRef.current = null; };
   useEffect(() => stopBuildPoll, []);
+  // STU-032: the lesson opens on its first slides while the rest are still written.
+  const [building, setBuilding] = useState(false);
+  const [playerKey, setPlayerKey] = useState(0);
+  const genRunRef = useRef(null);     // the build this screen is waiting for
+  const buildIdRef = useRef(null);    // its lesson id, for questions asked meanwhile
   const [genStage, setGenStage] = useState(0);
   const [error, setError] = useState('');
 
@@ -337,6 +342,30 @@ const AITeacherScreen = ({ initialSubject = null, initialTopic = '', onBack }) =
     endTimerRef.current = setTimeout(handleBack, 4500);
   };
 
+  // Put a just-written lesson's header into the player. `playing`: its first slides are
+  // already being taught, so the position is left alone.
+  const openFresh = (lesson, playing = false) => {
+    // A textbook lesson's subject comes from the book ("Mathematics", "Science"); map
+    // it onto this screen's subject names where one matches so the player's header
+    // and the library tile agree ("Maths"), else keep the book's own name.
+    const name = String(lesson.subject || '');
+    const subject = !name ? activeSubject
+      : SUBJECTS.find((x) => x.toLowerCase() === name.toLowerCase())
+        || (/^math/i.test(name) && SUBJECTS.find((x) => /^math/i.test(x)))
+        || name;
+    const title = lesson.lessonTitle || topic.trim() || lesson.topic || 'Lesson';
+    if (lesson.source && lesson.subject) setActiveSubject(subject);
+    setLessonTitle(title);
+    setKeyTerms(lesson.keyTerms || []);
+    setLessonSource(lesson.source || null);
+    if (!playing) {
+      setStartIndex(0);
+      posRef.current = { slideIndex: 0, total: 0 };
+      clearingRef.current = false;
+    }
+    return { title, subject };
+  };
+
   // `source` (optional) is a textbook scope from ChapterTopics — then the typed topic
   // is ignored and the server derives topic/subject from the book.
   const handleGenerate = async (source = null) => {
@@ -351,9 +380,22 @@ const AITeacherScreen = ({ initialSubject = null, initialTopic = '', onBack }) =
     // runs. Percent only moves forward on screen, even if a poll answers late.
     const progressId = newProgressId();
     stopBuildPoll();
+    genRunRef.current = progressId;
+    let early = []; // slides already on screen before the lesson is complete
     buildPollRef.current = setInterval(async () => {
-      const p = await getLessonBuild(progressId);
-      if (!p || !mountedRef.current || !buildPollRef.current) return;
+      const p = await getLessonBuild(progressId, early.length);
+      if (!p || !mountedRef.current || !buildPollRef.current || genRunRef.current !== progressId) return;
+      if (p.lesson && p.lesson.slides.length > early.length) {
+        if (!early.length) {
+          buildIdRef.current = p.lesson.id;
+          openFresh(p.lesson);
+          setBuilding(true);
+          setLoading(false);
+        }
+        early = p.lesson.slides;
+        setSlides(early);
+      }
+      if (early.length) return; // the progress bar is gone
       setGenProgress((prev) => (prev && prev.percent > p.percent ? { ...p, percent: prev.percent } : p));
     }, 1500);
     try {
@@ -367,29 +409,21 @@ const AITeacherScreen = ({ initialSubject = null, initialTopic = '', onBack }) =
         ? { gradeLevel, mode: teachMode, prefs, source, progressId }
         : { topic: t, subject: activeSubject, gradeLevel, mode: teachMode, prefs, progressId };
       const { lessonId: id, lesson } = await generateLesson(payload);
-      if (!mountedRef.current) return;
-      // A textbook lesson's subject comes from the book ("Mathematics", "Science"); map
-      // it onto this screen's subject names where one matches so the player's header
-      // and the library tile agree ("Maths"), else keep the book's own name.
-      const appSubjectFor = (s) => {
-        const name = String(s || '');
-        return SUBJECTS.find((x) => x.toLowerCase() === name.toLowerCase())
-          || (/^math/i.test(name) && SUBJECTS.find((x) => /^math/i.test(x)))
-          || name;
-      };
-      const shownSubject = lesson.subject ? appSubjectFor(lesson.subject) : activeSubject;
-      const shownTitle = lesson.lessonTitle || t || lesson.topic || 'Lesson';
-      if (source && lesson.subject) setActiveSubject(shownSubject);
+      if (!mountedRef.current || genRunRef.current !== progressId) return;
+      stopBuildPoll();
+      const done = lesson.slides || [];
+      const { title: shownTitle, subject: shownSubject } = openFresh(lesson, early.length > 0);
+      // A retry on the server writes a different lesson: start that one from the top.
+      if (early.some((s, i) => s.slideTitle !== done[i]?.slideTitle)) {
+        stopTeacher();
+        posRef.current = { slideIndex: 0, total: 0 };
+        setPlayerKey((k) => k + 1);
+      }
+      setBuilding(false);
       setLessonId(id);
-      setLessonTitle(shownTitle);
-      setSlides(lesson.slides || []);
-      setKeyTerms(lesson.keyTerms || []);
-      setLessonSource(lesson.source || null);
+      setSlides(done);
       // Persist so this lesson can be resumed if the app is closed mid-way.
-      setStartIndex(0);
-      posRef.current = { slideIndex: 0, total: 0 };
-      clearingRef.current = false;
-      saveActiveLesson({ lessonId: id, title: shownTitle, subject: shownSubject, slideIndex: 0 });
+      saveActiveLesson({ lessonId: id, title: shownTitle, subject: shownSubject, slideIndex: posRef.current.slideIndex });
       setSavedLesson(null);
       setBookView('home');
     } catch (e) {
@@ -399,20 +433,26 @@ const AITeacherScreen = ({ initialSubject = null, initialTopic = '', onBack }) =
       // student reads; it names the number and when it comes back, which a generic
       // "could not generate" would not.
       const spent = aiUsageFromError(e);
-      if (mountedRef.current) {
+      if (mountedRef.current && genRunRef.current === progressId) {
+        // Failed after its first slides were shown: back to the landing, with the reason.
+        if (early.length) { stopTeacher(); setSlides([]); setBuilding(false); }
         if (spent) setUsage(spent);
         setError(e?.response?.data?.error || e?.response?.data?.message || e?.message || 'I couldn’t put that lesson together just now — let’s try again.');
       }
     } finally {
-      stopBuildPoll();
-      if (mountedRef.current) { setLoading(false); setGenProgress(null); }
+      if (genRunRef.current === progressId) {
+        stopBuildPoll();
+        genRunRef.current = null;
+        buildIdRef.current = null;
+        if (mountedRef.current) { setLoading(false); setGenProgress(null); }
+      }
       // Generating a lesson costs a flat 60s, so the meter moves even when the request
       // itself failed late — the charge happens before the handler runs.
       refreshUsage();
     }
   };
 
-  const newLesson = () => { clearingRef.current = true; stopTeacher(); setSlides([]); setLessonId(null); historyRef.current = []; pendingRef.current = null; clearActiveLesson(); setSavedLesson(null); setSourceLabel(''); setLessonSource(null); };
+  const newLesson = () => { genRunRef.current = null; stopBuildPoll(); setBuilding(false); setGenProgress(null); clearingRef.current = true; stopTeacher(); setSlides([]); setLessonId(null); historyRef.current = []; pendingRef.current = null; clearActiveLesson(); setSavedLesson(null); setSourceLabel(''); setLessonSource(null); };
 
   // From ChapterTopics: label the wait ("Ch. 7 · 7.2, 7.3") and generate from the book.
   const lastSourceRef = useRef(null); // STU-007: what Retry regenerates after a failed lesson
@@ -428,7 +468,7 @@ const AITeacherScreen = ({ initialSubject = null, initialTopic = '', onBack }) =
 
   // Stable lesson object so the player's buildScenes() memo isn't invalidated on
   // every re-render of this screen.
-  const lessonObj = useMemo(() => ({ lessonTitle, slides, keyTerms, grade: scope?.classNum || user?.grade || null, source: lessonSource }), [lessonTitle, slides, keyTerms, scope?.classNum, user?.grade, lessonSource]);
+  const lessonObj = useMemo(() => ({ lessonTitle, slides, keyTerms, grade: scope?.classNum || user?.grade || null, source: lessonSource, building }), [lessonTitle, slides, keyTerms, scope?.classNum, user?.grade, lessonSource, building]);
 
   // ── Human moments around the lesson (presentation copy — Ms. Nova's warmth on
   // the landing + while she prepares). Frames the REAL continuity data (resume /
@@ -724,7 +764,9 @@ const AITeacherScreen = ({ initialSubject = null, initialTopic = '', onBack }) =
       <StatusBar barStyle="light-content" backgroundColor="#14103F" />
       {Platform.OS === 'android' && <View style={{ height: Math.max(insets.top, 24), backgroundColor: '#14103F' }} />}
       <LiveTeachingPlayer
+        key={playerKey}
         lesson={lessonObj}
+        building={building}
         subject={activeSubject}
         // Minutes left in today's budget, for the pill beside the session clock. null
         // whenever there is no budget to report (cap off, exempt, or the read failed) —
@@ -745,7 +787,7 @@ const AITeacherScreen = ({ initialSubject = null, initialTopic = '', onBack }) =
             text: q,
             subject: activeSubject,
             gradeLevel: user?.grade || '8',
-            lessonId,
+            lessonId: lessonId || buildIdRef.current,
             slideIndex: i,
             history: historyRef.current,
             pending: pendingRef.current,
@@ -769,7 +811,7 @@ const AITeacherScreen = ({ initialSubject = null, initialTopic = '', onBack }) =
             text: q,
             subject: activeSubject,
             gradeLevel: user?.grade || '8',
-            lessonId,
+            lessonId: lessonId || buildIdRef.current,
             slideIndex: i,
             history: historyRef.current,
             pending: pendingRef.current,

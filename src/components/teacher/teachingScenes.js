@@ -419,11 +419,15 @@ export function buildScenes(lesson) {
   const lessonText = `${(lesson && lesson.lessonTitle) || ''} ${slides.map((s) => s.slideTitle || '').join(' ')}`;
   const triangleLesson = isTriangleText(lessonText);
 
-  const scenes = slides.map((s, i) => buildScene(s, i, slides.length, triangleLesson));
+  // STU-032: more slides are still being written. Build only what cannot change later:
+  // no summary board for the last slide so far, and none of the scenes whose place
+  // depends on the whole lesson (proof, fallback check-in, closing check).
+  const building = !!(lesson && lesson.building);
+  const scenes = slides.map((s, i) => buildScene(s, i, building ? Infinity : slides.length, triangleLesson));
 
   // For a right-triangle lesson, ensure a visual-proof scene exists right after
   // the formula scene (3-4-5 → squares 9, 16, 25).
-  if (triangleLesson) {
+  if (triangleLesson && !building) {
     const hasProof = scenes.some((sc) => sc.boardType === 'proof' || /proof/i.test(sc.title));
     if (!hasProof) {
       const fIdx = scenes.findIndex((sc) => sc.boardType === 'formula');
@@ -468,7 +472,7 @@ export function buildScenes(lesson) {
   const llmChecks = scenes.filter((sc) => sc.check && sc.check.question);
   let usedMid = null;
 
-  if (scenes.length >= 4 && !scenes.some((sc) => sc.boardType === 'quickCheck')) {
+  if ((building ? llmChecks.length > 0 : scenes.length >= 4) && !scenes.some((sc) => sc.boardType === 'quickCheck')) {
     if (llmChecks.length) {
       usedMid = llmChecks[0];
       const at = Math.min(scenes.length, scenes.indexOf(usedMid) + 1);
@@ -493,6 +497,7 @@ export function buildScenes(lesson) {
   scenes.forEach((sc, i) => { sc.kicker = kickerFor(sc.boardType === 'figure' && sc.figure && sc.figure.diagram ? 'drawnDiagram' : sc.boardType, i + 1); });
 
   // Closing check-in \u2014 a DIFFERENT LLM check if available, else a key-term self-check.
+  if (building) return scenes;
   const endCheck = llmChecks.find((sc) => sc !== usedMid);
   if (endCheck) {
     scenes.push(checkToScene(endCheck.check, { id: 'quick', slideIndex: Math.max(0, slides.length - 1), kicker: 'QUICK CHECK' }));

@@ -52,9 +52,11 @@ export const newProgressId = () =>
 
 // Live build progress → { percent, phase, slide, slidesExpected } or null when the
 // server has none yet (404 before the build registers, or an older server).
-export const getLessonBuild = async (progressId) => {
+// `have`: slides already on screen; the reply carries `lesson` (the slides written so
+// far) when there are more than that. An older server never sends it.
+export const getLessonBuild = async (progressId, have = 0) => {
   try {
-    const res = await axiosInstance.get(`/api/ai/lesson-build/${progressId}`, { timeout: 5000 });
+    const res = await axiosInstance.get(`/api/ai/lesson-build/${progressId}?have=${have}`, { timeout: 5000 });
     return res.data.data;
   } catch (_) {
     return null;

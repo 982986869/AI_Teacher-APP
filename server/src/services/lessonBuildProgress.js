@@ -69,14 +69,18 @@ function start(userId, progressId) {
         raise(25 + 67 * Math.min(1, (b.slide - 0.5) / b.slidesExpected))
         break
       }
+      case 'partial':   // STU-032: the finished slides so far, ready to teach
+        if (b.phase === 'done' || b.phase === 'failed') return
+        if (data.slides.length > (b.lesson ? b.lesson.slides.length : 0)) b.lesson = data
+        break
       case 'saving':    // JSON complete; validating + storing the lesson
         b.phase = 'saving'; raise(95); break
       case 'cached':    // identical textbook lesson already built — instant
         b.phase = 'saving'; raise(90); break
       case 'done':
-        b.phase = 'done'; raise(100); break
+        b.phase = 'done'; b.lesson = null; raise(100); break
       case 'failed':
-        b.phase = 'failed'; break
+        b.phase = 'failed'; b.lesson = null; break
       default:
         return
     }
@@ -84,7 +88,9 @@ function start(userId, progressId) {
   }
 }
 
-function get(userId, progressId) {
+// `have` (optional): how many slides the caller already holds. Only then, and only when
+// there are more, the slides written so far are included.
+function get(userId, progressId, have) {
   const b = builds.get(keyOf(userId, progressId))
   if (!b) return null
   // Thinking text is not returned, so its length is unknown. While the model thinks,
@@ -99,10 +105,19 @@ function get(userId, progressId) {
     slide: b.slide,
     slidesExpected: b.slidesExpected,
     elapsedMs: Date.now() - b.startedAt,
+    ...(Number.isInteger(have) && b.lesson && b.lesson.slides.length > have ? { lesson: b.lesson } : {}),
   }
+}
+
+// The slides of a lesson still being written, for a doubt asked before it is saved.
+function slidesFor(userId, lessonId) {
+  for (const [key, b] of builds) {
+    if (b.lesson && b.lesson.id === lessonId && key.startsWith(`${userId}:`)) return b.lesson.slides
+  }
+  return null
 }
 
 const PROGRESS_ID_RE = /^[A-Za-z0-9_-]{8,64}$/
 const isProgressId = (v) => typeof v === 'string' && PROGRESS_ID_RE.test(v)
 
-module.exports = { start, get, isProgressId, EXPECTED_SLIDES }
+module.exports = { start, get, slidesFor, isProgressId, EXPECTED_SLIDES }

@@ -197,6 +197,9 @@ function sanitizePrefs(prefs) {
   return Object.keys(out).length ? out : null
 }
 
+// Which book, chapter and sections a textbook lesson teaches from, for the player header.
+const sourceInfo = (src) => ({ book: src.book, chapter: src.chapter, kind: src.kind, topics: src.topics.map((t) => ({ id: t.id, number: t.number, title: t.title })), topicLabel: src.topicLabel })
+
 // `onProgress(event, data)` (optional): live build milestones for the client's
 // progress bar — see services/lessonBuildProgress.js. Never affects the result.
 async function generateLesson({ userId, topic, subject, gradeLevel, board, stream, language, mode, prefs, source, onProgress }) {
@@ -275,7 +278,18 @@ async function generateLesson({ userId, topic, subject, gradeLevel, board, strea
       payload = buildMockLesson(topic, subject, gradeLevel)
       generationModel = MOCK_MODEL
     } else {
-      payload = await getAIProvider().generateLesson(topic, subject, gradeLevel, profile, src, { onProgress: progress })
+      // STU-032: finished slides go to the student while the rest are written. Each batch
+      // gets its diagrams first; a drawn diagram is stored, so nothing is drawn twice.
+      let previews = Promise.resolve()
+      const onBuild = (event, data) => {
+        if (event !== 'partial') return progress(event, data)
+        previews = previews
+          .then(() => diagramService.attachDiagrams(data))
+          .then((l) => progress('partial', { ...l, id: lessonId, subject, ...(src ? { source: sourceInfo(src) } : {}) }))
+          .catch((e) => console.error('[ai.service] lesson preview skipped:', e?.message || e))
+      }
+      payload = await getAIProvider().generateLesson(topic, subject, gradeLevel, profile, src, { onProgress: onBuild })
+      await previews
       generationModel = config.ai.lessonModel
       // Draw the slides' diagrams once, here, before the lesson is saved or cached.
       payload = await diagramService.attachDiagrams(payload)
@@ -321,7 +335,7 @@ async function generateLesson({ userId, topic, subject, gradeLevel, board, strea
     // show "taught in Beginner mode" and reflect an auto-selected register back).
     if (saved) saved.teachingMode = { key: resolvedMode, label: teachingModes.modeLabel(resolvedMode), auto: !teachingModes.isMode(mode) }
     // Which book/chapter/sections this lesson teaches from, for the player's header.
-    if (saved && src) saved.source = { book: src.book, chapter: src.chapter, kind: src.kind, topics: src.topics.map((t) => ({ id: t.id, number: t.number, title: t.title })), topicLabel: src.topicLabel }
+    if (saved && src) saved.source = sourceInfo(src)
     progress('done')
     return saved
   } catch (err) {

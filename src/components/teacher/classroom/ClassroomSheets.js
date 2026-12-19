@@ -1,7 +1,8 @@
 import React from 'react';
-import { View, Text, TextInput, Pressable, Modal, StyleSheet, ScrollView, useWindowDimensions, KeyboardAvoidingView, Platform } from 'react-native';
+import { View, Text, TextInput, Pressable, Modal, StyleSheet, ScrollView, useWindowDimensions } from 'react-native';
 import { Camera, SendHorizontal, X } from 'lucide-react-native';
 import { INK, INK_DIM, LIVE_TEAL, FONT_HEAD, FONT_SEMI, FONT_MED } from './theme';
+import { useKeyboardInset } from '../../../theme/layout';
 
 // Both sheets rise from the bottom of the landscape board. supportedOrientations is
 // required: an iOS Modal is portrait-only by default and would spin the screen back.
@@ -9,9 +10,10 @@ const ORIENTS = ['landscape', 'landscape-left', 'landscape-right', 'portrait'];
 
 function Sheet({ visible, onClose, title, children, width }) {
   const { width: W } = useWindowDimensions();
+  const keyboard = useKeyboardInset(); // the sheet must sit above the keyboard, not under it
   return (
     <Modal visible={visible} transparent animationType="slide" supportedOrientations={ORIENTS} onRequestClose={onClose}>
-      <KeyboardAvoidingView style={s.fill} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <View style={[s.fill, { paddingBottom: keyboard.inset }]} onLayout={keyboard.onLayout}>
         <Pressable style={s.scrim} onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" />
         <View style={[s.sheet, { width: Math.min(width, W - 32) }]}>
           <View style={s.head}>
@@ -22,7 +24,7 @@ function Sheet({ visible, onClose, title, children, width }) {
           </View>
           {children}
         </View>
-      </KeyboardAvoidingView>
+      </View>
     </Modal>
   );
 }

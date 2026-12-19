@@ -700,7 +700,7 @@ function DoubtMeta({ meta, onLearnPrereq }) {
 }
 
 // ══════════════════════════════════════════════════════════════════════════════
-export default function LiveTeachingPlayer({ lesson, subject, ttsOk = true, startIndex = 0, priorModel = null, budgetLeftSeconds = null, onProgress, onOutcome, onAsk, onAskStream, onExit, onNewLesson }) {
+export default function LiveTeachingPlayer({ lesson, subject, ttsOk = true, startIndex = 0, priorModel = null, building = false, budgetLeftSeconds = null, onProgress, onOutcome, onAsk, onAskStream, onExit, onNewLesson }) {
   // On edge-to-edge Android, nothing insets the screen from the system nav bar —
   // without this the End Session action row sits directly under the phone's own
   // back/home/recent buttons instead of clearing them.
@@ -714,7 +714,8 @@ export default function LiveTeachingPlayer({ lesson, subject, ttsOk = true, star
   useImmersiveScreen(true, { hideDock: true });
   // The Teaching Director choreographs the lesson into scenes-of-beats. The player
   // just executes that timeline (speak this line ↔ draw this board step ↔ this face).
-  const scenes = useMemo(() => directLesson(lesson || {}), [lesson]);
+  const builtRef = useRef([]);
+  const scenes = useMemo(() => (builtRef.current = directLesson(lesson || {}, builtRef.current)), [lesson]);
   // Download the lesson's pictures (book figures + drawn diagrams) up front, so each is already on the phone
   // when its slide comes up. Best-effort: a failed prefetch just loads on demand (and
   // a figure that cannot load at all falls back to the slide's ordinary board).
@@ -752,6 +753,19 @@ export default function LiveTeachingPlayer({ lesson, subject, ttsOk = true, star
     const raf = requestAnimationFrame(toTop);
     return () => cancelAnimationFrame(raf);
   }, [idx]);
+  // STU-032: the lesson can grow while it plays. If a scene was inserted before the
+  // current one, follow the scene rather than the number.
+  // ponytail: check results and saved notes keep their old index in that rare case.
+  const [shownScenes, setShownScenes] = useState(scenes);
+  if (shownScenes !== scenes) {
+    setShownScenes(scenes);
+    const cur = shownScenes[idx];
+    const at = cur ? scenes.findIndex((s) => s.id === cur.id) : -1;
+    if (at >= 0 && at !== idx) setIdx(at);
+  }
+  // Read by the beat timers, which outlive the render they were set in.
+  const growRef = useRef({ N, building }); growRef.current = { N, building };
+  const [awaiting, setAwaiting] = useState(false); // at the last slide written so far
   const [beat, setBeat] = useState(0);   // which directed beat within the current scene
   const [animKey, setAnimKey] = useState(0);
   const [muted, setMuted] = useState(false);
@@ -1178,6 +1192,7 @@ export default function LiveTeachingPlayer({ lesson, subject, ttsOk = true, star
   // the lesson still breathes at the same directed pace. ─────────────────────────
   useEffect(() => {
     if (mode !== M.TEACHING) return undefined;
+    setAwaiting(false); // a line is being (re)played, so nothing is waiting
     let cancelled = false;
     let did = false;
     const timers = [];
@@ -1192,8 +1207,10 @@ export default function LiveTeachingPlayer({ lesson, subject, ttsOk = true, star
       if (cancelled || did || waiting) return;
       did = true;
       if (beat < beats.length - 1) { setBeat(beat + 1); return; }
+      if (idx >= growRef.current.N - 1 && growRef.current.building) { setAwaiting(true); return; }
       setBeat(0);
-      setIdx((i) => { if (i >= N - 1) { setMode(M.COMPLETED); return i; } return i + 1; });
+      if (idx >= growRef.current.N - 1) setMode(M.COMPLETED);
+      else setIdx(idx + 1);
     };
 
     // A "watch out" slide earns a one-shot flash of surprise as it lands — the way
@@ -1253,12 +1270,19 @@ export default function LiveTeachingPlayer({ lesson, subject, ttsOk = true, star
   }, [mode, idx, beat, animKey]);
 
   // ── transport ──
-  const goTeach = (next) => { doubtTurnRef.current += 1; stopTeacher(); clearBoard(); setQa(null); setQaMeta(null); setDoubtDone(false); setHint(''); setQuizFb(null); setReteach(null); setReactExpr(null); setBeat(0); setIdx(next); setMode(M.TEACHING); setAnimKey((k) => k + 1); };
+  const goTeach = (next) => { doubtTurnRef.current += 1; stopTeacher(); clearBoard(); setQa(null); setQaMeta(null); setDoubtDone(false); setHint(''); setQuizFb(null); setReteach(null); setReactExpr(null); setAwaiting(false); setBeat(0); setIdx(next); setMode(M.TEACHING); setAnimKey((k) => k + 1); };
   const pause = () => { stopTeacher(); setTtsActive(false); setMode(M.PAUSED); };
   const resume = () => { setMode(M.TEACHING); setAnimKey((k) => k + 1); };
   const togglePlay = () => { if (teaching) pause(); else if (mode === M.PAUSED) resume(); };
   const onPrev = () => { if (idx > 0) goTeach(idx - 1); };
-  const onNext = () => { if (idx < N - 1) goTeach(idx + 1); else { stopTeacher(); setMode(M.COMPLETED); } };
+  const onNext = () => { if (idx < N - 1) goTeach(idx + 1); else if (building) { stopTeacher(); setAwaiting(true); } else { stopTeacher(); setMode(M.COMPLETED); } };
+  // The next slide arrived (or the lesson turned out to be complete): carry on.
+  useEffect(() => {
+    if (!awaiting || mode !== M.TEACHING) return;
+    if (idx < N - 1) goTeach(idx + 1);
+    else if (!building) { setAwaiting(false); setMode(M.COMPLETED); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [awaiting, mode, N, building]);
   const onRefresh = () => { feelLearner('replay'); observeTeach({ type: 'replay' }); setQuizFb(null); setReactExpr(null); setBeat(0); setMode(M.TEACHING); setAnimKey((k) => k + 1); }; // replaying a scene → she eases the pace
   const onReplayLesson = () => { goTeach(0); };
   // Toggling sound restarts the current scene so audio/captions stay in lock-step.
@@ -1568,7 +1592,8 @@ export default function LiveTeachingPlayer({ lesson, subject, ttsOk = true, star
   const beatText = (curBeat && curBeat.say) || lastSayRef.current || scene.teacherLine || '';
   const captionText = qa ? (qa.a || 'One moment…') : beatText;
 
-  const progress = N ? (idx + 1) / N : 0;
+  // While slides are still arriving the total is a guess (about 9 slides + 2 checks).
+  const progress = N ? (idx + 1) / (building ? Math.max(N + 1, 11) : N) : 0;
   // Glide the progress bar between scenes instead of snapping (premium micro-motion).
   const progressA = useRef(new Animated.Value(progress)).current;
   useEffect(() => {
@@ -1846,7 +1871,7 @@ export default function LiveTeachingPlayer({ lesson, subject, ttsOk = true, star
       {/* ── caption bar — her current sentence ── */}
       {/* A quick check already shows its question on the board, and the bar would
           sit over its answer buttons — so it steps aside there. */}
-      {captionsOn && mode !== M.COMPLETED && !(isQuiz && !qa) && (
+      {captionsOn && mode !== M.COMPLETED && !(isQuiz && !qa && !awaiting) && (
         <View style={[cs.captionWrap, { bottom: capBottom }]} pointerEvents="box-none">
           <Animated.View style={{ opacity: capFade }}>
             <CaptionBar maxWidth={Math.min(720, winW - 64)}>
@@ -1856,6 +1881,8 @@ export default function LiveTeachingPlayer({ lesson, subject, ttsOk = true, star
                 <Text style={captionStyles.txt}>{partial || listenPrompt}</Text>
               ) : qa ? (
                 <Text style={captionStyles.txt} numberOfLines={1}>You asked · “{qa.q}”</Text>
+              ) : awaiting ? (
+                <Text style={captionStyles.txt}>One moment, I’m writing the next part…</Text>
               ) : (
                 <SpokenCaption key={`s-${idx}-${captionText}`} text={captionText} speaking={ttsActive} karaoke={voiceOn} resetKey={`${idx}-${captionText}`} style={captionStyles.txt} dimStyle={cs.capDim} hotStyle={cs.capHot} highlight={boardHighlight} onTermTap={onAsk ? (term) => sendDoubt(`In one line, what does "${term}" mean here?`) : undefined} />
               )}
@@ -1903,12 +1930,13 @@ export default function LiveTeachingPlayer({ lesson, subject, ttsOk = true, star
             <View style={st.leaveIcon}><Text style={st.leaveIconTxt}>🌱</Text></View>
             <Text style={st.leaveTitle} accessibilityRole="header">Come back to this</Text>
             <Text style={st.leaveSub}>
-              You’re {Math.min(idx + 1, N)} of {N} through {lessonTopic}.
-              I’ll keep your place — finish it whenever you have time.
+              {building
+                ? `I’m still writing the rest of ${lessonTopic}. The full lesson will be in your lessons when it’s ready.`
+                : `You’re ${Math.min(idx + 1, N)} of ${N} through ${lessonTopic}. I’ll keep your place — finish it whenever you have time.`}
             </Text>
 
             <View style={st.leaveBarTrack}>
-              <View style={[st.leaveBarFill, { width: `${Math.round((Math.min(idx + 1, N) / Math.max(1, N)) * 100)}%` }]} />
+              <View style={[st.leaveBarFill, { width: `${Math.round(Math.min(1, progress) * 100)}%` }]} />
             </View>
 
             <PressableScale style={[st.leaveBtn, st.leaveStay]} onPress={() => setLeaveOpen(false)} accessibilityLabel="Keep learning">
@@ -2333,10 +2361,10 @@ const st = StyleSheet.create({
   sticker: { position: 'absolute', fontSize: 26 },
 
   // completed — a dark sheet over the darkened room
-  doneOverlay: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(17,17,17,0.45)', alignItems: 'center', justifyContent: 'center', padding: 26 },
+  doneOverlay: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(17,17,17,0.45)', justifyContent: 'center', padding: 26 }, // no alignItems: the card would grow past an upright phone's screen
   doneCard: { width: '100%', backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: 'rgba(17,17,17,0.08)', borderRadius: R.xxl, padding: 30, alignItems: 'center', shadowColor: '#000', shadowOpacity: 0.12, shadowRadius: 40, shadowOffset: { width: 0, height: 18 }, elevation: 16 },
   doneEmoji: { alignItems: 'center', justifyContent: 'center', marginBottom: 2 },
-  doneTitle: { fontSize: 26, fontFamily: SERIF, fontWeight: '600', color: '#111111', marginTop: SP.md, letterSpacing: 0.1 },
+  doneTitle: { fontSize: 26, fontFamily: SERIF, fontWeight: '600', color: '#111111', textAlign: 'center', marginTop: SP.md, letterSpacing: 0.1 },
   doneSub: { fontSize: 13.5, fontFamily: F.med, color: '#666666', textAlign: 'center', marginTop: SP.sm, lineHeight: 20 },
   studyRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: SP.lg, alignSelf: 'stretch', justifyContent: 'center' },
   studyBtn: { flexGrow: 1, flexBasis: '30%', minWidth: 96, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 12, paddingHorizontal: 6, borderRadius: R.md, backgroundColor: 'rgba(124,58,237,0.10)', borderWidth: 1, borderColor: 'rgba(124,58,237,0.38)' },

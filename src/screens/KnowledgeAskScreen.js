@@ -1,8 +1,9 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import {
-  View, Text, StyleSheet, ScrollView, Pressable, TextInput, Platform, KeyboardAvoidingView, ActivityIndicator, Image, Modal,
+  View, Text, StyleSheet, ScrollView, Pressable, TextInput, Platform, ActivityIndicator, Image, Modal,
 } from 'react-native';
 import StatusBar from '../components/FocusStatusBar';
+import { useKeyboardInset } from '../theme/layout';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   useFonts as useAuroraFonts,
@@ -91,15 +92,16 @@ const KnowledgeAskScreen = ({ onBack }) => {
   const { user } = useAuth();
   const isTeacher = user?.role === 'TEACHER' || user?.role === 'ADMIN';
 
-  // The night styles below are set in SpaceGrotesk. AITeacherScreen (the only way
-  // in) has already loaded it, so this resolves instantly — it's here so the screen
-  // still gets its own type if it is ever mounted from somewhere else.
-  useAuroraFonts({
+  // The night styles below are set in SpaceGrotesk. Nothing is drawn until it is
+  // ready (see the return): Android keeps the text widths it measured with the
+  // fallback font, which cut the last word off "Ask about your material".
+  const [fontsLoaded, fontsError] = useAuroraFonts({
     SpaceGrotesk_400Regular, SpaceGrotesk_500Medium,
     SpaceGrotesk_600SemiBold, SpaceGrotesk_700Bold,
   });
 
   const [tab, setTab] = useState('ask'); // 'ask' | 'manage'
+  const keyboard = useKeyboardInset();
 
   // ── Ask state ──
   const [subject, setSubject]   = useState('');   // '' = All (search across everything the user uploaded)
@@ -329,6 +331,8 @@ const KnowledgeAskScreen = ({ onBack }) => {
     }
   };
 
+  if (!fontsLoaded && !fontsError) return <View style={st.safe}><NightBg id="kask" /></View>;
+
   return (
     <SafeAreaView style={st.safe}>
       <StatusBar barStyle="dark-content" backgroundColor={N.bgTop} />
@@ -357,7 +361,7 @@ const KnowledgeAskScreen = ({ onBack }) => {
         ))}
       </View>
 
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
+      <View style={{ flex: 1, paddingBottom: keyboard.inset }} onLayout={keyboard.onLayout}>
         {tab === 'ask' ? (
           <>
             <ScrollView ref={scrollRef} style={{ flex: 1 }} contentContainerStyle={st.body} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}
@@ -513,7 +517,7 @@ const KnowledgeAskScreen = ({ onBack }) => {
         ) : (
           <ManagePanel />
         )}
-      </KeyboardAvoidingView>
+      </View>
 
       {/* ⋮ menu — holds the actions the header used to expose as bare icons, so the
           chrome stays two buttons wide no matter how many actions we add. */}
@@ -1292,7 +1296,7 @@ const st = StyleSheet.create({
   snippetHdr: { fontSize: 10, fontFamily: NFONT.bold, color: N.inkSoft, letterSpacing: 0.6, textTransform: 'uppercase' },
   snippetTxt: { fontSize: 12.5, fontFamily: NFONT.reg, color: N.ink, lineHeight: 20, fontStyle: 'italic' },
 
-  // ── ask bar — one floating pill, in flow so the KeyboardAvoidingView lifts it ──
+  // ── ask bar — one floating pill, in flow so the keyboard inset lifts it ──
   askBar: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, marginHorizontal: SP.lg, marginTop: 4, marginBottom: (Platform.OS === 'ios' ? 22 : 14) + HELP_FAB_CLEARANCE, padding: 7, borderRadius: 30, backgroundColor: N.card, borderWidth: 1, borderColor: N.cardEdge, ...lift },
   askPhoto: { width: 44, height: 44, borderRadius: 22, backgroundColor: N.violet, alignItems: 'center', justifyContent: 'center' },
   askInputWrap: { flex: 1, justifyContent: 'center', minHeight: 44, paddingHorizontal: 6 },

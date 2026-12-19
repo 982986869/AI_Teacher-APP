@@ -83,6 +83,7 @@ async function generateLesson(req, res, next) {
 
 // ─── GET /api/ai/lesson-build/:progressId ─────────────────────────────────────
 // Live progress of a lesson being generated → { percent, phase, slide, slidesExpected }.
+// With ?have=N it also returns `lesson` (the slides written so far) once there are more than N.
 // Scoped to the caller: one student can never read another's build. 404 until the
 // generate request has started tracking it (or after it is forgotten) — the client
 // treats that as "no live progress yet" and keeps polling briefly.
@@ -90,7 +91,7 @@ async function generateLesson(req, res, next) {
 function getLessonBuild(req, res) {
   const { progressId } = req.params
   if (!lessonBuildProgress.isProgressId(progressId)) return ApiResponse.error(res, 'Invalid progress id', 422)
-  const data = lessonBuildProgress.get(req.user.id, progressId)
+  const data = lessonBuildProgress.get(req.user.id, progressId, parseInt(req.query.have, 10))
   if (!data) return ApiResponse.error(res, 'No lesson build in progress', 404)
   return ApiResponse.success(res, data)
 }

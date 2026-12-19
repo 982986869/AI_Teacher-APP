@@ -54,7 +54,11 @@ const LESSON_MAX_TOKENS_THINKING = 32000
 // observes — the caller still awaits stream.finalMessage(). A throwing reporter must
 // not break generation, so every call is guarded.
 const SLIDE_KEY = '"slideNumber"'
-function watchLessonStream(stream, onProgress) {
+function watchLessonStream(stream, onProgress, onPartial) {
+  if (typeof onPartial === 'function') {
+    const feed = partialLessonReader((json) => { try { onPartial(json) } catch (_) { /* best-effort */ } })
+    stream.on('text', feed)
+  }
   if (typeof onProgress !== 'function') return
   const report = (event, data) => { try { onProgress(event, data) } catch (_) { /* best-effort */ } }
   let slides = 0
@@ -71,6 +75,32 @@ function watchLessonStream(stream, onProgress) {
     tail = chunk.slice(-(SLIDE_KEY.length - 1))
     if (found) { slides += found; report('slide', { n: slides }) }
   })
+}
+
+// STU-032: hands back the lesson so far, as valid JSON, each time one more slide is
+// completely written — so the app can start teaching slide 1 while the rest streams.
+// A '}' that returns to depth 2 ({ "slides": [ … ) can only be the end of a slide.
+function partialLessonReader(onSlide) {
+  let text = ''
+  let depth = 0
+  let inString = false
+  let escaped = false
+  return (delta) => {
+    for (const ch of delta) {
+      if (!depth && ch !== '{') continue // code fence / preamble before the JSON
+      text += ch
+      if (inString) {
+        if (escaped) escaped = false
+        else if (ch === '\\') escaped = true
+        else if (ch === '"') inString = false
+      } else if (ch === '"') inString = true
+      else if (ch === '{' || ch === '[') depth += 1
+      else if (ch === '}' || ch === ']') {
+        depth -= 1
+        if (ch === '}' && depth === 2) onSlide(`${text}]}`)
+      }
+    }
+  }
 }
 const EFFORT_LEVELS = ['low', 'medium', 'high', 'xhigh', 'max']
 const DOUBT_MAX_TOKENS = 1024
@@ -148,14 +178,26 @@ class AnthropicProvider extends AIProvider {
       userText: buildLessonUserPrompt(topic, subject, gradeLevel, profile, source),
     })
 
-    const message = await this._createLessonMessage(client, system, messages, onProgress)
+    const figures = source && source.figures
+    // Slides already handed to the student must all come from ONE attempt: a retry
+    // writes a different lesson, so once an attempt has shown a slide, later ones are
+    // silent and only their finished lesson is returned.
+    let shownBy = null
+    const onPartial = onProgress && ((stream, json) => {
+      if (shownBy && shownBy !== stream) return
+      const lesson = parseAndValidateLesson(json, { figures, quiet: true })
+      shownBy = stream
+      onProgress('partial', lesson)
+    })
+
+    const message = await this._createLessonMessage(client, system, messages, onProgress, onPartial)
     try {
-      return parseAndValidateLesson(extractText(message), { figures: source && source.figures })
+      return parseAndValidateLesson(extractText(message), { figures })
     } catch (err) {
       // STU-007: a malformed/incomplete lesson (502) is usually a one-off; regenerate once.
       if (err.statusCode !== 502) throw err
-      const retry = await this._createLessonMessage(client, system, messages, onProgress)
-      return parseAndValidateLesson(extractText(retry), { figures: source && source.figures })
+      const retry = await this._createLessonMessage(client, system, messages, onProgress, onPartial)
+      return parseAndValidateLesson(extractText(retry), { figures })
     }
   }
 
@@ -165,7 +207,8 @@ class AnthropicProvider extends AIProvider {
   // blocks and keeps only the JSON text. If the configured model rejects the
   // thinking/effort params (older tier → 400), we fall back once to a plain
   // non-streaming request so a lesson is never lost to a config mismatch.
-  async _createLessonMessage(client, system, messages, onProgress) {
+  async _createLessonMessage(client, system, messages, onProgress, onPartial) {
+    const watch = (stream) => watchLessonStream(stream, onProgress, onPartial && ((json) => onPartial(stream, json)))
     if (this.lessonThinking) {
       try {
         const stream = client.messages.stream({
@@ -176,7 +219,7 @@ class AnthropicProvider extends AIProvider {
           system,
           messages,
         })
-        watchLessonStream(stream, onProgress)
+        watch(stream)
         const msg = await stream.finalMessage()
         if (process.env.LESSON_USAGE_LOG === '1') console.log('[lesson usage]', JSON.stringify(msg && msg.usage))
         // If thinking ate the budget and the JSON was cut off, don't return partial
@@ -205,7 +248,7 @@ class AnthropicProvider extends AIProvider {
         system,
         messages,
       })
-      watchLessonStream(stream, onProgress)
+      watch(stream)
       msg = await stream.finalMessage()
     } catch (err) {
       throw translateProviderError(err, 'lesson generation')
@@ -636,7 +679,7 @@ function normalizeReteach(r) {
 // `figures` (optional): the book figures offered in the prompt. A slide's figureId is
 // kept only if it is one of them and no earlier slide used it; anything else is dropped
 // silently and the slide keeps its ordinary board.
-function parseAndValidateLesson(raw, { figures } = {}) {
+function parseAndValidateLesson(raw, { figures, quiet = false } = {}) {
   const data = parseJsonObject(raw, 'lesson')
   const figById = new Map((Array.isArray(figures) ? figures : []).map((f) => [Number(f.id), f]))
   const usedFigs = new Set()
@@ -698,7 +741,7 @@ function parseAndValidateLesson(raw, { figures } = {}) {
     }
     const drawSpec = visualData.figure ? null : normalizeDiagramSpec(rawDiagram)
     if (drawSpec) visualData = { ...visualData, drawSpec }
-    else if (rawDiagram != null && !visualData.figure) {
+    else if (rawDiagram != null && !visualData.figure && !quiet) {
       console.warn(`[lesson] slide ${i + 1}: diagram dropped (not a drawable spec):`, JSON.stringify(rawDiagram).slice(0, 300))
     }
 

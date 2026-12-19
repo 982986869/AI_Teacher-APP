@@ -335,11 +335,16 @@ function withDiagramFrames(scene, beats) {
 // The Director layers the PERFORMANCE (beats) on top — the only new step. It
 // threads the previous template through so consecutive scenes never open the same
 // way, and every lesson opens a little differently.
-export function directLesson(lesson) {
+// `prev` (optional): the scenes already on screen while a lesson is still being written
+// (STU-032). One that has not changed is returned as it was — its opener is picked at
+// random, so building it again would swap the words under the line being spoken.
+export function directLesson(lesson, prev = []) {
   const scenes = buildScenes(lesson || {});
   const gradeMult = paceMultForGrade(lesson && (lesson.grade != null ? lesson.grade : lesson.gradeLevel));
   let prevTemplate = null;
   return scenes.map((s, i) => {
+    const same = prev.find((p) => p.id === s.id && p.boardType === s.boardType && p.teacherLine === s.teacherLine);
+    if (same) { prevTemplate = same.template; return same; }
     const directed = directScene(s, { prevTemplate, first: i === 0, gradeMult });
     prevTemplate = directed.template;
     return directed;

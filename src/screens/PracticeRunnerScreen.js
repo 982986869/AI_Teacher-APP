@@ -19,7 +19,7 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  View, Text, Image, ScrollView, Pressable, StyleSheet, Platform, ActivityIndicator,
+  View, Text, Image, ScrollView, Pressable, StyleSheet, Platform, ActivityIndicator, BackHandler,
 } from 'react-native';
 import StatusBar from '../components/FocusStatusBar';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -27,6 +27,7 @@ import { FONT } from '../constants/fonts';
 import MathText from '../components/MathText';
 import { firstImg, stripImages } from '../utils/mathHtml';
 import { getQuestionsByPath } from '../api/resourcesApi';
+import OnlineTestReview from './OnlineTestReview';
 import { useImmersiveScreen } from '../navigation/DockVisibility';
 
 const C = {
@@ -92,6 +93,17 @@ export default function PracticeRunnerScreen({
   const [locked, setLocked] = useState(false);  // submitted → reveal
   const [score, setScore] = useState({ right: 0, wrong: 0, skipped: 0 });
   const [done, setDone] = useState(false);
+  const [answers, setAnswers] = useState({});   // STU-060: question index → submitted option
+  const [review, setReview] = useState(false);
+
+  // Phone Back: one step (review → result → chapters), not straight to Home.
+  useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (review) setReview(false); else onBack();
+      return true;
+    });
+    return () => sub.remove();
+  }, [review, onBack]);
 
   useEffect(() => {
     let alive = true;
@@ -119,6 +131,7 @@ export default function PracticeRunnerScreen({
   const submit = () => {
     if (picked == null || locked) return;
     setLocked(true);
+    setAnswers((a) => ({ ...a, [i]: String(picked).toUpperCase() }));
     const ok = String(picked).toUpperCase() === answer;
     setScore((s) => ({ ...s, right: s.right + (ok ? 1 : 0), wrong: s.wrong + (ok ? 0 : 1) }));
   };
@@ -136,7 +149,7 @@ export default function PracticeRunnerScreen({
   };
 
   const restart = () => {
-    setI(0); reset(); setScore({ right: 0, wrong: 0, skipped: 0 }); setDone(false);
+    setI(0); reset(); setScore({ right: 0, wrong: 0, skipped: 0 }); setDone(false); setAnswers({});
   };
 
   // ── chrome ────────────────────────────────────────────────────────────────
@@ -200,6 +213,24 @@ export default function PracticeRunnerScreen({
     );
   }
 
+  if (done && review) {
+    return (
+      <OnlineTestReview
+        title={`${chapterName || 'Practice'} · Review`}
+        questions={qs.map((item, n) => ({
+          id: n,
+          text: item.questionHtml,
+          options: item.options.map((o) => ({ key: String(o.idx).trim().toUpperCase(), label: o.html })),
+          correctAnswer: keyOf(item),
+          explanation: item.solutionHtml,
+        }))}
+        answers={answers}
+        onBack={() => setReview(false)}
+        onExit={onBack}
+      />
+    );
+  }
+
   if (done) {
     const attempted = score.right + score.wrong;
     const pct = attempted ? Math.round((score.right / attempted) * 100) : 0;
@@ -217,8 +248,11 @@ export default function PracticeRunnerScreen({
               <Tally label="Wrong" value={score.wrong} bg={C.redSoft} fg={C.red} />
               <Tally label="Skipped" value={score.skipped} bg={C.amberSoft} fg="#8A6D00" />
             </View>
-            <Pressable style={st.primaryBtn} onPress={restart} accessibilityRole="button">
-              <Text style={st.primaryTxt}>Practise again</Text>
+            <Pressable style={st.primaryBtn} onPress={() => setReview(true)} accessibilityRole="button">
+              <Text style={st.primaryTxt}>Review answers</Text>
+            </Pressable>
+            <Pressable style={st.ghostBtn} onPress={restart} accessibilityRole="button">
+              <Text style={st.ghostTxt}>Practise again</Text>
             </Pressable>
             <Pressable style={st.ghostBtn} onPress={onBack} accessibilityRole="button">
               <Text style={st.ghostTxt}>Back to chapters</Text>
