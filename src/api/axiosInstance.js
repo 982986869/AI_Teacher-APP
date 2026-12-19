@@ -22,6 +22,15 @@ const axiosInstance = axios.create({
 let onUnauthorized = null;
 export const setUnauthorizedHandler = (fn) => { onUnauthorized = fn; };
 
+// STU-064: changing the password kills the old token while other requests may still be
+// carrying it. Their 401s wait for the new token to be stored, then see it is different
+// from the one they sent and leave the session alone.
+let sessionHold = null;
+export const holdSession = (promise) => {
+  sessionHold = promise.catch(() => {});
+  return promise;
+};
+
 // AuthContext registers this so a 422 PROFILE_INCOMPLETE (the backend refusing to
 // serve class-scoped content because the profile has no class) re-syncs the user and
 // routes them into onboarding/CompleteProfile — never silently shows another class.
@@ -79,6 +88,10 @@ axiosInstance.interceptors.response.use(
     // password there should surface on the login screen, not wipe the session.
     const isAuthRoute = url.includes('/api/auth/');
     if (status === 401 && !isAuthRoute && onUnauthorized) {
+      await sessionHold;
+      const now = await getToken();
+      const sent = config.headers?.Authorization;
+      if (now && sent && sent !== `Bearer ${now}`) return Promise.reject(error);
       console.warn('[AXIOS] 401 on', url, '— clearing stale session and routing to login.');
       onUnauthorized();
     }

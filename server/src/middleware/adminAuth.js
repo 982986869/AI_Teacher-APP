@@ -4,6 +4,7 @@ const jwt = require('jsonwebtoken')
 const db = require('../config/database')
 const { config } = require('../config/env')
 const { AppError } = require('./errorHandler')
+const { isRevoked } = require('../services/userSessions')
 const { isAdminRole, hasPermission, permissionsFor } = require('../services/admin/permissions')
 
 // Admin portal auth — deliberately separate from the student `authenticate` middleware.
@@ -29,7 +30,7 @@ async function adminAuthenticate(req, res, next) {
   try {
     const rows = await db.$queryRawUnsafe(
       `SELECT id, name, email, phone, role::text AS role,
-              admin_role, is_active
+              admin_role, is_active, sessions_valid_from
          FROM "users" WHERE id = $1::uuid LIMIT 1`,
       decoded.sub,
     )
@@ -39,6 +40,9 @@ async function adminAuthenticate(req, res, next) {
   }
 
   if (!user) return next(new AppError('User no longer exists', 401))
+  if (isRevoked(decoded, user.sessions_valid_from)) {
+    return next(new AppError('Your password was changed. Please sign in again', 401))
+  }
   if (!isAdminRole(user.admin_role)) return next(new AppError('Admin access required', 403))
   if (user.is_active === false) return next(new AppError('This admin account has been deactivated', 403))
 

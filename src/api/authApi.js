@@ -1,4 +1,4 @@
-import axiosInstance from './axiosInstance';
+import axiosInstance, { holdSession } from './axiosInstance';
 
 const MOCK_MODE = true; // Set to false when your backend is running
 
@@ -35,6 +35,13 @@ export const updateProfileApi = async (patch) => {
   const res = await axiosInstance.patch('/api/auth/profile', patch);
   return res.data.data; // { user, scope }
 };
+
+// STU-064. Ends every other sign-in and answers with { token } for this one. Registered
+// with the axios layer so a request that was in flight with the old token cannot log out.
+export const changePasswordApi = ({ currentPassword, newPassword, onToken }) => holdSession((async () => {
+  const res = await axiosInstance.post('/api/auth/change-password', { currentPassword, newPassword });
+  await onToken(res.data.data.token);
+})());
 
 // STU-021: parent PIN gating the Parent view. Set/change (currentPin needed once one
 // exists) and verify; a wrong PIN rejects with 401, an existing PIN on "set" with 409.

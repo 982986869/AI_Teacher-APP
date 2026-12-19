@@ -4,7 +4,7 @@ const express = require('express')
 const { Router } = require('express')
 const multer = require('multer')
 const { body } = require('express-validator')
-const { register, login, googleAuth, me, updateProfile, uploadPhoto, deleteAccount, setParentPin, verifyParentPin } = require('../controllers/auth.controller')
+const { register, login, googleAuth, me, updateProfile, uploadPhoto, deleteAccount, setParentPin, verifyParentPin, changePassword } = require('../controllers/auth.controller')
 const { forgotPassword, resetWithCode } = require('../controllers/passwordReset.controller')
 const { showResetPage, submitReset } = require('../controllers/resetPage.controller')
 const { authenticate } = require('../middleware/auth')
@@ -123,7 +123,7 @@ const reactivateConfirmRules = [
 // on this server is limited yet, so these limiters are deliberately local to the two
 // routes rather than global — this is not the place to start rate-limiting sign-in.
 
-const limited = (windowMs, limit, message) => rateLimit({
+const limited = (windowMs, limit, message, extra) => rateLimit({
   windowMs,
   limit,
   standardHeaders: true,
@@ -131,6 +131,7 @@ const limited = (windowMs, limit, message) => rateLimit({
   // The default handler answers in plain text, which every other error on this server
   // does not — the app parses JSON and would show a blank message.
   handler: (req, res) => ApiResponse.error(res, message, 429),
+  ...extra,
 })
 
 // Five an hour per address is far more than a real person needs (the mail arrives on
@@ -157,6 +158,19 @@ const codeLimit = limited(
   'Too many attempts. Please wait a few minutes and try again.',
 )
 
+// Per account, not per IP: the risk is someone holding a signed-in phone and guessing the
+// current password, and a whole school can share one IP.
+const changePasswordLimit = limited(
+  15 * 60 * 1000, 10,
+  'Too many attempts. Please try again in a few minutes.',
+  { keyGenerator: (req) => req.user.id },
+)
+
+const changePasswordRules = [
+  body('currentPassword').isString().notEmpty().withMessage('Enter your current password'),
+  body('newPassword').isString().isLength({ min: 8 }).withMessage('New password must be at least 8 characters'),
+]
+
 router.post('/register', registerRules, register)
 router.post('/login',    loginRules,    login)
 router.post('/google',   googleRules,   googleAuth)
@@ -178,6 +192,7 @@ router.post('/reset-password', express.urlencoded({ extended: false }), submitRe
 // Same row, same expiry as the link above — whichever arrives first spends it.
 router.post('/reset-password/code', codeLimit, resetWithCode)
 router.get('/me',        authenticate,  me)
+router.post('/change-password', authenticate, changePasswordLimit, changePasswordRules, changePassword)
 router.patch('/profile', authenticate,  profileRules, updateProfile)
 router.post('/photo',    authenticate,  photoUpload.single('file'), uploadPhoto)
 // Account deletion. DELETE on /me because it acts on the caller and nobody else —

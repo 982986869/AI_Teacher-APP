@@ -3,7 +3,7 @@ import { saveToken, getToken, saveUser, getUser, savePermissions, getPermissions
 import { setUnauthorizedHandler, setProfileIncompleteHandler, setContentLockedHandler } from '../api/axiosInstance';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { deriveScope } from '../utils/personalization';
-import { fetchMe, updateProfileApi, uploadProfilePhoto } from '../api/authApi';
+import { fetchMe, updateProfileApi, changePasswordApi, uploadProfilePhoto } from '../api/authApi';
 import { getContentClasses } from '../api/resourcesApi';
 import { disconnectSupportSocket } from '../realtime/supportSocket';
 import { reportError } from '../utils/errorLog';
@@ -174,6 +174,12 @@ export const AuthProvider = ({ children }) => {
     return data;
   }, []);
 
+  // STU-064: the server ends every sign-in but this one, so the new token has to be kept.
+  const changePassword = useCallback((passwords) => changePasswordApi({
+    ...passwords,
+    onToken: async (t) => { await saveToken(t); setToken(t); },
+  }), []);
+
   // Derived scope (role, class, stream, subjects) — single source of truth for the UI.
   const scope = useMemo(() => deriveScope(user), [user]);
 
@@ -299,7 +305,7 @@ export const AuthProvider = ({ children }) => {
       permissions, can,            // admin-portal RBAC, straight from the server's role map
       readyClasses, isClassReady,  // backend-driven "which classes have content" gate
       activeView, setActiveView,   // student's chosen view: 'student' | 'parent' | null (chooser)
-      updateProfile, updatePhoto,
+      updateProfile, updatePhoto, changePassword,
       signIn, signOut, completeOnboarding,
     }}>
       {children}

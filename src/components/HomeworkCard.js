@@ -6,10 +6,11 @@
 // to open it full page (all the teacher's instructions, given/due dates, a big done button).
 // Data: GET /api/homework.
 import React, { useCallback, useRef, useState } from 'react';
-import { View, Text, StyleSheet, Pressable, Modal, ScrollView, TextInput, KeyboardAvoidingView, ActivityIndicator, Alert } from 'react-native';
+import { View, Text, StyleSheet, Pressable, Modal, ScrollView, TextInput, ActivityIndicator, Alert } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import { CircleCheck, Circle, ClipboardList, ChevronRight, X, CalendarDays, User, Send, Pencil } from 'lucide-react-native';
+import { useKeyboardInset } from '../theme/layout';
 import { getMyHomework, markHomeworkDone, submitHomework } from '../api/teachingApi';
 import { PhotoRow, PhotoPicker } from './HomeworkPhotos';
 import { dueLabel, shortDateKey, istKey } from '../screens/teacher/teacherTime';
@@ -135,6 +136,7 @@ export default function HomeworkCard() {
 // it shows "waiting for your teacher", then "Checked" with the teacher's comment.
 function HomeworkDetail({ item, onClose, onToggle, onSaved }) {
   const insets = useSafeAreaInsets();
+  const keyboard = useKeyboardInset(); // STU-048
   const [editing, setEditing] = useState(false);
   const [note, setNote] = useState('');
   const [images, setImages] = useState([]);
@@ -184,7 +186,7 @@ function HomeworkDetail({ item, onClose, onToggle, onSaved }) {
     <Modal visible animationType="slide" onRequestClose={onClose} statusBarTranslucent>
       {/* STU-048: padding on Android too. An edge-to-edge modal is not resized for the keyboard,
           so "Submit work" sat underneath it. */}
-      <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
+      <View style={{ flex: 1, paddingBottom: keyboard.inset }} onLayout={keyboard.onLayout}>
         <View style={[hd.page, { paddingTop: insets.top + 8, paddingBottom: Math.max(insets.bottom, 16) }]}>
           <View style={hd.bar}>
             <Text style={hd.barTitle}>Homework</Text>
@@ -268,7 +270,7 @@ function HomeworkDetail({ item, onClose, onToggle, onSaved }) {
             </Pressable>
           )}
         </View>
-      </KeyboardAvoidingView>
+      </View>
     </Modal>
   );
 }

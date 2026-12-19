@@ -89,6 +89,7 @@ export default function ProfileHome({
   onSwitchToParent,
   onLogout,
   onDeleteAccount,
+  onChangePassword,
   onPrivacy,
   onTerms,
   onPlaceholder,
@@ -146,7 +147,8 @@ export default function ProfileHome({
           </Band>
 
           <Band title="Account">
-            {/* TODO: no privacy/data screen yet. */}
+            {/* Absent for Google and phone accounts, which have no password. */}
+            {!!onChangePassword && <Row emoji="🔑" label="Change password" onPress={onChangePassword} />}
             {/* Opens the policy in-app. It used to call onPlaceholder, which told
                 the student the feature "isn't part of the app yet" — on the one row
                 a Play reviewer opens to find the privacy policy. */}

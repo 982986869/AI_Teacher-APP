@@ -17,6 +17,7 @@ const jwt = require('jsonwebtoken')
 const db = require('../config/database')
 const { config } = require('../config/env')
 const { userHasPermission } = require('../services/admin/permissions')
+const { isRevoked } = require('../services/userSessions')
 
 let io = null
 
@@ -38,14 +39,14 @@ async function identify(token) {
   let rows
   try {
     rows = await db.$queryRawUnsafe(
-      `SELECT id, name, admin_role, is_active FROM "users" WHERE id = $1::uuid LIMIT 1`,
+      `SELECT id, name, admin_role, is_active, sessions_valid_from FROM "users" WHERE id = $1::uuid LIMIT 1`,
       decoded.sub,
     )
   } catch (_) {
     return null
   }
   const user = rows && rows[0]
-  if (!user) return null
+  if (!user || isRevoked(decoded, user.sessions_valid_from)) return null
   // `staff` here means "may see support tickets" — support.view, not merely "carries
   // some admin_role". A content_manager IS an admin role but was deliberately NOT
   // granted support.view (Task 4), so isAdminRole alone would let their socket join
@@ -122,4 +123,13 @@ function emitToStaffQueue(event, payload) {
   if (io) io.to('staff:queue').emit(event, payload)
 }
 
-module.exports = { attachRealtime, emitToTicket, emitToStaffQueue }
+// A socket is only checked when it connects, so a password change has to close the
+// account's open ones itself. The phone that made the change reconnects with its new token.
+function disconnectUser(userId) {
+  if (!io) return
+  for (const s of io.sockets.sockets.values()) {
+    if (s.data.user && s.data.user.id === userId) s.disconnect(true)
+  }
+}
+
+module.exports = { attachRealtime, emitToTicket, emitToStaffQueue, disconnectUser }

@@ -1,6 +1,7 @@
 'use strict'
 
 const bcrypt = require('bcryptjs')
+const { setPassword } = require('../../services/userSessions')
 const db = require('../../config/database')
 const ApiResponse = require('../../utils/ApiResponse')
 const { AppError } = require('../../middleware/errorHandler')
@@ -285,8 +286,7 @@ async function resetPassword(req, res, next) {
 
     // If no password supplied, generate a temporary one and return it once.
     const temp = password || Math.random().toString(36).slice(2, 10) + 'A1'
-    const hash = await bcrypt.hash(temp, 12)
-    await db.$executeRawUnsafe(`UPDATE "users" SET "passwordHash" = $2 WHERE id = $1::uuid`, target.id, hash)
+    await setPassword(target.id, temp) // also signs the account out everywhere
 
     await audit.record(req, {
       module: 'users', action: 'password.reset', targetType: 'user', targetId: target.id, targetLabel: target.email,

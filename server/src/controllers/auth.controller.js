@@ -10,6 +10,7 @@ const { config } = require('../config/env')
 const { AppError } = require('../middleware/errorHandler')
 const ApiResponse = require('../utils/ApiResponse')
 const { deriveScope } = require('../services/personalization/scope')
+const { setPassword } = require('../services/userSessions')
 const { permissionsForUser } = require('../services/admin/permissions')
 const { validateProfilePatch } = require('../services/personalization/validateProfile')
 const { uploadImage, isConfigured: storageConfigured } = require('../services/storage')
@@ -38,7 +39,8 @@ async function fetchScopeUser(id) {
     `SELECT id, name, email, phone, grade, role::text AS role, admin_role, is_active, access_level,
             board, stream, language, school, account_type, linked_student_id, photo_url AS "photoUrl",
             to_char("date_of_birth", 'YYYY-MM-DD') AS "dateOfBirth",
-            parent_email AS "parentEmail", learning_prefs AS "learningPrefs"
+            parent_email AS "parentEmail", learning_prefs AS "learningPrefs",
+            ("passwordHash" IS NOT NULL) AS "hasPassword"
        FROM "users" WHERE id = $1::uuid LIMIT 1`,
     id,
   )
@@ -371,6 +373,28 @@ async function me(req, res) {
   })
 }
 
+// ─── Change password (STU-064) ───────────────────────────────────────────────
+
+// POST /api/auth/change-password  { currentPassword, newPassword } → { token }
+// Ends every other sign-in; the fresh token keeps this one. Wrong current password is a
+// 400, not a 401: 401 means "your session is over" to every client.
+async function changePassword(req, res, next) {
+  try {
+    const errors = validationResult(req)
+    if (!errors.isEmpty()) return ApiResponse.error(res, errors.array()[0].msg, 422)
+    const { currentPassword, newPassword } = req.body
+
+    const rows = await db.$queryRawUnsafe('SELECT "passwordHash" FROM "users" WHERE id = $1::uuid LIMIT 1', req.user.id)
+    const hash = rows[0] && rows[0].passwordHash
+    if (!hash) return ApiResponse.error(res, 'This account signs in with Google or phone and has no password', 409)
+    if (!(await bcrypt.compare(currentPassword, hash))) return ApiResponse.error(res, 'Current password is incorrect', 400)
+    if (newPassword === currentPassword) return ApiResponse.error(res, 'New password must be different from the current one', 422)
+
+    await setPassword(req.user.id, newPassword)
+    return ApiResponse.success(res, { token: signToken(req.user.id) }, 'Password changed')
+  } catch (err) { next(err) }
+}
+
 // ─── Update profile (migration / complete-profile) ─────────────────────────────
 
 async function updateProfile(req, res, next) {
@@ -504,4 +528,4 @@ async function deleteAccount(req, res, next) {
   }
 }
 
-module.exports = { register, login, googleAuth, me, updateProfile, uploadPhoto, deleteAccount, setParentPin, verifyParentPin }
+module.exports = { register, login, changePassword, googleAuth, me, updateProfile, uploadPhoto, deleteAccount, setParentPin, verifyParentPin }

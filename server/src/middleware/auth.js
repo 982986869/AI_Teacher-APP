@@ -4,6 +4,7 @@ const jwt = require('jsonwebtoken')
 const db = require('../config/database')
 const { config } = require('../config/env')
 const { AppError } = require('./errorHandler')
+const { isRevoked } = require('../services/userSessions')
 const { deriveScope } = require('../services/personalization/scope')
 
 /**
@@ -61,7 +62,8 @@ async function authenticate(req, res, next) {
       `SELECT id, name, email, phone, grade, role::text AS role, admin_role, is_active, is_deleted, access_level,
               board, stream, language, school, account_type, linked_student_id, photo_url AS "photoUrl",
               to_char("date_of_birth", 'YYYY-MM-DD') AS "dateOfBirth",
-              parent_email AS "parentEmail", learning_prefs AS "learningPrefs"
+              parent_email AS "parentEmail", learning_prefs AS "learningPrefs",
+              ("passwordHash" IS NOT NULL) AS "hasPassword", sessions_valid_from
          FROM "users" WHERE id = $1::uuid LIMIT 1`,
       decoded.sub,
     )
@@ -83,6 +85,12 @@ async function authenticate(req, res, next) {
   if (user.is_deleted) {
     return next(new AppError('This account has been deleted', 401))
   }
+
+  // STU-064: the password was changed after this token was issued.
+  if (isRevoked(decoded, user.sessions_valid_from)) {
+    return next(new AppError('Your password was changed. Please log in again', 401))
+  }
+  delete user.sessions_valid_from // req.user is what /me answers with
 
   req.user = user
   req.scope = deriveScope(user)

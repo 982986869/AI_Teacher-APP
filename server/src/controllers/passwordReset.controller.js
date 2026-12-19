@@ -11,7 +11,7 @@
 // table therefore does not hand anyone an account.
 
 const crypto = require('crypto')
-const bcrypt = require('bcryptjs')
+const { setPassword } = require('../services/userSessions')
 const db = require('../config/database')
 const ApiResponse = require('../utils/ApiResponse')
 const { sendMail, resetPasswordEmail } = require('../services/mailer')
@@ -191,13 +191,8 @@ async function resetWithCode(req, res, next) {
         WHERE id = $1::uuid AND "usedAt" IS NULL AND "expiresAt" > now()`, row.id)
     if (!burned) return ApiResponse.error(res, generic, 400)
 
-    const hash = await bcrypt.hash(password, 12)   // same cost as registration
-    await db.$executeRawUnsafe(
-      `UPDATE "users" SET "passwordHash" = $1, "updatedAt" = now() WHERE id = $2::uuid`, hash, row.userId)
-    // Any other live reset for this account dies with the change.
-    await db.$executeRawUnsafe(
-      `UPDATE "password_reset_tokens" SET "usedAt" = now()
-        WHERE "userId" = $1::uuid AND "usedAt" IS NULL`, row.userId)
+    // Also ends every sign-in and any other live reset for this account.
+    await setPassword(row.userId, password)
 
     console.log(`[reset] password changed by code for ${row.email}`)
     return ApiResponse.success(res, null, 'Password changed')

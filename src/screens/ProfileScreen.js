@@ -31,19 +31,20 @@ import { getSoundEnabledAsync, setSoundEnabled } from '../utils/sound';
 import { P } from './profile/theme';
 import ProfileHome from './profile/ProfileHome';
 import EditProfileScreen from './profile/EditProfileScreen';
+import ChangePasswordScreen from './profile/ChangePasswordScreen';
 import LearningPreferencesScreen from './profile/LearningPreferencesScreen';
 
 const APP_VERSION = Constants.expoConfig?.version || Constants.manifest?.version || '1.0.0';
 
 const ProfileScreen = () => {
-  const { user, scope, signOut, setActiveView, updateProfile, updatePhoto, isLocked, showLock } = useAuth();
+  const { user, scope, signOut, setActiveView, updateProfile, updatePhoto, changePassword, isLocked, showLock } = useAuth();
   const navigation = useNavigation();
   // The dock reports its own measured height (see FloatingDock.js). 66 is the fallback
   // for the first frame, before that measurement has come back.
   const { height: dockHeight } = useDockVisibility();
   const { openSupport } = useSupportLauncher();
 
-  // 'home' | 'edit' | 'prefs'
+  // 'home' | 'edit' | 'prefs' | 'password'
   const [view, setView] = useState('home');
 
   // The dock is hidden by the screen that wants it hidden — FloatingDock reads
@@ -194,6 +195,10 @@ const ProfileScreen = () => {
     );
   }
 
+  if (view === 'password') {
+    return <ChangePasswordScreen onBack={() => setView('home')} onSave={changePassword} onLogout={signOut} />;
+  }
+
   if (view === 'prefs') {
     return (
       <View style={{ flex: 1, backgroundColor: P.page }}>
@@ -221,6 +226,7 @@ const ProfileScreen = () => {
         onSwitchToParent={() => setActiveView('parent')}
         onLogout={handleLogout}
         onDeleteAccount={handleDeleteAccount}
+        onChangePassword={user?.hasPassword ? () => setView('password') : undefined}
         onPrivacy={() => setPrivacyOpen(true)}
         onTerms={() => setTermsOpen(true)}
         onPlaceholder={handlePlaceholder}

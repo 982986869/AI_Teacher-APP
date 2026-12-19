@@ -9,7 +9,7 @@
 // Plain server-rendered HTML with no build step and no assets — the page must load
 // from an email client on a bad connection, and it exists for about ninety seconds.
 
-const bcrypt = require('bcryptjs')
+const { setPassword } = require('../services/userSessions')
 const db = require('../config/database')
 const { findToken, sha256, MIN_PASSWORD } = require('./passwordReset.controller')
 
@@ -124,8 +124,6 @@ async function submitReset(req, res, next) {
     if (password.length < MIN_PASSWORD) return fail(422, `Use at least ${MIN_PASSWORD} characters.`, token)
     if (password !== confirm) return fail(422, 'The two passwords do not match.', token)
 
-    const hash = await bcrypt.hash(password, 12)   // same cost as registration
-
     // Burn the token in the same statement that checks it is still unused, so two
     // submissions of the same form cannot both succeed.
     const burned = await db.$executeRawUnsafe(
@@ -135,16 +133,8 @@ async function submitReset(req, res, next) {
     )
     if (!burned) return fail(400, 'That link has already been used.')
 
-    await db.$executeRawUnsafe(
-      `UPDATE "users" SET "passwordHash" = $1, "updatedAt" = now() WHERE id = $2::uuid`,
-      hash, row.userId,
-    )
-    // Any other outstanding link for this account dies with the change.
-    await db.$executeRawUnsafe(
-      `UPDATE "password_reset_tokens" SET "usedAt" = now()
-        WHERE "userId" = $1::uuid AND "usedAt" IS NULL`,
-      row.userId,
-    )
+    // Also ends every sign-in and any other live reset for this account.
+    await setPassword(row.userId, password)
 
     console.log(`[reset] password changed for ${row.email}`)
     if (wantsJson) return res.json({ success: true, message: 'Password changed' })
