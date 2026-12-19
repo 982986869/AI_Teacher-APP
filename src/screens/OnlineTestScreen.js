@@ -324,7 +324,7 @@ export default function OnlineTestScreen({ onExit = () => {} }) {
 
   return (
     <SafeAreaView style={[st.safe, dark && { backgroundColor: TT.canvas }]}>
-      <StatusBar barStyle={dark ? 'light-content' : 'dark-content'} backgroundColor={dark ? TT.canvas : C.white} />
+      <StatusBar barStyle="dark-content" backgroundColor={dark ? TT.canvas : C.white} />
 
       {view === 'subjects' && (
         <>

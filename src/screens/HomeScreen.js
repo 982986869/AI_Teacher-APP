@@ -342,7 +342,7 @@ const Skeleton = () => {
 const SHOW_RECENT_ACTIVITY = false;
 
 const HomeScreen = () => {
-  useAuroraFonts({
+  const [fontsLoaded, fontsError] = useAuroraFonts({
     PlusJakartaSans_400Regular, PlusJakartaSans_500Medium, PlusJakartaSans_600SemiBold,
     PlusJakartaSans_700Bold, PlusJakartaSans_800ExtraBold, Inter_700Bold,
   });
@@ -613,6 +613,10 @@ They cannot change anything or see your messages.`
   const avatarUri = user?.photo || user?.avatar || null;
   const initial = String(firstName || 'S').trim().charAt(0).toUpperCase();
 
+  // STU-044: Android caches the width it measures with the fallback font, which cut the
+  // name to "Hi, Moh…" for good. The fonts are bundled, so wait the moment they take.
+  if (!fontsLoaded && !fontsError) return <View style={hs.root}><DayBg /></View>;
+
   return (
     <View style={hs.root}>
       <StatusBar barStyle="dark-content" backgroundColor={DAY.bgTop} translucent={false} />
@@ -641,10 +645,10 @@ They cannot change anything or see your messages.`
               {/* The name still truncates on its own (flexShrink) — the hand is a
                   separate node so it can rotate, and never squeezes the name out. */}
               <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                <T w="black" s={17} c={DAY.ink} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ flexShrink: 1 }}>Hi, {firstName}</T>
+                <T w="black" s={17} c={DAY.ink} numberOfLines={1} style={{ flexShrink: 1 }}>Hi, {firstName}</T>
                 <Wave />
               </View>
-              <T w="semi" s={12} c={DAY.inkSoft} numberOfLines={1} style={{ marginTop: 2 }}>Ready to level up?</T>
+              <T w="semi" s={12} c={DAY.inkSoft} numberOfLines={1} style={{ marginTop: 2, lineHeight: 17 }}>Ready to level up?</T>
             </View>
             {/* A student's app shows their own class, so there is nothing to pick:
                 the chip appears only for tester accounts, which exist to cover

@@ -554,7 +554,7 @@ const WorkoutWheel = ({
                 accessibilityLabel={sk.label}
               >
                 <Icon size={26} strokeWidth={2} color={meta.tint} />
-                <Text style={[s.tileLbl, on && { color: COL.white }]} numberOfLines={1} adjustsFontSizeToFit>{sk.label}</Text>
+                <Text style={[s.tileLbl, on && { color: COL.white }]} numberOfLines={1}>{sk.label}</Text>
                 <View style={[s.tileRule, { backgroundColor: meta.tint, opacity: on ? 1 : 0.5 }]} />
               </TouchableOpacity>
             );
@@ -647,8 +647,8 @@ const s = StyleSheet.create({
   tile_left:   { left: 0,   top: HUB / 2 - (HUB * TILE.h) / 2 },
   tile_right:  { right: 0,  top: HUB / 2 - (HUB * TILE.h) / 2 },
   tileLbl: {
-    color: COL.label, fontSize: 11.5, fontFamily: FONT.black,
-    letterSpacing: 1.1, textAlign: 'center', paddingHorizontal: 6,
+    color: COL.label, fontSize: 10.5, fontFamily: FONT.black,
+    letterSpacing: 0.2, textAlign: 'center', // UNDERSTANDING is the longest, on one line
   },
   tileRule: { width: 26, height: 2, borderRadius: 1 },
 

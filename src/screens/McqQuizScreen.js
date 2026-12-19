@@ -162,6 +162,7 @@ export default function McqQuizScreen({
   const doneRef = useRef(false);
   doneRef.current = done;
   const confirmLeave = () => {
+    if (review) { setReview(false); return; } // hardware Back from the answer review
     if (doneRef.current || !Object.keys(answersRef.current).length) { onExit(); return; }
     Alert.alert('Leave practice?', 'Your answers in this set will not be saved.', [
       { text: 'Cancel', style: 'cancel' },

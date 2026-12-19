@@ -98,7 +98,7 @@ const SUBJECTS_CLASS8 = [
 const subjectsForClass = (cl) =>
   cl === 8 ? SUBJECTS_CLASS8 : SUBJECTS_SENIOR;
 
-export default function PracticeTestsCards({ onBack, onStartChapter, onStartSubtopic }) {
+export default function PracticeTestsCards({ hidden = false, onBack, onStartChapter, onStartSubtopic }) {
   const { selectedClass, scope } = useAuth();
   const insets = useSafeAreaInsets();
   const classLevel = classNum(selectedClass) || 11;
@@ -122,11 +122,13 @@ export default function PracticeTestsCards({ onBack, onStartChapter, onStartSubt
     [3, 4, 6, 7, 8, 9, 10, 11].includes(classLevel) ||
     (classLevel === 12 && ['Physics', 'Chemistry', 'Mathematics'].includes(subj.name));
 
+  // This list stays mounted (hidden) under a running set, so re-read when it shows again.
   useEffect(() => {
+    if (hidden) return undefined;
     let alive = true;
     getPracticeAttempts(classLevel).then((a) => { if (alive) setAttempts(a || {}); }).catch(() => {});
     return () => { alive = false; };
-  }, [classLevel]);
+  }, [classLevel, hidden]);
 
   useEffect(() => { setTab('all'); setQuery(''); }, [subject, chapter]);
 

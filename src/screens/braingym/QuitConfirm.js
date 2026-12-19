@@ -10,7 +10,7 @@ function ModalBtn({ style, textStyle, label, onPress, accessibilityLabel }) {
   const sc = useRef(new Animated.Value(1)).current;
   const to = (v) => pressSpring(sc, v).start();
   return (
-    <TouchableOpacity activeOpacity={0.9} onPress={onPress}
+    <TouchableOpacity style={{ alignSelf: 'stretch' }} activeOpacity={0.9} onPress={onPress}
       onPressIn={() => to(PRESS_SCALE)} onPressOut={() => to(1)}
       accessibilityRole="button" accessibilityLabel={accessibilityLabel}>
       <Animated.View style={[style, { transform: [{ scale: sc }] }]}>

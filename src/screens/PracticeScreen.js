@@ -1235,6 +1235,7 @@ const PracticeScreen = () => {
       <View style={{ flex: 1 }}>
         <View style={{ flex: 1, display: mcqSel ? 'none' : 'flex' }}>
           <PracticeTestsCards
+            hidden={!!mcqSel}
             onBack={() => setMcqOpen(false)}
             onStartChapter={(subject, chapter) => setMcqSel({ subject, chapter })}
             onStartSubtopic={(subject, chapter, subtopicId) => setMcqSel({ subject, chapter, subtopicId })}
