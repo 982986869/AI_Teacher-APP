@@ -23,7 +23,9 @@
 
 import React from 'react';
 import { View, Text, Image, ScrollView, Pressable, StyleSheet, Modal } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LayoutGrid } from 'lucide-react-native';
+import StatusBar from './FocusStatusBar';
 import { COLORS as DS, FONT_FAMILY } from '../theme/designSystem';
 import MathText from './MathText';
 import { hasMath, htmlToPlain, firstImg, stripImages } from '../utils/mathHtml';
@@ -58,6 +60,8 @@ export const TT = {
 
   red: DS.error,                        // under a minute
   redSoft: '#FDECEA',
+  green: '#0E9F6E',                     // STU-081: MockResultScreen read this key; missing, its Correct bar drew nothing
+  greenSoft: '#D6F5E7',
 
   scrim: 'rgba(17,17,17,0.45)',
 };
@@ -361,9 +365,8 @@ export function TTConfirmDialog({
  * is the paper-wide number, while `onPick(groupId, indexWithinGroup)` hands back the
  * coordinates the caller actually navigates by.
  *
- * Cell states: current is a violet fill, answered a violet ring, untouched a plain
- * card. That is the whole legend, so the old swatch row is gone — three shapes the
- * student can read directly beat a key they have to consult.
+ * Cell states: current is a full yellow fill, answered a pale yellow one, untouched a
+ * plain ring. A one-line key under the title names them (STU-056: testers could not tell).
  */
 export function TTPalette({
   visible,
@@ -376,9 +379,13 @@ export function TTPalette({
   onBack,
 }) {
   const low = secondsLeft != null && secondsLeft <= 60;
+  const insets = useSafeAreaInsets();
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onBack} transparent={false} statusBarTranslucent>
-      <View style={s.paletteRoot}>
+      {/* STU-056: the modal draws under the status bar, whose clock and icons printed over
+          "Exit" and the timer. Same inset as the test page behind it. */}
+      <StatusBar barStyle="dark-content" />
+      <View style={[s.paletteRoot, { paddingTop: insets.top }]}>
         <View style={s.header}>
           <Pressable hitSlop={14} onPress={onClose} accessibilityRole="button" accessibilityLabel="Exit test">
             <Text style={s.exitLbl}>Exit</Text>
@@ -392,6 +399,14 @@ export function TTPalette({
 
         <ScrollView style={{ flex: 1 }} contentContainerStyle={s.paletteBody} showsVerticalScrollIndicator={false}>
           <Text style={s.paletteTitle}>Question Palette</Text>
+          <View style={s.legend}>
+            {[['Current', s.cellCur], ['Answered', s.cellDone], ['Not answered', null]].map(([label, look]) => (
+              <View key={label} style={s.legendItem}>
+                <View style={[s.legendDot, look]} />
+                <Text style={s.legendTxt}>{label}</Text>
+              </View>
+            ))}
+          </View>
 
           {groups.map((g) => (
             <View key={g.id} style={s.group}>
@@ -536,7 +551,11 @@ const s = StyleSheet.create({
   paletteRoot:  { flex: 1, backgroundColor: TT.canvas },
   paletteBody:  { paddingHorizontal: 20, paddingTop: 28, paddingBottom: 24 },
   paletteTitle: { fontSize: 26, lineHeight: 33, fontFamily: TTF.head, color: TT.ink, letterSpacing: -0.4 },
-  group:        { marginTop: 30 },
+  legend:       { flexDirection: 'row', flexWrap: 'wrap', gap: 16, marginTop: 14 },
+  legendItem:   { flexDirection: 'row', alignItems: 'center', gap: 7 },
+  legendDot:    { width: 16, height: 16, borderRadius: 8, borderWidth: 1.5, borderColor: TT.hair },
+  legendTxt:    { fontSize: 13, lineHeight: 17, fontFamily: TTF.reg, color: TT.sub },
+  group:        { marginTop: 24 },
   groupTitle:   { fontSize: 14, lineHeight: 18, fontFamily: TTF.bold, color: TT.sub, letterSpacing: 0.8, marginBottom: 14 },
   cellRow:      { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   // Circles, sized so seven fit a 360-wide screen with the 20 gutters and 10 gaps.

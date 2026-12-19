@@ -31,8 +31,8 @@ export const getMcqChapterTest = async (subjectSlug, chapterSlug, classLevel) =>
 // Submit answers → { total, attempted, correct, accuracy, completion, score, results }
 // Also PERSISTS the attempt for the logged-in user (so progress updates).
 // answers = [{ questionId, optionId }]
-export const submitMcqTest = async (subtopicId, answers) =>
-  (await axiosInstance.post('/api/mcq-practice/submit', { subtopicId, answers })).data.data;
+export const submitMcqTest = async (subtopicId, answers, timeTakenSec) =>
+  (await axiosInstance.post('/api/mcq-practice/submit', { subtopicId, answers, timeTakenSec })).data.data;
 
 // Per-user progress for a chapter:
 //   { chapter:{ total, answered, score }, subtopics:[{ id, name, total, answered, score }] }

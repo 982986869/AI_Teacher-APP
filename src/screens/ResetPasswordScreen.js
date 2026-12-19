@@ -15,10 +15,11 @@
 // the same kind of step rather than a new one.
 import React, { useState, useRef } from 'react';
 import {
-  View, Text, TextInput, Pressable, StyleSheet, StatusBar,
+  View, Text, TextInput, Pressable, StyleSheet, 
   ScrollView, Animated, Dimensions, KeyboardAvoidingView, Platform,
   ActivityIndicator, Keyboard,
 } from 'react-native';
+import StatusBar from '../components/FocusStatusBar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { ChevronLeft, KeyRound, Lock, Eye, EyeOff, CircleCheck } from 'lucide-react-native';

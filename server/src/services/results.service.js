@@ -139,6 +139,8 @@ async function getResults(userId, classLevel = null, period = 'week', offset = 0
               WHERE user_id = $1::uuid AND ($2::timestamptz IS NULL OR (created_at >= $2 AND created_at < $3)))
          + (SELECT coalesce(sum("studyTimeSeconds"), 0)::int FROM lesson_progress
               WHERE "userId" = $1::uuid AND ($2::timestamptz IS NULL OR ("updatedAt" >= $2 AND "updatedAt" < $3)))
+         + (SELECT coalesce(sum((detail->>'secs')::int), 0)::int FROM student_events
+              WHERE "userId" = $1::uuid AND type = 'practice_time' AND ($2::timestamptz IS NULL OR ("createdAt" >= $2 AND "createdAt" < $3)))
          ) AS "studySeconds"`,
       userId, start, endEx,
     ),
@@ -158,7 +160,10 @@ async function getResults(userId, classLevel = null, period = 'week', offset = 0
          FROM offline_test_attempts WHERE user_id = $1::uuid AND created_at >= $2::timestamptz AND created_at < $3::timestamptz
        UNION ALL
        SELECT "updatedAt"::date AS "date", "studyTimeSeconds" AS "secs"
-         FROM lesson_progress WHERE "userId" = $1::uuid AND "updatedAt" >= $2::timestamptz AND "updatedAt" < $3::timestamptz`,
+         FROM lesson_progress WHERE "userId" = $1::uuid AND "updatedAt" >= $2::timestamptz AND "updatedAt" < $3::timestamptz
+       UNION ALL
+       SELECT "createdAt"::date AS "date", (detail->>'secs')::int AS "secs"
+         FROM student_events WHERE "userId" = $1::uuid AND type = 'practice_time' AND "createdAt" >= $2::timestamptz AND "createdAt" < $3::timestamptz`,
       userId, chartStart, chartEnd,
     ),
 

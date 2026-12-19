@@ -64,6 +64,7 @@ async function getNcertChapters(req, res, next) {
       FROM ncert_solutions
       WHERE part = ${part} AND subject = ${subject} AND "className" = ${className}
         AND chapter NOT ILIKE '%(deleted)%'
+        AND chapter NOT ILIKE '%(demo)%'
       GROUP BY chapter
       ORDER BY MIN("chapterPos") ASC`
 

@@ -28,9 +28,10 @@
 // dark projector palette of the reference mock-ups.
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import {
-  View, Text, TextInput, Pressable, StyleSheet, StatusBar, ScrollView, Modal,
-  ActivityIndicator, Dimensions, Animated, Easing, Keyboard, Platform, KeyboardAvoidingView,
+  View, Text, TextInput, Pressable, StyleSheet, ScrollView, Modal,
+  ActivityIndicator, Dimensions, Animated, Easing, Keyboard, Platform, KeyboardAvoidingView, Alert, BackHandler,
 } from 'react-native';
+import StatusBar from '../components/FocusStatusBar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ChevronLeft, Users, Rocket, FlaskConical, Trophy, Eye, Check, X, RotateCcw, Play, Star } from 'lucide-react-native';
 
@@ -39,6 +40,7 @@ import { DAY, DFONT as F } from '../theme/dayTheme';
 import { getActivitySubjects, getActivityChapters, getActivity, submitActivityResult } from '../api/activitiesApi';
 import { reportWarn } from '../utils/errorLog';
 import { API_BASE_URL } from '../constants/config';
+import { subjectLabel, currentFirst } from '../utils/classSubjects';
 
 const { width: W } = Dimensions.get('window');
 const PAD = 16;
@@ -214,7 +216,7 @@ function SubjectsView({ classLevel, onPick, onBack }) {
   useEffect(() => {
     let alive = true;
     getActivitySubjects(classLevel)
-      .then((list) => alive && setState({ loading: false, list: list || [], error: '' }))
+      .then((list) => alive && setState({ loading: false, list: currentFirst(list || []), error: '' }))
       .catch((e) => alive && setState({ loading: false, list: [], error: errMsg(e, 'Could not load subjects.') }));
     return () => { alive = false; };
   }, [classLevel]);
@@ -230,9 +232,9 @@ function SubjectsView({ classLevel, onPick, onBack }) {
             <View style={st.grid}>
               {state.list.map((s, i) => (
                 <Appear key={s.slug} delay={60 + i * 45} style={st.subjectCell}>
-                  <Squeeze onPress={() => onPick(s)} accessibilityRole="button" accessibilityLabel={s.name} style={[st.card, st.subjectCard]}>
+                  <Squeeze onPress={() => onPick(s)} accessibilityRole="button" accessibilityLabel={subjectLabel(s.name)} style={[st.card, st.subjectCard]}>
                     <T s={28}>{s.emoji}</T>
-                    <T w="bold" s={14} c={DAY.ink} numberOfLines={2} style={{ marginTop: 8 }}>{s.name}</T>
+                    <T w="bold" s={14} c={DAY.ink} numberOfLines={2} style={{ marginTop: 8 }}>{subjectLabel(s.name)}</T>
                     <T w="reg" s={11} c={DAY.inkSoft} style={{ marginTop: 4 }}>
                       {s.done ? `${s.done} of ${s.chapters} played` : `${s.chapters} chapter${s.chapters === 1 ? '' : 's'}`}
                     </T>
@@ -250,7 +252,7 @@ function SubjectsView({ classLevel, onPick, onBack }) {
 
 const MODES = [
   { key: 'board',    Icon: Users,        tint: DAY.violetSoft, color: DAY.violet, title: 'Class Game',    sub: 'Teams, a board of points and a timer — project it on the screen' },
-  { key: 'missions', Icon: Rocket,       tint: DAY.amberSoft,  color: DAY.amber,  title: 'Solo Missions', sub: 'Five missions on your own — earn stars and a rank' },
+  { key: 'missions', Icon: Rocket,       tint: DAY.amberSoft,  color: DAY.amber,  title: 'Solo Missions', sub: 'Missions to play on your own — earn stars and a rank' },
   { key: 'sort',     Icon: FlaskConical, tint: DAY.greenSoft,  color: DAY.green,  title: 'Sort It Lab',   sub: 'Drop every item into the right bin — no mistakes allowed' },
 ];
 
@@ -260,14 +262,14 @@ function ChaptersView({ subject, classLevel, onPlay, onBack, refreshKey }) {
   useEffect(() => {
     let alive = true;
     getActivityChapters(subject.slug, classLevel)
-      .then((list) => alive && setState({ loading: false, list: list || [], error: '' }))
+      .then((list) => alive && setState({ loading: false, list: currentFirst(list || []), error: '' }))
       .catch((e) => alive && setState({ loading: false, list: [], error: errMsg(e, 'Could not load chapters.') }));
     return () => { alive = false; };
   }, [subject.slug, classLevel, refreshKey]);
 
   return (
     <View style={st.root}>
-      <Header onBack={onBack} kicker={classLevel} title={subject.name} emoji={subject.emoji} sub="Choose a chapter" />
+      <Header onBack={onBack} kicker={classLevel} title={subjectLabel(subject.name)} emoji={subject.emoji} sub="Choose a chapter" />
       {state.loading ? <Centered><ActivityIndicator color={DAY.violet} /></Centered>
         : state.error ? <Centered><T c={DAY.red} style={{ textAlign: 'center' }}>{state.error}</T></Centered>
         : (
@@ -698,6 +700,22 @@ function Missions({ activity, onExit, onReplay, onFinished }) {
 
   const onAnswer = (ok) => { if (ok) setScore((s) => s + 1); setAnswered((n) => n + 1); };
 
+  // STU-033: stars are saved when the last question is answered, so leaving before that
+  // loses them. Say so first (header back and hardware Back alike).
+  const leave = () => {
+    if (!answered || finished) { onExit(); return; }
+    Alert.alert('Leave this mission?', `You have answered ${answered} of ${total}. Your stars are saved only when you finish.`, [
+      { text: 'Keep playing', style: 'cancel' },
+      { text: 'Leave', style: 'destructive', onPress: onExit },
+    ]);
+  };
+  const leaveRef = useRef(leave);
+  leaveRef.current = leave;
+  useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => { leaveRef.current(); return true; });
+    return () => sub.remove();
+  }, []);
+
   useEffect(() => {
     if (!finished) return;
     setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 250);
@@ -708,7 +726,7 @@ function Missions({ activity, onExit, onReplay, onFinished }) {
 
   return (
     <View style={st.root}>
-      <Header onBack={onExit} kicker={activity.kicker} title={activity.title} emoji={activity.source === 'curated' ? '' : activity.emoji}
+      <Header onBack={leave} kicker={activity.kicker} title={activity.title} emoji={activity.source === 'curated' ? '' : activity.emoji}
         sub={activity.sub || `Complete all ${missions.length} missions. Every correct answer earns ⭐`} />
       {/* HUD — sticky, so the score and rank stay in view while scrolling missions. */}
       <Appear delay={60} y={-8}>

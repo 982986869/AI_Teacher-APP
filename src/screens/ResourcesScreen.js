@@ -1,8 +1,9 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigation } from '@react-navigation/native';
 import {
-  View, Text, StyleSheet, ScrollView, TouchableOpacity, StatusBar, Platform, Image, Dimensions, ActivityIndicator, Alert, Animated, Easing, Pressable,
+  View, Text, StyleSheet, ScrollView, TouchableOpacity, Platform, Image, Dimensions, ActivityIndicator, Alert, Animated, Easing, Pressable,
 } from 'react-native';
+import StatusBar from '../components/FocusStatusBar';
 import { LinearGradient } from 'expo-linear-gradient';
 // Optional native modules (PDF export + share). Required defensively so a build
 // that lacks the native module (e.g. Expo Go) degrades gracefully instead of
@@ -20,7 +21,7 @@ import { buildFragmentFromQuestions, buildPyqDocument } from '../utils/pyqDocume
 import PracticeRunnerScreen from './PracticeRunnerScreen';
 import { chapterTitle, isOffSyllabus, OFF_SYLLABUS_LABEL } from '../utils/syllabus';
 import { isAllowedSubject } from '../utils/personalization';
-import { useClassSubjects, toTile } from '../utils/classSubjects';
+import { useClassSubjects, toTile, subjectLabel } from '../utils/classSubjects';
 import { useAuth } from '../context/AuthContext';
 import { API_BASE_URL } from '../constants/config';
 import { ClassTabs, ComingSoon } from '../components/ClassPicker';
@@ -1291,7 +1292,7 @@ function SubjectCard({ subject, index, summary, onPress }) {
         onPressIn={() => to(0.97)}
         onPressOut={() => to(1)}
         accessibilityRole="button"
-        accessibilityLabel={`${subject.name}${summary ? `. ${summary}` : ''}`}
+        accessibilityLabel={`${subjectLabel(subject.name)}${summary ? `. ${summary}` : ''}`}
         style={[dk.subjectTile, { borderColor: tint + '4D' }]}
       >
         <LinearGradient
@@ -1317,7 +1318,7 @@ function SubjectCard({ subject, index, summary, onPress }) {
         </View>
 
         <View style={{ gap: 3, marginTop: 12 }}>
-          <Text style={dk.subjectName} numberOfLines={2}>{subject.name}</Text>
+          <Text style={dk.subjectName} numberOfLines={2}>{subjectLabel(subject.name)}</Text>
           {!subject.comingSoon && !!summary && (
             <Text style={dk.subjectMeta} numberOfLines={1}>{summary}</Text>
           )}
@@ -2201,7 +2202,7 @@ const ResourcesScreen = () => {
         className={activeClass}
         onBack={() => setShowCards(false)}
         title={activeResType.name}
-        breadcrumb={['Home', activeClass, activeSubject.name, activeResType.name]}
+        breadcrumb={['Home', activeClass, subjectLabel(activeSubject.name), activeResType.name]}
         // Revision Notes (part 4) stays DB-backed; the local sub-topic scaffold
         // (e.g. Class 6 English "Let us ..." sections) is for the solution tiles.
         localSections={activeResType.part === 4 ? null : (activeChapter.sections || null)}
@@ -2339,14 +2340,14 @@ const ResourcesScreen = () => {
     const papers = isDbPapers ? phy12Papers.list : LAST_YEAR_PAPERS;
     return (
       <View style={dk.safe}>
-        <StatusBar barStyle="light-content" backgroundColor={DK.canvas} />
+        <StatusBar barStyle="dark-content" backgroundColor={DK.canvas} />
         <View style={[dk.pageHeader, { paddingTop: insets.top + 8 }]}>
           <TouchableOpacity onPress={() => setActiveResType(null)} style={dk.backBtn} activeOpacity={0.7} accessibilityLabel="Go back">
             <ChevronLeft size={19} color={DK.ink} strokeWidth={2.6} />
           </TouchableOpacity>
           <View style={{ flex: 1 }}>
             <Text style={dk.pageTitle}>Last Year Papers</Text>
-            <Text style={dk.pageSubtitle}>{activeSubject.name}</Text>
+            <Text style={dk.pageSubtitle}>{subjectLabel(activeSubject.name)}</Text>
           </View>
         </View>
         <ScrollView contentContainerStyle={{ padding: 16, gap: 10, paddingBottom: 32 }}>
@@ -2430,14 +2431,14 @@ const ResourcesScreen = () => {
               : subjectChapters;
     return (
       <View style={dk.safe}>
-        <StatusBar barStyle="light-content" backgroundColor={DK.canvas} />
+        <StatusBar barStyle="dark-content" backgroundColor={DK.canvas} />
         <View style={[dk.pageHeader, { paddingTop: insets.top + 8 }]}>
           <TouchableOpacity onPress={backFromChapters} style={dk.backBtn} activeOpacity={0.7} accessibilityLabel="Go back">
             <ChevronLeft size={19} color={DK.ink} strokeWidth={2.6} />
           </TouchableOpacity>
           <View style={{ flex: 1 }}>
             <Text style={dk.pageTitle} numberOfLines={1}>{activeResType.name}</Text>
-            <Text style={dk.pageSubtitle}>{activeSubject.name}</Text>
+            <Text style={dk.pageSubtitle}>{subjectLabel(activeSubject.name)}</Text>
           </View>
         </View>
         {/* No `gap` here — the spine has to run unbroken between rows, so each row
@@ -2481,7 +2482,7 @@ const ResourcesScreen = () => {
   if (activeSubject) {
     return (
       <View style={dk.safe}>
-        <StatusBar barStyle="light-content" backgroundColor={DK.canvas} />
+        <StatusBar barStyle="dark-content" backgroundColor={DK.canvas} />
         <View style={[dk.pageHeader, { paddingTop: insets.top + 8 }]}>
           <TouchableOpacity onPress={() => setActiveSubject(null)} style={dk.backBtn} activeOpacity={0.7} accessibilityLabel="Go back">
             <ChevronLeft size={19} color={DK.ink} strokeWidth={2.6} />
@@ -2490,13 +2491,13 @@ const ResourcesScreen = () => {
             <Text style={{ fontSize: 22 }}>{activeSubject.emoji}</Text>
           </View>
           <View style={{ flex: 1 }}>
-            <Text style={dk.pageTitle} numberOfLines={1}>{activeSubject.name}</Text>
+            <Text style={dk.pageTitle} numberOfLines={1}>{subjectLabel(activeSubject.name)}</Text>
             <Text style={dk.pageSubtitle}>{activeClass}</Text>
           </View>
         </View>
         {/* Subjects with no seeded content yet (e.g. all of Class 7) land here. */}
         {activeSubject.comingSoon ? (
-          <ComingSoon className={activeClass} label={`${activeSubject.name} resources`} />
+          <ComingSoon className={activeClass} label={`${subjectLabel(activeSubject.name)} resources`} />
         ) : (usesDbMenu && c10Menu.subject === activeSubject.name && c10Menu.error) ? (
           <View style={{ paddingVertical: 40, alignItems: 'center', gap: 12, paddingHorizontal: 24 }}>
             <Text style={{ color: DK.faint, fontSize: 14, textAlign: 'center' }}>{'⚠️'}  Could not load resources. Check your connection.</Text>
@@ -2508,7 +2509,7 @@ const ResourcesScreen = () => {
             <Text style={{ color: DK.muted, fontSize: 13 }}>Loading resources…</Text>
           </View>
         ) : (activeClass === 'Class 10' && resTypesFor(activeSubject.name).length === 0) ? (
-          <ComingSoon className={activeClass} label={`${activeSubject.name} resources`} />
+          <ComingSoon className={activeClass} label={`${subjectLabel(activeSubject.name)} resources`} />
         ) : (
         <ScrollView contentContainerStyle={{ padding: 16, gap: 10, paddingBottom: 32 }}>
           {resTypesFor(activeSubject.name).map((rt, i) => (
@@ -2528,7 +2529,7 @@ const ResourcesScreen = () => {
   // ── LEVEL 1: Subjects list ────────────────────────────────────────────────
   return (
     <View style={dk.safe}>
-      <StatusBar barStyle="light-content" backgroundColor={DK.canvas} />
+      <StatusBar barStyle="dark-content" backgroundColor={DK.canvas} />
       <View style={[dk.header, { paddingTop: insets.top + 8 }]}>
         <Text style={dk.headerTitle}>Resources</Text>
         <Text style={dk.headerSub}>Notes, solutions & papers by chapter</Text>

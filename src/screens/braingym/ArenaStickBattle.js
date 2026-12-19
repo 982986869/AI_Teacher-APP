@@ -5,8 +5,9 @@
 // Matches the ArenaFlipBattle pattern (howto → game → reward).
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import {
-  View, Text, StyleSheet, StatusBar, Platform, TouchableOpacity, Animated, Easing, Vibration,
+  View, Text, StyleSheet, Platform, TouchableOpacity, Animated, Easing, Vibration,
 } from 'react-native';
+import StatusBar from '../../components/FocusStatusBar';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { tokensFor, buildRun } from './stickLogic';
 import PracticeReward from './PracticeReward';

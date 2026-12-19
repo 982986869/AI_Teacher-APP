@@ -6,8 +6,9 @@
 // card → GAME OVER. Smooth, wall-clock-free, fully animated.
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import {
-  View, Text, StyleSheet, StatusBar, Platform, TouchableOpacity, Animated, Easing, Dimensions, Vibration,
+  View, Text, StyleSheet, Platform, TouchableOpacity, Animated, Easing, Dimensions, Vibration,
 } from 'react-native';
+import StatusBar from '../../components/FocusStatusBar';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { pickQuestions } from '../../data/brainGymQuestions';
 import { initSounds, playSound } from '../../utils/sound';

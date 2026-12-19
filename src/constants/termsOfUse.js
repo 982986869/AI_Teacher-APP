@@ -50,13 +50,13 @@ export const TERMS_HTML = `<!doctype html>
 <h1>Terms of Use</h1>
 <p class="eff">Effective ${TERMS_EFFECTIVE_DATE}</p>
 
-<p>These terms cover your use of the Ailernova app and the services in it. By
+<p>These terms cover your use of the AiLernova app and the services in it. By
 creating an account you agree to them. If you do not agree, please do not use
 the app.</p>
 
-<h2>1. Who may use Ailernova</h2>
-<p>Ailernova is built for school students, and most of the people using it are
-under 18. If you are under 18, you may use Ailernova only with the knowledge and
+<h2>1. Who may use AiLernova</h2>
+<p>AiLernova is built for school students, and most of the people using it are
+under 18. If you are under 18, you may use AiLernova only with the knowledge and
 agreement of a parent or guardian, and they agree to these terms on your behalf.</p>
 <p>You need an account to use most of the app. Keep your password to yourself —
 anything done from your account is treated as done by you. Tell us at
@@ -74,7 +74,7 @@ not always be identical from one month to the next.</p>
 not a teacher, an examiner or a source of certified results. It can be wrong,
 and it can be confidently wrong.</p>
 <p><strong>Check anything important against your textbook, your school, or a
-teacher before you rely on it</strong> — particularly before an exam. Ailernova
+teacher before you rely on it</strong> — particularly before an exam. AiLernova
 does not guarantee the accuracy of generated content, and does not promise any
 particular mark or outcome.</p>
 
@@ -97,7 +97,7 @@ advertise to you.</p>
 
 <h2>6. What belongs to us</h2>
 <p>The app, its design, and the lessons, questions and explanations in it belong
-to Ailernova or to the people we license them from. Your account gives you
+to AiLernova or to the people we license them from. Your account gives you
 permission to use them for your own study, and nothing more.</p>
 
 <h2>7. Payments</h2>
@@ -113,12 +113,12 @@ are kept where the law requires it.</p>
 service.</p>
 
 <h2>9. Availability</h2>
-<p>We try to keep Ailernova running, but we do not promise it will always be
+<p>We try to keep AiLernova running, but we do not promise it will always be
 available or uninterrupted. Features may change or be withdrawn. Some parts
 depend on services we do not control, and those can fail independently of us.</p>
 
 <h2>10. Limits on liability</h2>
-<p>Ailernova is provided as it is. To the extent the law allows, we are not
+<p>AiLernova is provided as it is. To the extent the law allows, we are not
 liable for indirect or consequential loss, or for loss arising from reliance on
 AI-generated content. Nothing here limits liability that cannot be limited by
 law.</p>
@@ -126,14 +126,14 @@ law.</p>
 <h2>11. Changes to these terms</h2>
 <p>We may update these terms. The effective date at the top changes when we do,
 and the current version is always the one in the app. Continuing to use
-Ailernova after a change means you accept it.</p>
+AiLernova after a change means you accept it.</p>
 
 <h2>12. Governing law</h2>
 <p>These terms are governed by the laws of India, and the courts of India have
 jurisdiction over any dispute.</p>
 
 <h2>13. Contact</h2>
-<p>Ailernova — <a href="mailto:saurabh@ailernova.com">saurabh@ailernova.com</a></p>
+<p>AiLernova — <a href="mailto:saurabh@ailernova.com">saurabh@ailernova.com</a></p>
 
 <div class="note">
   Read this alongside the <strong>Privacy Policy</strong>, which explains what

@@ -22,7 +22,7 @@ async function lastEvent(userId, subject) {
         ORDER BY "createdAt" DESC LIMIT 1`
     : await db.$queryRaw`
         SELECT subject, chapter, type, "createdAt"
-        FROM student_events WHERE "userId" = ${userId}::uuid
+        FROM student_events WHERE "userId" = ${userId}::uuid AND type NOT IN ('login', 'practice_time')
         ORDER BY "createdAt" DESC LIMIT 1`
   return rows.length ? rows[0] : null
 }

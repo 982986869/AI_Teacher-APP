@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import {
-  View, Text, ScrollView, TouchableOpacity, Image, Alert, StyleSheet, StatusBar,
+  View, Text, ScrollView, TouchableOpacity, Image, Alert, StyleSheet, 
 } from 'react-native';
+import StatusBar from '../components/FocusStatusBar';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { User, Mail, Phone as PhoneIcon, Lock, Eye, EyeOff, Camera } from 'lucide-react-native';
 import * as ImagePicker from 'expo-image-picker';
@@ -127,10 +128,10 @@ const SignupScreen = ({ navigation }) => {
 
   return (
     <SafeAreaView style={styles.safe}>
-      <StatusBar barStyle="light-content" backgroundColor={COLORS.background} />
+      <StatusBar barStyle="dark-content" backgroundColor={COLORS.background} />
       <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
         <Text style={styles.heading}>Create Account</Text>
-        <Text style={styles.sub}>Join Ailernova and unlock personalized learning</Text>
+        <Text style={styles.sub}>Join AiLernova and unlock personalized learning</Text>
 
         <View style={styles.avatarRow}>
           <TouchableOpacity style={styles.avatarWrap} onPress={choosePhoto} accessibilityLabel="Add a profile photo">

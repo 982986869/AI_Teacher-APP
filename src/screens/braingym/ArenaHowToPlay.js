@@ -4,8 +4,9 @@
 // short video. A PLAY button is ALWAYS visible so the learner can jump in any time.
 import React, { useEffect, useRef, useState, useMemo } from 'react';
 import {
-  View, Text, StyleSheet, StatusBar, Platform, TouchableOpacity, Animated,
+  View, Text, StyleSheet, Platform, TouchableOpacity, Animated,
 } from 'react-native';
+import StatusBar from '../../components/FocusStatusBar';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { attacks } from './arenaLogic';
 

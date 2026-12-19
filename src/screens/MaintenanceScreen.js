@@ -15,7 +15,7 @@ export default function MaintenanceScreen() {
       <View style={styles.center}>
         <View style={styles.iconWrap}><CloudOff size={34} color={C.muted} strokeWidth={2} /></View>
         <Text style={styles.title}>We'll be right back</Text>
-        <Text style={styles.msg}>{maintenance?.message || 'Ailernova is undergoing scheduled maintenance. Please check back shortly.'}</Text>
+        <Text style={styles.msg}>{maintenance?.message || 'AiLernova is undergoing scheduled maintenance. Please check back shortly.'}</Text>
         <Pressable style={styles.btn} onPress={refresh} accessibilityRole="button" accessibilityLabel="Try again">
           {loading ? <ActivityIndicator color="#fff" /> : (
             <><RefreshCw size={16} color="#fff" strokeWidth={2.5} /><Text style={styles.btnText}>Try again</Text></>

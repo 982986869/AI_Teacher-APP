@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { useRuntimeConfig } from '../../context/RuntimeConfigContext';
 import { FEATURE_KEYS } from '../../constants/featureFlags';
+import { getBrainGymProgress } from '../../api/brainGymApi';
 import { initSounds, play, stopAll } from '../../utils/sound';
 import WorkoutWheel from '../WorkoutWheel';
 import TimedNumericQuizScreen from './TimedNumericQuizScreen';
@@ -46,6 +47,17 @@ const BrainGymFlow = ({ onFinish }) => {
     return () => { stopAll(); };
   }, []);
 
+  // STU-034: one copy of the header numbers for every tab. They were typed into each screen
+  // ("+40" here, "+100" there, "0" streak). null until loaded: the headers then show none.
+  const [stats, setStats] = useState(null);
+  useEffect(() => {
+    let alive = true;
+    getBrainGymProgress()
+      .then((x) => { if (alive && x) setStats({ xp: Number(x.totalXp) || 0, streak: Number(x.currentStreak) || 0 }); })
+      .catch(() => { /* offline: no numbers rather than invented ones */ });
+    return () => { alive = false; };
+  }, [step]);
+
   // Tabs LOOP inside Brain Gym: Workout (wheel) · Practice (dartboard) · Arena (hub).
   const handleTab = (tab) => {
     // Arena flag off → prevent entering the Arena hub (matchmaking entry blocked).
@@ -70,6 +82,7 @@ const BrainGymFlow = ({ onFinish }) => {
   if (step === 'arena') {
     return (
       <ArenaWheel
+        stats={stats}
         onBack={() => setStep('wheel')}
         onStartGame={(gameKey) => {
           if (gameKey === 'strategy') setStep('rectbattle');     // dots → Rectangle It
@@ -107,6 +120,7 @@ const BrainGymFlow = ({ onFinish }) => {
   if (step === 'practice') {
     return (
       <PracticeDartboard
+        stats={stats}
         activeTab="practice"
         onTabPress={handleTab}
         onBack={() => setStep('wheel')}
@@ -126,19 +140,20 @@ const BrainGymFlow = ({ onFinish }) => {
   }
   // Game over → +points burst → daily streak → back to the launching wheel (auto).
   if (step === 'reward') {
-    return <PracticeReward points={practicePts} activeTab={rewardTab} onTabPress={handleTab} onDone={() => setStep(rewardTab)} />;
+    return <PracticeReward stats={stats} points={practicePts} activeTab={rewardTab} onTabPress={handleTab} onDone={() => setStep(rewardTab)} />;
   }
 
   // step === 'wheel'
   return (
     <WorkoutWheel
-      topic="Exponents Basics & Evaluation"
+      stats={stats}
       user={{ name: user?.name || 'Learner', grade: user?.grade || 'G9' }}
       skills={[
-        { key: 'reasoning',     label: 'REASONING',     progress: 0.4,  topic: 'Exponent Patterns & Logic' },
-        { key: 'application',   label: 'APPLICATION',   progress: 0.2,  topic: 'Exponents in Word Problems' },
-        { key: 'understanding', label: 'UNDERSTANDING', progress: 0.7,  topic: 'Laws of Exponents — Concepts' },
-        { key: 'fluency',       label: 'FLUENCY',       progress: 0.55, topic: 'Exponents Basics & Evaluation' },
+        // STU-037: what each skill really asks. The old labels all claimed "Exponents".
+        { key: 'reasoning',     label: 'REASONING',     topic: 'Patterns & logic' },
+        { key: 'application',   label: 'APPLICATION',   topic: 'Maths in real life' },
+        { key: 'understanding', label: 'UNDERSTANDING', topic: 'Number concepts' },
+        { key: 'fluency',       label: 'FLUENCY',       topic: 'Quick calculations' },
       ]}
       activeTab="workout"
       // Clean exit back to Home (works for the home-opened overlay too).

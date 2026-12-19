@@ -18,9 +18,10 @@
 //     reads the true position, persisted per session by saveRecordingProgress().
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import {
-  View, Text, StyleSheet, ScrollView, StatusBar, Linking, Pressable, Modal, Dimensions,
+  View, Text, StyleSheet, ScrollView, Linking, Pressable, Modal, Dimensions,
   Animated, Easing, Alert,
 } from 'react-native';
+import StatusBar from '../components/FocusStatusBar';
 // `Video` is already taken by the lucide icon imported below, hence the alias.
 import { Video as VideoPlayer, ResizeMode } from 'expo-av';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -45,6 +46,7 @@ import {
   getRecordingProgress, saveRecordingProgress,
 } from '../utils/storage';
 import { getStudentSessions } from '../api/sessionsApi';
+import { useSupportLauncher } from '../navigation/SupportLauncher';
 
 const { width: W } = Dimensions.get('window');
 const PAD = 18;
@@ -71,6 +73,8 @@ const clipsFor = (session) => (session?.recordingUrl
 
 const DAY = 86400000;
 const ms = (iso) => new Date(iso).getTime();
+const capFirst = (t) => { const x = String(t || '').trim(); return x.charAt(0).toUpperCase() + x.slice(1); };
+const capWords = (t) => String(t || '').trim().split(/\s+/).map(capFirst).join(' ');
 const fmtDay   = (iso) => new Date(iso).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' });
 const fmtShort = (d)   => d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
 const fmtTime  = (iso) => new Date(iso).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
@@ -261,7 +265,7 @@ function WatchPage({ session, onClose, F, insetTop, onProgress }) {
   return (
     <Modal visible animationType="slide" onRequestClose={onClose} statusBarTranslucent>
       <View style={hs.watchRoot}>
-        <StatusBar barStyle="light-content" backgroundColor={N.bgTop} />
+        <StatusBar barStyle="dark-content" backgroundColor={N.bgTop} />
         <NightBg id="watch" />
         <View style={[hs.watchHead, { paddingTop: insetTop + 10 }]}>
           <Pressable onPress={onClose} hitSlop={10} accessibilityRole="button" accessibilityLabel="Close player" style={hs.watchBack}>
@@ -323,6 +327,7 @@ function WatchPage({ session, onClose, F, insetTop, onProgress }) {
 }
 
 export default function SessionsScreen() {
+  const { openSupport } = useSupportLauncher();
   const navigation = useNavigation();
   const insets = useSafeAreaInsets();
   const scrollRef = useRef(null);
@@ -381,27 +386,18 @@ export default function SessionsScreen() {
     return unsub;
   }, [navigation]);
 
-  // Tapping a lecture confirms first — playback pulls video over the network and
-  // marks the session watched, so it should not happen on a mis-tap while scrolling.
-  const openRecording = (s) => {
-    Alert.alert(
-      'Watch this session?',
-      'Are you sure you want to watch this session?',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        { text: 'OK', onPress: () => playRecording(s) },
-      ],
-      { cancelable: true },
-    );
-  };
-
   const playRecording = async (s) => {
     await markRecordingWatched(s.id);
     setWatched((w) => ({ ...w, [s.id]: new Date().toISOString() }));
     setPlaying(s);
   };
 
-  const rows = useMemo(() => sessions || [], [sessions]);
+  // STU-070: titles and names are typed by hand. Tidy them for display only.
+  const rows = useMemo(() => (sessions || []).map((s) => ({
+    ...s,
+    title: capFirst(s.title),
+    teacherName: /^teacher$/i.test(String(s.teacherName || '').trim()) ? null : capWords(s.teacherName),
+  })), [sessions]);
   const isLive = (s) =>
     s.status === 'scheduled' && now >= ms(s.startsAt) && now <= ms(s.startsAt) + (s.durationMin || 0) * 60000;
 
@@ -413,7 +409,8 @@ export default function SessionsScreen() {
   const hero = scheduled.find(isLive) || scheduled[0] || null;
   const restUpcoming = scheduled.filter((s) => s !== hero);
   const allRecordings = useMemo(() => [...rows.filter((s) => !!s.recordingUrl)], [rows]);
-  const past = rows.filter((s) => (s.status === 'completed' || (s.status === 'scheduled' && ended(s))) && !s.recordingUrl);
+  const past = rows.filter((s) => (s.status === 'completed' || (s.status === 'scheduled' && ended(s))) && !s.recordingUrl)
+    .sort((a, b) => ms(b.startsAt) - ms(a.startsAt)); // STU-070: newest first
 
   const subjects = useMemo(() => {
     const set = [];
@@ -444,7 +441,7 @@ export default function SessionsScreen() {
 
   return (
     <View style={hs.root}>
-      <StatusBar barStyle="light-content" backgroundColor={N.bgTop} translucent={false} />
+      <StatusBar barStyle="dark-content" backgroundColor={N.bgTop} translucent={false} />
       <NightBg id="ss" />
 
       <ScrollView
@@ -538,6 +535,24 @@ export default function SessionsScreen() {
               </Appear>
             )}
 
+            {/* STU-069: say so when nothing is booked, and how to get a class. */}
+            {!hero && !loadErr && (
+              <Appear delay={70}>
+                <View style={[hs.emptyCard, { marginTop: 18 }]}>
+                  <View style={hs.emptyIcon}><Calendar size={22} color={N.violet} strokeWidth={2} /></View>
+                  <View style={{ flex: 1 }}>
+                    <T F={F} w="bold" s={14.5} c={N.ink}>No upcoming class</T>
+                    <T F={F} s={13} c={N.inkSoft} style={{ marginTop: 3, lineHeight: 18 }}>
+                      Your next class will show here with a Join button.
+                    </T>
+                    <Pressable onPress={openSupport} hitSlop={8} accessibilityRole="button" style={{ marginTop: 8, alignSelf: 'flex-start' }}>
+                      <T F={F} w="bold" s={13.5} c={N.violet}>Ask us for a class</T>
+                    </Pressable>
+                  </View>
+                </View>
+              </Appear>
+            )}
+
             <View style={hs.divider} />
 
             {/* Recorded Lectures */}
@@ -616,7 +631,7 @@ export default function SessionsScreen() {
                 recordings.map((s, i) => (
                   <Appear key={s.id} delay={40 + i * 30}>
                     <Pressable
-                      onPress={() => openRecording(s)}
+                      onPress={() => playRecording(s)}
                       accessibilityRole="button"
                       accessibilityLabel={`Watch recording: ${s.title}`}
                       style={({ pressed }) => [hs.recRow, pressed && { opacity: 0.85 }]}
@@ -652,7 +667,7 @@ export default function SessionsScreen() {
                   {recordings.map((s, i) => (
                     <Appear key={s.id} delay={40 + i * 30} style={{ width: GRID_W }}>
                       <Pressable
-                        onPress={() => openRecording(s)}
+                        onPress={() => playRecording(s)}
                         accessibilityRole="button"
                         accessibilityLabel={`Watch recording: ${s.title}`}
                         style={({ pressed }) => [hs.gridCard, pressed && { opacity: 0.85 }]}

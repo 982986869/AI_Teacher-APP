@@ -22,9 +22,10 @@
 // those two are the next things to look at.
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import {
-  View, Text, StyleSheet, ScrollView, StatusBar, Animated,
+  View, Text, StyleSheet, ScrollView, Animated,
   Easing, RefreshControl, Pressable, Image, Alert, BackHandler, ToastAndroid,
 } from 'react-native';
+import StatusBar from '../components/FocusStatusBar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { onAITeacherRequest } from '../navigation/aiTeacherLauncher';
@@ -425,7 +426,11 @@ const HomeScreen = () => {
   // Re-tapping the already-active Home tab scrolls back to the top.
   useEffect(() => {
     const unsub = navigation.addListener('tabPress', () => {
-      if (navigation.isFocused()) scrollRef.current?.scrollTo({ y: 0, animated: true });
+      if (!navigation.isFocused()) return;
+      // STU-053: with Activities / Brain Gym / AI Teacher / Study Kit open on top, the
+      // Home tab first closes it, exactly as hardware Back does.
+      if (overlayOpenRef.current) onBackRef.current();
+      else scrollRef.current?.scrollTo({ y: 0, animated: true });
     });
     return unsub;
   }, [navigation]);
@@ -437,6 +442,8 @@ const HomeScreen = () => {
   // render would put it ahead of the player's.
   const lastBackAt = useRef(0);
   const onBackRef = useRef(null);
+  const overlayOpenRef = useRef(false);
+  overlayOpenRef.current = !!(showAITeacher || showBrainGym || showActivities || showBooks);
   onBackRef.current = () => {
     if (showAITeacher) { setShowAITeacher(false); load(true); return true; }
     if (showBrainGym) { setShowBrainGym(false); load(true); return true; }
@@ -556,6 +563,9 @@ They cannot change anything or see your messages.`
 
   const contTitle   = active?.title || ctx?.focusConcept?.concept || ctx?.last?.chapter || null;
   const contSubject = active?.subject || ctx?.focusConcept?.subject || ctx?.last?.subject || null;
+  // STU-047: "first lesson" only until there has been one (any lesson on the server, or
+  // one in progress on this phone).
+  const hasLearned = !!contTitle || (Number(report?.learningJourney?.totalLessons) || 0) > 0;
   // The dock's AI Teacher button opens exactly what "Start learning" opens.
   openFromDockRef.current = () => openAITeacher(contTitle || '', contSubject || '');
   // Ring %: concept mastery when we know it, else this week's overall goal progress.
@@ -613,7 +623,7 @@ They cannot change anything or see your messages.`
         // The app is edge-to-edge on Android (app.json → android.edgeToEdgeEnabled), so
         // the status bar draws OVER this content — a flat paddingTop clipped the greeting
         // row under the clock. Pad by the real inset instead.
-        contentContainerStyle={{ paddingHorizontal: PAD, paddingTop: insets.top + 8, paddingBottom: 28, gap: GAP }}
+        contentContainerStyle={{ paddingHorizontal: PAD, paddingTop: insets.top + 8, paddingBottom: 96, gap: GAP }} // STU-045: clears the help bubble
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(true); }} tintColor={DAY.violet} colors={[DAY.violet]} />
@@ -631,7 +641,7 @@ They cannot change anything or see your messages.`
               {/* The name still truncates on its own (flexShrink) — the hand is a
                   separate node so it can rotate, and never squeezes the name out. */}
               <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                <T w="black" s={17} c={DAY.ink} numberOfLines={1} style={{ flexShrink: 1 }}>Hi, {firstName}</T>
+                <T w="black" s={17} c={DAY.ink} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ flexShrink: 1 }}>Hi, {firstName}</T>
                 <Wave />
               </View>
               <T w="semi" s={12} c={DAY.inkSoft} numberOfLines={1} style={{ marginTop: 2 }}>Ready to level up?</T>
@@ -707,7 +717,7 @@ They cannot change anything or see your messages.`
                 <View style={hs.heroStage}>
                   <View style={hs.heroCopy}>
                     <T w="black" s={21} c={DAY.onHero} numberOfLines={3} style={{ lineHeight: 26 }}>
-                      Start your first lesson
+                      {contTitle ? `Continue: ${contTitle}` : hasLearned ? 'Start your next lesson' : 'Start your first lesson'}
                     </T>
 
                     {/* The AI Teacher's face + name; the CTA below opens her. */}
@@ -854,7 +864,10 @@ They cannot change anything or see your messages.`
             {/* ── 3. weekly goal ── */}
             {(goal || week.length > 0) && (
               <Appear delay={200}>
-                <Card>
+                {/* STU-080: the way to Results from Home (it has no dock tab). Same paywall
+                    check the Profile row makes. */}
+                <Squeeze style={hs.card} onPress={() => { if (isLocked) { showLock(); return; } navigation.navigate('Results'); }}
+                  accessibilityRole="button" accessibilityLabel="Your weekly goal. Open your results and progress">
                   {/* Goal-Header: 8px gap, 16px target icon, 14px Bold #1C1C1E. The value
                       and its "of N" tail are separate nodes, not one nested run — the
                       design gives them different weights (800 vs 400), sizes (16 vs 11)
@@ -867,7 +880,7 @@ They cannot change anything or see your messages.`
                     </View>
                     {!!goal && (
                       <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 4 }}>
-                        <T w="black" s={16} c={DAY.goalValue}>{goal.value} {goal.unit || ''}</T>
+                        <T w="black" s={16} c={DAY.goalValue}>{goal.value} {goal.value === 1 ? String(goal.unit || '').replace(/^days$/, 'day') : goal.unit || ''}</T>
                         <T w="reg" s={11} c={DAY.inkSoft}>of {goal.target} {goal.unit || ''}</T>
                       </View>
                     )}
@@ -904,7 +917,11 @@ They cannot change anything or see your messages.`
                       })}
                     </View>
                   )}
-                </Card>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 2, marginTop: 12 }}>
+                    <T w="bold" s={12} c={DAY.violet}>See my progress</T>
+                    <ChevronRight size={15} color={DAY.violet} strokeWidth={2.4} />
+                  </View>
+                </Squeeze>
               </Appear>
             )}
 
@@ -973,6 +990,9 @@ They cannot change anything or see your messages.`
           </>
         )}
       </ScrollView>
+
+      {/* STU-046: the app is edge-to-edge, so scrolled cards ran under the clock/battery. */}
+      <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: insets.top, backgroundColor: DAY.bgTop }} />
 
       {toast && <Toast data={toast} top={insets.top} onDone={() => setToast(null)} />}
     </View>

@@ -19,7 +19,8 @@
 //   stage   — index of the currently-active beat (earlier = done, later = pending)
 //   quote   — the reassurance line at the bottom
 import React, { useEffect, useRef } from 'react';
-import { View, Text, StyleSheet, Animated, Easing, StatusBar, Dimensions } from 'react-native';
+import { View, Text, StyleSheet, Animated, Easing, Dimensions } from 'react-native';
+import StatusBar from '../FocusStatusBar';
 import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Path, Defs, LinearGradient as SvgLG, RadialGradient, Stop, Rect } from 'react-native-svg';
 import {

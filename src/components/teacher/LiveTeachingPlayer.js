@@ -755,10 +755,10 @@ export default function LiveTeachingPlayer({ lesson, subject, ttsOk = true, star
   const [beat, setBeat] = useState(0);   // which directed beat within the current scene
   const [animKey, setAnimKey] = useState(0);
   const [muted, setMuted] = useState(false);
-  // "Live conversation" is the DEFAULT: the student just speaks, no mic to press.
-  // (Inert until VOICE_OK; falls back to the typed/tap ask when the recognizer
-  // build isn't present. The top-bar toggle can turn it off for privacy.)
-  const [handsFree, setHandsFree] = useState(true);
+  // "Live conversation": the student just speaks, no mic to press. STU-030: it starts on
+  // its own only when the mic was ALREADY allowed (effect below). Otherwise the OS prompt
+  // waits for the student's first tap on the mic, instead of covering the opening slide.
+  const [handsFree, setHandsFree] = useState(false);
   // Study features (see lessonExtras): a jump-around Contents/Notes sheet, a flip
   // flashcard deck and a summative "Test yourself" quiz. Bookmarks persist per lesson.
   const [contentsOpen, setContentsOpen] = useState(false);
@@ -1483,8 +1483,18 @@ export default function LiveTeachingPlayer({ lesson, subject, ttsOk = true, star
 
   // First-time nudge so the student knows they can just talk (mic-free).
   useEffect(() => {
-    if (VOICE_OK && handsFree) setHint('Just speak anytime — I\'ll pause and answer. (Earphones give the clearest result.)');
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    if (!VOICE_OK) return undefined;
+    let alive = true;
+    SpeechRec.ExpoSpeechRecognitionModule.getPermissionsAsync()
+      .then((p) => {
+        if (!alive) return;
+        if (p && p.granted) {
+          setHandsFree(true);
+          setHint('Just speak anytime — I\'ll pause and answer. (Earphones give the clearest result.)');
+        } else setHint('Want to talk to me? Tap the mic — your phone will ask to allow it.');
+      })
+      .catch(() => { /* the mic button still asks when tapped */ });
+    return () => { alive = false; };
   }, []);
 
   // Stamp when she stops speaking, so the echo filter can keep suppressing briefly
@@ -1720,10 +1730,11 @@ export default function LiveTeachingPlayer({ lesson, subject, ttsOk = true, star
   const capBottom = (controlsOn ? ctlTop + 16 : 14) + insets.bottom;
   const pagePad = (portrait ? ctlTop + 90 : 130);
   const [hintShown, setHintShown] = useState(false);
+  const [hintH, setHintH] = useState(0); // STU-031: the board starts below the hint while it shows
   useEffect(() => {
     if (!hint) { setHintShown(false); return undefined; }
     setHintShown(true);
-    const t = setTimeout(() => setHintShown(false), 6000);
+    const t = setTimeout(() => setHintShown(false), 4000);
     return () => clearTimeout(t);
   }, [hint]);
 
@@ -1769,7 +1780,7 @@ export default function LiveTeachingPlayer({ lesson, subject, ttsOk = true, star
       {VOICE_OK && handsFree && <HandsFreeListener onBargeIn={handleBargeIn} isEcho={isLikelyEcho} onUnavailable={handleVoiceUnavailable} />}
 
       {/* ── THE BOARD — the page she writes on the left, her drawing on the right ── */}
-      <View style={[cs.board, portrait ? { paddingLeft: insets.left + 20, paddingRight: insets.right + 20 } : { paddingLeft: insets.left + 36, paddingRight: insets.right + 28 }]}>
+      <View style={[cs.board, portrait ? { paddingLeft: insets.left + 20, paddingRight: insets.right + 20 } : { paddingLeft: insets.left + 36, paddingRight: insets.right + 28 }, hintShown && !!hint && { paddingTop: 62 + hintH + 4 }]}>
         <Stage key={qa ? 'doubt' : sceneKey} style={cs.boardRow}>
           <View style={cs.pageCol}>
             {isQuiz && !qa ? (
@@ -1827,7 +1838,7 @@ export default function LiveTeachingPlayer({ lesson, subject, ttsOk = true, star
         <ControlsToggle shown={controlsOn} onPress={toggleControls} />
       </View>
       {hintShown && !!hint && (
-        <View style={cs.hintWrap} pointerEvents="none">
+        <View style={cs.hintWrap} pointerEvents="none" onLayout={(e) => setHintH(e.nativeEvent.layout.height)}>
           <Text style={cs.hintTxt}>{hint}</Text>
         </View>
       )}

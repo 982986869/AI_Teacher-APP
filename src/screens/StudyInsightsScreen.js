@@ -9,8 +9,9 @@ const TAB_ACCENT = {
   progress: { ink: S.sub,    soft: S.hair },         // neutral
 };import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
-  View, Text, StyleSheet, ScrollView, TouchableOpacity, StatusBar, Platform, ActivityIndicator, TextInput,
+  View, Text, StyleSheet, ScrollView, TouchableOpacity, Platform, ActivityIndicator, TextInput,
 } from 'react-native';
+import StatusBar from '../components/FocusStatusBar';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '../context/AuthContext';
 import { getStudyPlan, startRevision, getMemorySummary, askAgent, getChapterProgress } from '../api/aiApi';

@@ -8,7 +8,8 @@
 //   there is no previous screen, in which case back on the first slide does nothing.
 
 import React, { useState, useRef, useEffect } from 'react';
-import { View, Text, StyleSheet, StatusBar, Platform, Pressable, Animated, Easing } from 'react-native';
+import { View, Text, StyleSheet, Platform, Pressable, Animated, Easing } from 'react-native';
+import StatusBar from '../../components/FocusStatusBar';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { pressSpring, PRESS_SCALE } from './motion';
 
@@ -145,8 +146,6 @@ const BrainGymIntro = ({ onDone, onBack }) => {
     <SafeAreaView style={s.safe}>
       <StatusBar barStyle="light-content" backgroundColor="#0E0E10" />
 
-      <View style={s.arc} />
-
       <Animated.View style={[s.body, { opacity: op, transform: [{ translateX: tx }] }]}>
         <Animated.View style={{ transform: [{ scale: artScale }, { translateY: floatY }] }}>
           <Art kind={slide.art} cellAnim={cell} />
@@ -179,7 +178,6 @@ const BrainGymIntro = ({ onDone, onBack }) => {
 
 const s = StyleSheet.create({
   safe: { flex: 1, backgroundColor: '#0E0E10' },
-  arc: { position: 'absolute', top: 120, left: -40, right: -40, height: 170, borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.16)', borderRadius: 300 },
   body: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 26 },
   art: { width: 200, height: 200, borderRadius: 100, backgroundColor: '#141417', alignItems: 'center', justifyContent: 'center', marginBottom: 18, overflow: 'hidden' },
   ghostTabs: { flexDirection: 'row', gap: 6, alignItems: 'center' },

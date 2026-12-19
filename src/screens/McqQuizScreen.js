@@ -20,13 +20,15 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import {
-  View, Text, Image, StyleSheet, ScrollView, TouchableOpacity, StatusBar, Platform, Alert, BackHandler
+  View, Text, Image, StyleSheet, ScrollView, TouchableOpacity, Platform, Alert, BackHandler
 } from 'react-native';
+import StatusBar from '../components/FocusStatusBar';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ChevronLeft, Clock, Check, X, CircleAlert } from 'lucide-react-native';
 import { COLORS, FONT_FAMILY, TYPE_SCALE, RADIUS, SPACING } from '../theme/designSystem';
 import MathText from '../components/MathText';
 import { hasMath, htmlToPlain, firstImg, stripImages } from '../utils/mathHtml';
+import OnlineTestReview from './OnlineTestReview';
 
 const QUESTION_SECONDS = 60;
 
@@ -152,6 +154,8 @@ export default function McqQuizScreen({
   // onComplete so the caller can persist the attempt server-side. Skipped questions
   // are simply absent, which is what the grading endpoint expects.
   const answersRef = useRef({});
+  const startedRef = useRef(Date.now()); // STU-067: time spent, reported with the answers
+  const [review, setReview] = useState(false);
 
   // STU-020: leaving part-way asks first (back arrow and hardware Back) once anything
   // has been answered; an untouched set or a finished result just leaves.
@@ -202,7 +206,7 @@ export default function McqQuizScreen({
 
   // Report the final score once, when the quiz finishes (for attempt tracking).
   useEffect(() => {
-    if (done) onComplete({ correct: score.correct, total: qs.length, answers: answersRef.current });
+    if (done) onComplete({ correct: score.correct, total: qs.length, answers: answersRef.current, secs: Math.round((Date.now() - startedRef.current) / 1000) });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [done]);
 
@@ -259,6 +263,20 @@ export default function McqQuizScreen({
     else setIdx(idx + 1);
   }
 
+  // STU-060: the online-test review screen, fed this set's questions and picks.
+  if (done && review) {
+    const keyOf = (item, optionId) => (item.options || []).find((o) => String(o.optionId) === String(optionId))?.key ?? null;
+    return (
+      <OnlineTestReview
+        title={`${subtopicName || chapter} · Review`}
+        questions={qs.map((item) => ({ ...item, correctAnswer: keyOf(item, item.correctOptionId) }))}
+        answers={Object.fromEntries(qs.filter((item) => answersRef.current[item.id] != null).map((item) => [item.id, keyOf(item, answersRef.current[item.id])]))}
+        onBack={() => setReview(false)}
+        onExit={onExit}
+      />
+    );
+  }
+
   if (done) {
     const attempted = score.correct + score.wrong;
     const acc = attempted ? Math.round((score.correct / attempted) * 100) : 0;
@@ -277,6 +295,7 @@ export default function McqQuizScreen({
             <Tile bg={C.amberSoft} col={C.amber} num={score.skipped} label="Skipped" />
           </View>
           <Text style={st.accTxt}>Accuracy: {acc}%</Text>
+          <ActionBtn label="Review answers" onPress={() => setReview(true)} />
           <ActionBtn label="Back to Practice" onPress={onExit} filled />
         </ScrollView>
       </Page>

@@ -5,8 +5,9 @@
 // Server-authoritative result via the per-round move logs; offline fallback if needed.
 import React, { useEffect, useRef, useState, useCallback, useMemo } from 'react';
 import {
-  View, Text, StyleSheet, StatusBar, Platform, TouchableOpacity, Animated, Easing, Dimensions, Vibration,
+  View, Text, StyleSheet, Platform, TouchableOpacity, Animated, Easing, Dimensions, Vibration,
 } from 'react-native';
+import StatusBar from '../../components/FocusStatusBar';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Circle, Line } from 'react-native-svg';
 import { useAuth } from '../../context/AuthContext';

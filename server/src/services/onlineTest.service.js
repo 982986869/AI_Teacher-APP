@@ -5,6 +5,27 @@ const db = require('../config/database')
 const num = (v) => (typeof v === 'bigint' ? Number(v) : v)
 const LETTERS = 'ABCDEFGHIJ'.split('')
 
+// STU-076: number chapters as the book does. Not every chapter has tests, so a plain 1, 2, 3
+// called NCERT chapter 2 "1". All or nothing: if any chapter is not in the book list, or two
+// would share a number, no numbers are sent and the app counts 1, 2, 3 as before.
+const chapterKey = (s) => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ')
+function numberChapters(list, positions) {
+  const nums = list.map((c) => positions.get(chapterKey(c.name)))
+  const ok = nums.every((n) => n > 0) && new Set(nums).size === nums.length
+    && nums.every((n, i) => i === 0 || n > nums[i - 1])
+  return ok ? list.map((c, i) => ({ ...c, number: nums[i] })) : list
+}
+async function bookPositions(subjectSlug, classLevel) {
+  const rows = await db.$queryRawUnsafe(
+    `SELECT c.name, row_number() OVER (ORDER BY c.position, c.id)::int AS n
+       FROM chapters c JOIN subjects s ON s.id = c.subject_id
+      WHERE s.slug = $1 AND c.class_level = $2
+        -- Only the current single-book NCERT subjects; the others mix several books.
+        AND s.name ~ '\\((Curiosity|Ganita|Exploring|Exploration|Understanding)'
+        AND c.name !~* '^overall map'`, subjectSlug, classLevel).catch(() => [])
+  return new Map(rows.map((r) => [chapterKey(r.name), r.n]))
+}
+
 // ─── Chapters of a subject that have online tests (with test counts) ──────────
 async function listChapters(subjectSlug, classLevel = 7) {
   const rows = await db.ot_tests.findMany({
@@ -22,7 +43,8 @@ async function listChapters(subjectSlug, classLevel = 7) {
     if (cur) cur.testCount++
     else byChapter.set(r.chapter_slug, { name: r.chapter_name, slug: r.chapter_slug, chapterPos: r.chapter_pos, testCount: 1 })
   }
-  return [...byChapter.values()].sort((a, b) => a.chapterPos - b.chapterPos)
+  const list = [...byChapter.values()].sort((a, b) => a.chapterPos - b.chapterPos)
+  return numberChapters(list, await bookPositions(subjectSlug, classLevel))
 }
 
 // ─── Tests within a chapter ───────────────────────────────────────────────────
@@ -156,4 +178,4 @@ async function submit({ testId, userId, answers = {}, timeTakenSec = 0 }) {
   return { total, attempted, correct, wrong, skipped: total - attempted, score }
 }
 
-module.exports = { listChapters, listTests, getTest, submit, getTestMeta, parseTestId }
+module.exports = { numberChapters, listChapters, listTests, getTest, submit, getTestMeta, parseTestId }

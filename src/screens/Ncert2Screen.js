@@ -179,8 +179,9 @@ function buildDocument(fragmentHtml) {
      of it carries its own inline/legacy dark text colours (e.g. style="color:#333"
      baked into old fragments). Force everything back to the dark palette's ink so
      it's never unreadable regardless of what the fragment itself specifies. */
-  body, body *:not(.q-number):not(.q-number *) { color: ${INK} !important; }
-  a { color: ${LINK} !important; }
+  body, body *:not(.q-number):not(.q-number *):not([href*="/pdfs/"]) { color: ${INK} !important; }
+  /* STU-065: the PDF buttons carry their own matching text colour (white on purple). */
+  a:not([href*="/pdfs/"]) { color: ${LINK} !important; }
   img{ max-width:100%; height:auto; border-radius:8px; background:#fff; }
   /* ── question card ──────────────────────────────────────────────────────
      The number is no longer a pill floating inside the card — it is notched
@@ -326,9 +327,12 @@ function SectionContent({ html, meta, comingSoon }) {
 
 function Breadcrumb({ items, currentLabel, onCrumbPress }) {
   const trail = currentLabel ? [...items, currentLabel] : items;
+  const ref = useRef(null);
   return (
     <View style={styles.breadcrumb}>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false}
+      {/* Opens at its end: where you are matters more than "Home" (STU-065). */}
+      <ScrollView ref={ref} horizontal showsHorizontalScrollIndicator={false}
+        onContentSizeChange={() => ref.current?.scrollToEnd({ animated: false })}
         contentContainerStyle={{ alignItems: 'center' }}>
         {trail.map((label, i) => {
           const isLast = i === trail.length - 1;

@@ -15,10 +15,11 @@
 // only way on was the link, and the link opens a browser.
 import React, { useState, useRef } from 'react';
 import {
-  View, Text, TextInput, Pressable, StyleSheet, StatusBar,
+  View, Text, TextInput, Pressable, StyleSheet, 
   ScrollView, Animated, KeyboardAvoidingView, Platform,
   ActivityIndicator, Keyboard,
 } from 'react-native';
+import StatusBar from '../components/FocusStatusBar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { ChevronLeft, LockOpen, Mail } from 'lucide-react-native';
@@ -90,7 +91,7 @@ const ForgotPasswordScreen = ({ navigation, route }) => {
 
   return (
     <View style={styles.root}>
-      <StatusBar barStyle="light-content" backgroundColor={N.bgTop} translucent={false} />
+      <StatusBar barStyle="dark-content" backgroundColor={N.bgTop} translucent={false} />
       <NightBg id="fp" />
 
       <KeyboardAvoidingView

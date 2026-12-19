@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import {
-  View, Text, ScrollView, TouchableOpacity, StyleSheet, StatusBar,
+  View, Text, ScrollView, TouchableOpacity, StyleSheet, 
 } from 'react-native';
+import StatusBar from '../components/FocusStatusBar';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Mail, Lock, Eye, EyeOff, Phone as PhoneIcon, ChevronLeft } from 'lucide-react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -37,14 +38,18 @@ const LoginScreen = ({ navigation }) => {
 
   const [loading, setLoading] = useState(false);
   const [error, setError]     = useState('');
+  const [fieldErr, setFieldErr] = useState({}); // STU-079: shown under each field, so the form does not jump
 
-  const switchMode = (next) => { setMode(next); setError(''); };
+  const switchMode = (next) => { setMode(next); setError(''); setFieldErr({}); };
 
   const handleEmailLogin = async () => {
     setError('');
-    if (!validateEmail(email)) return setError('Enter a valid email address.');
-    const pwErr = validatePassword(password);
-    if (pwErr) return setError(pwErr);
+    const bad = {
+      email: !email.trim() ? 'Email is required' : !validateEmail(email.trim()) ? 'Enter a valid email address' : '',
+      password: !password ? 'Password is required' : validatePassword(password) || '',
+    };
+    setFieldErr(bad);
+    if (bad.email || bad.password) return;
 
     try {
       setLoading(true);
@@ -117,7 +122,7 @@ const LoginScreen = ({ navigation }) => {
 
   return (
     <SafeAreaView style={styles.safe}>
-      <StatusBar barStyle="light-content" backgroundColor={COLORS.background} />
+      <StatusBar barStyle="dark-content" backgroundColor={COLORS.background} />
       <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
         {mode === 'phone' && (
           <TouchableOpacity style={styles.back} onPress={() => switchMode('email')} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
@@ -139,14 +144,16 @@ const LoginScreen = ({ navigation }) => {
               icon={<Mail size={18} color={COLORS.textSecondary} strokeWidth={2} />}
               placeholder="Enter your email"
               value={email}
-              onChangeText={setEmail}
+              onChangeText={(t) => { setEmail(t); setFieldErr((f) => ({ ...f, email: '' })); }}
+              error={fieldErr.email}
               keyboardType="email-address"
             />
             <AuthInput
               icon={<Lock size={18} color={COLORS.textSecondary} strokeWidth={2} />}
               placeholder="Enter password"
               value={password}
-              onChangeText={setPassword}
+              onChangeText={(t) => { setPassword(t); setFieldErr((f) => ({ ...f, password: '' })); }}
+              error={fieldErr.password}
               secureTextEntry={!showPw}
               rightIcon={
                 <TouchableOpacity onPress={() => setShowPw((p) => !p)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
@@ -220,7 +227,7 @@ const styles = StyleSheet.create({
   heading: { ...TYPE.display, marginBottom: 6 },
   sub: { ...TYPE.body, marginBottom: SPACING.xl },
   forgotRow: { alignItems: 'flex-end', marginTop: -4, marginBottom: SPACING.lg },
-  forgotText: { fontFamily: FONT_FAMILY.medium, fontSize: 13, color: COLORS.primaryLight },
+  forgotText: { fontFamily: FONT_FAMILY.medium, fontSize: 13, color: COLORS.accent },
   mainBtn: { marginBottom: SPACING.xs },
   dividerRow: { flexDirection: 'row', alignItems: 'center', marginVertical: SPACING.lg },
   dividerLine: { flex: 1, height: 1, backgroundColor: COLORS.border },
@@ -228,7 +235,7 @@ const styles = StyleSheet.create({
   socialGap: { marginBottom: SPACING.md },
   switchRow: { flexDirection: 'row', justifyContent: 'center', marginTop: SPACING.xl },
   switchLabel: { fontFamily: FONT_FAMILY.regular, fontSize: 13, color: COLORS.textSecondary },
-  switchLink: { fontFamily: FONT_FAMILY.bold, fontSize: 13, color: COLORS.primaryLight },
+  switchLink: { fontFamily: FONT_FAMILY.bold, fontSize: 13, color: COLORS.accent },
   phoneRow: { flexDirection: 'row', alignItems: 'flex-start', gap: SPACING.sm },
   countryCode: { height: 52, borderWidth: 1, borderColor: COLORS.border, borderRadius: 12, backgroundColor: COLORS.card, justifyContent: 'center', paddingHorizontal: SPACING.md },
   countryText: { fontFamily: FONT_FAMILY.medium, fontSize: 14, color: COLORS.textPrimary },

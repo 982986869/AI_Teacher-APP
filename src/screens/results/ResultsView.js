@@ -9,7 +9,8 @@
 // admin = the selected student's name); `enableTabScrollToTop` is the student-only re-tap
 // behaviour. Removing nothing here should make the two screens indistinguishable.
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, StatusBar, ActivityIndicator, RefreshControl, Modal } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, RefreshControl, Modal } from 'react-native';
+import StatusBar from '../../components/FocusStatusBar';
 import Svg, { Circle } from 'react-native-svg';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { StudentErrorState } from '../../theme/studentUI';
@@ -20,6 +21,7 @@ import { N } from '../../theme/nightTheme';
 import { NightBg } from '../../theme/nightChrome';
 import { FONT } from '../../constants/fonts';
 import { FadeInOnce, Shimmer } from '../parent/ParentApp/anim';
+import { subjectLabel } from '../../utils/classSubjects';
 
 const PRIMARY = N.violet;
 // The idle bar / secondary accent. The night palette's blue is a true blue; the
@@ -66,6 +68,15 @@ const fmtHM = (secs) => {
   if (h && mm) return `${h}h ${mm}m`;
   if (h) return `${h}h`;
   return `${mm}m`;
+};
+// STU-085: one test is short, so keep its seconds ("35s", "4m 10s"). Rounding 35s up to "1m"
+// made the per-answer time beside it look wrong.
+const fmtMS = (secs) => {
+  const t = Math.round(secs || 0);
+  if (!t) return '—';
+  if (t >= 3600) return fmtHM(t);
+  const m = Math.floor(t / 60), ss = t % 60;
+  return m ? `${m}m${ss ? ` ${ss}s` : ''}` : `${ss}s`;
 };
 const fmtHoursTotal = (secs) => {
   const m = Math.round((secs || 0) / 60), h = Math.floor(m / 60), mm = m % 60;
@@ -214,16 +225,20 @@ export default function ResultsView({ fetchResults, fetchAttemptSections, header
   const testsPct = pctOf(ov.testsTaken || 0, 10 * scale);
   const xpPct = pctOf(ov.xp || 0, 500 * scale);
 
+  // STU-066: name every kind that was taken, so the line adds up to the number above it.
+  const testsSub = [['Mock', ov.mocks], ['Online', ov.online], ['Practice', ov.practice], ['Brain Gym', ov.quizzes]]
+    .filter(([, n]) => n > 0).map(([k, n]) => `${k}: ${n}`).join(' · ') || 'None yet';
+
   const cards = [
-    { ring: testsPct, color: N.blue, val: String(ov.testsTaken ?? 0), lbl: 'Tests Taken', sub: `Mocks: ${ov.mocks ?? 0} · Quizzes: ${ov.quizzes ?? 0}` },
+    { ring: testsPct, color: N.blue, val: String(ov.testsTaken ?? 0), lbl: 'Tests Taken', sub: testsSub },
     { ring: avg, color: scoreColor(avg), val: `${avg}%`, lbl: 'Avg Score', sub: 'Across all attempts' },
-    { ring: hoursPct, color: PRIMARY, val: fmtHoursTotal(ov.studySeconds), lbl: 'Hours', sub: `Total study time this ${period}` },
+    { ring: hoursPct, color: PRIMARY, val: fmtHoursTotal(ov.studySeconds), lbl: 'Hours', sub: period === 'all' ? 'Total study time' : `${Math.round(hoursPct)}% of a ${6 * scale}-hour goal` },
     { ring: xpPct, color: N.green, val: (ov.xp ?? 0).toLocaleString(), lbl: 'XP Earned', sub: 'Keep it up! 🚀' },
   ];
 
   return (
     <View style={s.safe}>
-      <StatusBar barStyle="light-content" backgroundColor={N.bgTop} translucent={false} />
+      <StatusBar barStyle="dark-content" backgroundColor={N.bgTop} translucent={false} />
       <NightBg id="progress" />
 
       {header}
@@ -352,7 +367,7 @@ export default function ResultsView({ fetchResults, fetchAttemptSections, header
                 <View style={[s.subjIcon, { backgroundColor: col + '26', borderColor: col + '59' }]}><Text style={{ fontSize: 17 }}>{emojiFor(sub.name)}</Text></View>
                 <View style={{ flex: 1, minWidth: 0 }}>
                   <View style={s.subjTopRow}>
-                    <Text style={s.subjName} numberOfLines={1}>{sub.name}</Text>
+                    <Text style={s.subjName} numberOfLines={1}>{subjectLabel(sub.name)}</Text>
                     <Text style={[s.subjScore, { color: attempted ? col : N.inkDim }]}>{attempted ? `${sub.score}%` : 'None'}</Text>
                   </View>
                   <View style={s.subjBarBg}>
@@ -388,7 +403,7 @@ export default function ResultsView({ fetchResults, fetchAttemptSections, header
                       <Text style={{ fontSize: 16 }}>{isQuiz ? '❓' : '📋'}</Text>
                     </View>
                     <View style={{ flex: 1, minWidth: 0 }}>
-                      <Text style={s.recSubject} numberOfLines={1}>{t.subject}</Text>
+                      <Text style={s.recSubject} numberOfLines={1}>{subjectLabel(t.subject)}</Text>
                       <Text style={s.recTopic} numberOfLines={1}>
                         {[t.topic, relativeDate(t.createdAt)].filter(Boolean).join('  ·  ')}
                       </Text>
@@ -427,7 +442,7 @@ export default function ResultsView({ fetchResults, fetchAttemptSections, header
                   <View style={s.modalHead}>
                     <View style={[s.modalIcon, { backgroundColor: isQuiz ? N.greenSoft : N.violetSoft }]}><Text style={{ fontSize: 22 }}>{isQuiz ? '❓' : '📋'}</Text></View>
                     <View style={{ flex: 1 }}>
-                      <Text style={s.modalSubject}>{detail.subject}</Text>
+                      <Text style={s.modalSubject}>{subjectLabel(detail.subject)}</Text>
                       <Text style={s.modalTopic} numberOfLines={2}>{detail.topic}</Text>
                     </View>
                     <View style={[s.typePill, isQuiz ? s.typePillQuiz : s.typePillMock]}><Text style={[s.typePillTxt, { color: isQuiz ? N.green : PRIMARY }]}>{detail.type}</Text></View>
@@ -463,7 +478,7 @@ export default function ResultsView({ fetchResults, fetchAttemptSections, header
                   {/* Attempt info */}
                   <View style={s.infoBlock}>
                     <View style={s.infoLine}><Text style={s.infoLabel}>Attempt</Text><Text style={s.infoVal}>#{detail.attemptNumber} of {detail.attemptCount}</Text></View>
-                    <View style={s.infoLine}><Text style={s.infoLabel}>Time taken</Text><Text style={s.infoVal}>{fmtHM(detail.timeSec) || '—'}{perQ ? `  ·  ~${perQ}s/question` : ''}</Text></View>
+                    <View style={s.infoLine}><Text style={s.infoLabel}>Time taken</Text><Text style={s.infoVal}>{fmtMS(detail.timeSec)}{perQ ? `  ·  ~${perQ}s per answer` : ''}</Text></View>
                     {detail.xp > 0 && <View style={s.infoLine}><Text style={s.infoLabel}>XP earned</Text><Text style={s.infoVal}>⚡ {detail.xp}</Text></View>}
                     <View style={s.infoLine}><Text style={s.infoLabel}>Attempted on</Text><Text style={s.infoVal}>{fullDate(detail.createdAt)}</Text></View>
                   </View>
@@ -491,7 +506,7 @@ export default function ResultsView({ fetchResults, fetchAttemptSections, header
                   <View style={s.modalHead}>
                     <View style={[s.modalIcon, { backgroundColor: col + '1A' }]}><Text style={{ fontSize: 22 }}>{emojiFor(subjectDetail.name)}</Text></View>
                     <View style={{ flex: 1 }}>
-                      <Text style={s.modalSubject}>{subjectDetail.name}</Text>
+                      <Text style={s.modalSubject}>{subjectLabel(subjectDetail.name)}</Text>
                       <Text style={s.modalTopic}>{subjMeta(subjectDetail)}</Text>
                     </View>
                     <Text style={[s.modalScorePct, { color: attempted ? col : N.inkDim, fontSize: 24 }]}>{attempted ? `${subjectDetail.score}%` : '—'}</Text>
@@ -505,7 +520,7 @@ export default function ResultsView({ fetchResults, fetchAttemptSections, header
 
                   {subjRecent.length > 0 ? (
                     <View style={s.secBlock}>
-                      <Text style={s.secBlockTitle}>Recent in {subjectDetail.name}</Text>
+                      <Text style={s.secBlockTitle}>Recent in {subjectLabel(subjectDetail.name)}</Text>
                       {subjRecent.slice(0, 6).map((t, i) => {
                         const pct = t.total > 0 ? Math.round((t.score / t.total) * 100) : 0;
                         return (

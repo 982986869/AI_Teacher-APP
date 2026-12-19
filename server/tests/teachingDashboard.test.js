@@ -99,7 +99,7 @@ test('a pair lesson never shows in the class Sessions list', async () => {
   require.cache[dbPath] = { id: dbPath, filename: dbPath, loaded: true, exports: { $queryRawUnsafe: async (sql) => { seen.push(sql); return [] } } }
   delete require.cache[require.resolve('../src/controllers/sessions.controller')]
   const { forStudent } = require('../src/controllers/sessions.controller')
-  await forStudent({ scope: { classNum: 10 } }, { status() { return this }, json() { return this } }, (e) => { throw e })
+  await forStudent({ scope: { classNum: 10 }, get: () => 'test' }, { status() { return this }, json() { return this } }, (e) => { throw e })
   // A class session has no student on it and is not meant for one student; anything with
   // a student goes only to that student.
   assert.match(seen[0], /s\.student_id IS NULL AND s\.assignment_id IS NULL/)

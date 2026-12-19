@@ -1,7 +1,8 @@
 import React, { useState, useRef, useMemo, useCallback, useEffect } from 'react';
 import {
-  View, Text, StyleSheet, Image, Modal, Pressable, Animated, PanResponder, useWindowDimensions, StatusBar,
+  View, Text, StyleSheet, Image, Modal, Pressable, Animated, PanResponder, useWindowDimensions, 
 } from 'react-native';
+import StatusBar from '../FocusStatusBar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Maximize2, X } from 'lucide-react-native';
 import { F } from './premiumTheme';

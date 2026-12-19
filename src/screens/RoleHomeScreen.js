@@ -3,8 +3,9 @@
 // any leak into the student dashboard while keeping the architecture role-ready.
 import React from 'react';
 import {
-  View, Text, StyleSheet, StatusBar, Platform, TouchableOpacity, ScrollView,
+  View, Text, StyleSheet, Platform, TouchableOpacity, ScrollView,
 } from 'react-native';
+import StatusBar from '../components/FocusStatusBar';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import LottieView from 'lottie-react-native';
 import { useAuth } from '../context/AuthContext';

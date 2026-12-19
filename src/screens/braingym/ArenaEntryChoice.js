@@ -2,8 +2,9 @@
 // Entry popup shown before a battle: learn how to play, or jump straight in.
 import React, { useEffect, useRef } from 'react';
 import {
-  View, Text, StyleSheet, StatusBar, Platform, TouchableOpacity, Animated,
+  View, Text, StyleSheet, Platform, TouchableOpacity, Animated,
 } from 'react-native';
+import StatusBar from '../../components/FocusStatusBar';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 export default function ArenaEntryChoice({ onLearn, onPlay, onExit }) {

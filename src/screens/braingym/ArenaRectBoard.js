@@ -5,8 +5,9 @@
 // builds toward its own rectangle. The full move log is reported up for the match.
 import React, { useEffect, useRef, useState, useMemo } from 'react';
 import {
-  View, Text, StyleSheet, StatusBar, Platform, TouchableOpacity, Dimensions, Animated,
+  View, Text, StyleSheet, Platform, TouchableOpacity, Dimensions, Animated,
 } from 'react-native';
+import StatusBar from '../../components/FocusStatusBar';
 import Svg, { Line, Circle } from 'react-native-svg';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { findRectangle, botRectMove } from './arenaLogic';

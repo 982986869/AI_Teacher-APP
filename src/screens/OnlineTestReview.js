@@ -23,7 +23,8 @@
 //                 falls back to onBack when the caller wires only the one.
 
 import React, { useMemo, useState } from 'react';
-import { View, Text, ScrollView, Pressable, StyleSheet, StatusBar, Modal } from 'react-native';
+import { View, Text, ScrollView, Pressable, StyleSheet, Modal } from 'react-native';
+import StatusBar from '../components/FocusStatusBar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ArrowLeft, Check, X, ChevronDown } from 'lucide-react-native';
 import { TT, TTF, Rich } from '../components/timedTestDark';

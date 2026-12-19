@@ -11,9 +11,10 @@
 //
 // Values marked "Figma" are lifted verbatim from the design's property panels.
 import React, { useMemo, useState } from 'react';
-import { View, StyleSheet, ScrollView, Pressable, StatusBar, Alert } from 'react-native';
+import { View, StyleSheet, ScrollView, Pressable, Alert } from 'react-native';
+import StatusBar from '../../components/FocusStatusBar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Calculator, Atom, BookOpen, Landmark, Palette } from 'lucide-react-native';
+import { Calculator, Atom, BookOpen, Landmark, Languages } from 'lucide-react-native';
 
 import { P, PAD } from './theme';
 import { T, Eyebrow, ScreenHeader, StickyFooter } from './ui';
@@ -21,7 +22,7 @@ import { T, Eyebrow, ScreenHeader, StickyFooter } from './ui';
 // ── the answer sets ──────────────────────────────────────────────────────────
 // Goals and styles are the design's own wording, verbatim. Keys are stable slugs, so
 // re-labelling a chip later does not orphan every student who already picked it.
-const GOALS = [
+export const GOALS = [
   { key: 'grades',   label: 'Improve my grades' },
   { key: 'concepts', label: 'Understand concepts better' },
   { key: 'exams',    label: 'Prepare for exams' },
@@ -32,15 +33,16 @@ const GOALS = [
 // The design draws five subjects with a small icon each. The icon layers were not
 // exported, so the glyphs and their tints are matched to the screenshot rather than
 // specified — TODO(figma): confirm against the real icon layer.
-const SUBJECTS = [
+export const SUBJECTS = [
   { key: 'math',    label: 'Math',    Icon: Calculator, tint: '#2F63E8' },
   { key: 'science', label: 'Science', Icon: Atom,       tint: '#7C3AED' },
   { key: 'english', label: 'English', Icon: BookOpen,   tint: '#111111' },
-  { key: 'history', label: 'History', Icon: Landmark,   tint: '#111111' },
-  { key: 'art',     label: 'Art',     Icon: Palette,    tint: '#111111' },
+  // STU-054/063: only subjects the app has content for; onboarding offers this same list.
+  { key: 'history', label: 'Social Science', Icon: Landmark, tint: '#111111' },
+  { key: 'hindi',   label: 'Hindi',   Icon: Languages,  tint: '#111111' },
 ];
 
-const STYLES = [
+export const STYLES = [
   { key: 'stepwise',  emoji: '\u{1F6B6}', label: 'Step-by-step' },
   { key: 'visual',    emoji: '\u{1F9E0}', label: 'Visual explanations' },
   { key: 'realworld', emoji: '\u{1F30D}', label: 'Real-life examples' },

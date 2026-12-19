@@ -1,7 +1,8 @@
 import React, { useEffect, useRef } from 'react';
 import {
-  View, Text, TouchableOpacity, StyleSheet, Animated, Easing, StatusBar,
+  View, Text, TouchableOpacity, StyleSheet, Animated, Easing, 
 } from 'react-native';
+import StatusBar from '../components/FocusStatusBar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import WelcomeHero from '../components/brand/WelcomeHero';
@@ -59,7 +60,7 @@ export default function LandingScreen({ navigation }) {
           { paddingBottom: insets.bottom + 20, opacity: fade, transform: [{ translateY: slide }] },
         ]}
       >
-        <Text style={styles.display}>Welcome to{'\n'}AILERNOVA</Text>
+        <Text style={styles.display}>Welcome to{'\n'}AiLernova</Text>
 
         <Text style={styles.body}>
           Your personal AI tutor for Math & Science.{'\n'}Clear concepts instantly.

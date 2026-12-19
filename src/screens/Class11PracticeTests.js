@@ -17,7 +17,8 @@
 //   onStartSubtopic(subjectName, chapterName, subtopicId)
 
 import React, { useState, useEffect } from 'react';
-import { View, Text, ScrollView, StatusBar, ActivityIndicator, StyleSheet, Pressable, TextInput } from 'react-native';
+import { View, Text, ScrollView, ActivityIndicator, StyleSheet, Pressable, TextInput } from 'react-native';
+import StatusBar from '../components/FocusStatusBar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ChevronLeft, ChevronRight, Atom, FlaskConical, Sigma, Dna, BookOpen, Search, ListChecks } from 'lucide-react-native';
 import { FONT } from '../constants/fonts';
@@ -25,7 +26,7 @@ import MCQ_DATA from '../data/mcqPractice';
 import { getMcqChaptersWithContent, getMcqSubtopics as apiMcqSubtopics } from '../api/mcqPracticeApi';
 import { getChapters } from '../api/resourcesApi';
 import { getPracticeAttempts, practiceAttemptKey } from '../utils/storage';
-import { useClassSubjects, toTile } from '../utils/classSubjects';
+import { useClassSubjects, toTile, subjectLabel } from '../utils/classSubjects';
 import { useAuth } from '../context/AuthContext';
 import { isAllowedSubject } from '../utils/personalization';
 import { COLORS } from '../theme/designSystem';
@@ -196,7 +197,7 @@ export default function PracticeTestsCards({ onBack, onStartChapter, onStartSubt
               <Pressable key={subj.name} style={d.subjectCard} onPress={() => setSubject(subj)}>
                 <View style={[d.subjectIcon, { backgroundColor: soft }]}><Icon size={22} color={tint} strokeWidth={2.2} /></View>
                 <View style={{ flex: 1 }}>
-                  <Text style={d.subjectName}>{subj.name}</Text>
+                  <Text style={d.subjectName}>{subjectLabel(subj.name)}</Text>
                   <Text style={d.subjectSub}>Chapter-wise practice</Text>
                 </View>
                 <ChevronRight size={19} color={D.faint} strokeWidth={2.2} />
@@ -223,7 +224,7 @@ export default function PracticeTestsCards({ onBack, onStartChapter, onStartSubt
             <ChevronLeft size={19} color={D.ink} strokeWidth={2.6} />
           </Pressable>
           <View style={{ flex: 1 }}>
-            <Text style={d.title}>{subject.name}</Text>
+            <Text style={d.title}>{subjectLabel(subject.name)}</Text>
             <Text style={d.subtitle}>Pick a chapter to see its practice tests</Text>
           </View>
         </View>
@@ -231,7 +232,7 @@ export default function PracticeTestsCards({ onBack, onStartChapter, onStartSubt
           <Search size={16} color={D.faint} strokeWidth={2.4} />
           <TextInput
             style={d.searchInput}
-            placeholder={`Search ${subject.name} chapters…`}
+            placeholder={`Search ${subjectLabel(subject.name)} chapters…`}
             placeholderTextColor={D.faint}
             value={query}
             onChangeText={setQuery}
@@ -290,7 +291,7 @@ export default function PracticeTestsCards({ onBack, onStartChapter, onStartSubt
         </Pressable>
         <View style={{ flex: 1 }}>
           <Text style={d.title} numberOfLines={1}>{chapter}</Text>
-          <Text style={d.subtitle}>{subject.name}</Text>
+          <Text style={d.subtitle}>{subjectLabel(subject.name)}</Text>
         </View>
       </View>
       <View style={d.tabRow}>

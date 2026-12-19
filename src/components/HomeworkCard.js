@@ -6,7 +6,7 @@
 // to open it full page (all the teacher's instructions, given/due dates, a big done button).
 // Data: GET /api/homework.
 import React, { useCallback, useRef, useState } from 'react';
-import { View, Text, StyleSheet, Pressable, Modal, ScrollView, TextInput, KeyboardAvoidingView, Platform, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet, Pressable, Modal, ScrollView, TextInput, KeyboardAvoidingView, ActivityIndicator, Alert } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import { CircleCheck, Circle, ClipboardList, ChevronRight, X, CalendarDays, User, Send, Pencil } from 'lucide-react-native';
@@ -44,6 +44,11 @@ export default function HomeworkCard() {
   const summary = pending.length ? `${pending.length} to do` : 'All done';
 
   async function toggle(h) {
+    // STU-049: once the teacher has checked it, the tick is theirs to undo.
+    if (h.checkedAt && h.status === 'done') {
+      Alert.alert('Already checked', 'Your teacher has checked this homework, so it stays done.');
+      return;
+    }
     if (busy.current.has(h.id)) return;
     busy.current.add(h.id);
     const next = h.status === 'done' ? 'assigned' : 'done';
@@ -152,6 +157,15 @@ function HomeworkDetail({ item, onClose, onToggle, onSaved }) {
   const handedOn = handedIn ? shortDateKey(istKey(new Date(sub.submittedAt).getTime())) : null;
   const canSend = (note.trim().length > 0 || images.length > 0) && !sending;
 
+  // STU-049: handing in again clears the teacher's check (so they look again). Say so first.
+  function startEditing() {
+    if (!item.checkedAt) { setEditing(true); return; }
+    Alert.alert('Submit again?', 'Your teacher has already checked this. If you submit again, their check and comment are removed and they will look at it again.', [
+      { text: 'Keep as it is', style: 'cancel' },
+      { text: 'Change my work', onPress: () => setEditing(true) },
+    ]);
+  }
+
   async function send() {
     if (!canSend) return;
     setSending(true); setError(null);
@@ -168,7 +182,9 @@ function HomeworkDetail({ item, onClose, onToggle, onSaved }) {
 
   return (
     <Modal visible animationType="slide" onRequestClose={onClose} statusBarTranslucent>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
+      {/* STU-048: padding on Android too. An edge-to-edge modal is not resized for the keyboard,
+          so "Submit work" sat underneath it. */}
+      <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
         <View style={[hd.page, { paddingTop: insets.top + 8, paddingBottom: Math.max(insets.bottom, 16) }]}>
           <View style={hd.bar}>
             <Text style={hd.barTitle}>Homework</Text>
@@ -219,7 +235,7 @@ function HomeworkDetail({ item, onClose, onToggle, onSaved }) {
                 {!!(sub && sub.note) && <Text style={hd.workNote}>{sub.note}</Text>}
                 {sub && sub.images.length > 0 && <View style={{ marginTop: sub.note ? 10 : 0 }}><PhotoRow images={sub.images} /></View>}
                 {!item.checkedAt && <Text style={hd.waiting}>Waiting for your teacher to check it.</Text>}
-                <Pressable onPress={() => setEditing(true)} accessibilityRole="button" style={hd.editLink}>
+                <Pressable onPress={startEditing} accessibilityRole="button" style={hd.editLink}>
                   <Pencil size={14} color={DAY.violet} strokeWidth={2.4} />
                   <Text style={hd.editText}>Change and submit again</Text>
                 </Pressable>
@@ -239,6 +255,11 @@ function HomeworkDetail({ item, onClose, onToggle, onSaved }) {
                   <Text style={hd.plainText}>{item.status === 'done' ? 'Mark as not done' : 'Just mark as done (no answer to send)'}</Text>
                 </Pressable>
               )}
+            </View>
+          ) : item.checkedAt ? (
+            <View style={[hd.done, hd.undo]}>
+              <CircleCheck size={20} color={DAY.green} strokeWidth={2.4} />
+              <Text style={[hd.doneText, { color: DAY.green }]}>Done and checked</Text>
             </View>
           ) : (
             <Pressable onPress={() => onToggle(item)} accessibilityRole="button" style={({ pressed }) => [hd.done, hd.undo, pressed && { opacity: 0.85 }]}>

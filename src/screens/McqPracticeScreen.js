@@ -6,8 +6,9 @@
 
 import React, { useState, useEffect } from 'react';
 import {
-  View, Text, ScrollView, Pressable, StyleSheet, StatusBar, Platform,
+  View, Text, ScrollView, Pressable, StyleSheet, Platform,
 } from 'react-native';
+import StatusBar from '../components/FocusStatusBar';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { S } from '../theme/studentUI';
 import { FONT } from '../constants/fonts';

@@ -8,7 +8,8 @@
 // here is this bank's own shape: sections A/B/C, letter answers, a single duration.
 
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { View, Text, StyleSheet, StatusBar, Platform, Alert, BackHandler } from 'react-native';
+import { View, Text, StyleSheet, Platform, Alert, BackHandler } from 'react-native';
+import StatusBar from '../components/FocusStatusBar';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { TT, TTF, TimedTestFrame, TTConfirmDialog, TTPalette } from '../components/timedTestDark';
 import { useImmersiveScreen } from '../navigation/DockVisibility';

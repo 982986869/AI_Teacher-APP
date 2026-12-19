@@ -3,7 +3,7 @@
 // `chat-v3-topic-select` design) on both the student app and the parent dashboard.
 //
 // ⚠️ Contact routes: WhatsApp +91 89056 04773 and support@ailernova.com are the ONLY
-// channels Ailernova actually publishes (they already back the refund + referral copy
+// channels AiLernova actually publishes (they already back the refund + referral copy
 // in src/screens/parent/ParentApp/constants.js). So every topic currently lands on
 // those two, and the topic's `team` is stamped into the pre-filled message instead —
 // support reads the tag and triages it to the right desk.
@@ -35,7 +35,7 @@ export const SUPPORT = {
 };
 
 // Who the user is talking to. There is no hardcoded person here on purpose — this used
-// to name a support rep, taken straight from the mockup, who does not exist at Ailernova.
+// to name a support rep, taken straight from the mockup, who does not exist at AiLernova.
 // The real name arrives on the ticket as `assignedTo`, and until a ticket exists the
 // screen shows the TEAM, which is true regardless of who picks it up.
 export const teamAgent = (category) => ({
@@ -292,7 +292,7 @@ export function agentSendFailed({ category }) {
 // never drop it. `note` is whatever the user typed on the follow-up step (optional).
 export function buildSupportMessage({ category, role, name, note, ticket, transcript }) {
   const lines = [
-    `Hi Ailernova — I need help with: ${category.label}${category.desc ? ` (${category.desc})` : ''}`,
+    `Hi AiLernova — I need help with: ${category.label}${category.desc ? ` (${category.desc})` : ''}`,
     `Team: ${category.team}`,
   ];
   if (ticket) lines.push(`Ref: ${ticket}`);

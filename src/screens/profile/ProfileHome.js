@@ -15,7 +15,8 @@
 //
 // Values marked "Figma" are lifted verbatim from the design's property panels.
 import React from 'react';
-import { View, StyleSheet, ScrollView, Pressable, StatusBar, Image } from 'react-native';
+import { View, StyleSheet, ScrollView, Pressable, Image } from 'react-native';
+import StatusBar from '../../components/FocusStatusBar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ChevronRight } from 'lucide-react-native';
 
@@ -149,12 +150,12 @@ export default function ProfileHome({
             {/* Opens the policy in-app. It used to call onPlaceholder, which told
                 the student the feature "isn't part of the app yet" — on the one row
                 a Play reviewer opens to find the privacy policy. */}
-            <Row emoji="🔒" label="Privacy & Security" onPress={onPrivacy} />
+            <Row emoji="🔒" label="Privacy Policy" onPress={onPrivacy} />
             {/* Both consent documents stay reachable AFTER sign-up, not only at it.
                 Agreeing once to something you can never re-read is the same defect the
                 unopenable link was. */}
             <Row emoji="📄" label="Terms of Use" onPress={onTerms} />
-            <Row emoji="⚙️" label="App Settings" right={<Switch on={soundOn} onPress={onToggleSound} />} />
+            <Row emoji="🔊" label="Sound effects" right={<Switch on={soundOn} onPress={onToggleSound} />} />
             <Row emoji="❓" label="Help & Support" onPress={onHelp} />
             {/* Play requires account deletion to be reachable from inside the app, and
                 "reachable" means findable. This first shipped as faint grey text under
@@ -176,7 +177,7 @@ export default function ProfileHome({
           >
             <T w="semi" s={16} c={P.danger}>Log Out</T>
           </Pressable>
-          <T w="reg" s={12} c={P.inkFaint} style={{ textAlign: 'center' }}>Ailernova v{version}</T>
+          <T w="reg" s={12} c={P.inkFaint} style={{ textAlign: 'center' }}>AiLernova v{version}</T>
         </View>
       </ScrollView>
     </View>

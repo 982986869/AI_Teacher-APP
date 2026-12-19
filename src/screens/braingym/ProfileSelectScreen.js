@@ -29,8 +29,9 @@
 
 import React, { useRef, useEffect } from 'react';
 import {
-  View, Text, Image, StyleSheet, StatusBar, Platform, TouchableOpacity, Animated, Easing,
+  View, Text, Image, StyleSheet, Platform, TouchableOpacity, Animated, Easing,
 } from 'react-native';
+import StatusBar from '../../components/FocusStatusBar';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ArrowRight } from 'lucide-react-native';
 import { useAuth } from '../../context/AuthContext';

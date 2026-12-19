@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import {
-  View, Text, StyleSheet, ScrollView, Pressable, StatusBar, TextInput, Platform, KeyboardAvoidingView, ActivityIndicator, Image, Modal,
+  View, Text, StyleSheet, ScrollView, Pressable, TextInput, Platform, KeyboardAvoidingView, ActivityIndicator, Image, Modal,
 } from 'react-native';
+import StatusBar from '../components/FocusStatusBar';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   useFonts as useAuroraFonts,
@@ -330,7 +331,7 @@ const KnowledgeAskScreen = ({ onBack }) => {
 
   return (
     <SafeAreaView style={st.safe}>
-      <StatusBar barStyle="light-content" backgroundColor={N.bgTop} />
+      <StatusBar barStyle="dark-content" backgroundColor={N.bgTop} />
       <NightBg id="kask" />
 
       <View style={st.header}>

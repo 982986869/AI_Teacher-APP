@@ -2,6 +2,7 @@
 
 const ApiResponse = require('../utils/ApiResponse')
 const svc = require('../services/mcqPractice.service')
+const { recordEvent } = require('../services/memory.service')
 const { assertSubjectAllowed } = require('../services/personalization/enforce')
 const { browsingClass } = require('../services/browsingClass')
 
@@ -54,6 +55,9 @@ async function submit(req, res, next) {
     // STU-006: Full Chapter Test sends subtopicId null; the service grades by question ids.
     const data = await svc.submitTest(req.user.id, subtopicId || null, answers)
     if (!data) return ApiResponse.error(res, 'Subtopic not found', 404)
+    // STU-067: practice had no clock, so it never reached "study time". At most 2 hours a set.
+    const secs = Math.min(7200, Math.round(Number(req.body.timeTakenSec)) || 0)
+    if (secs > 0) await recordEvent({ userId: req.user.id, type: 'practice_time', detail: { secs } }).catch(() => {})
     return ApiResponse.success(res, data)
   } catch (err) { next(err) }
 }

@@ -36,6 +36,18 @@ const DISPLAY = {
   'सामाजिक विज्ञान':                    { emoji: '🌐', bg: '#B0306B' },
 };
 
+// STU-059: what a student reads for a subject. The DB keeps the last syllabus's books as
+// "Old - Social Sc"; names are lookup keys everywhere, so only the wording changes here.
+const OLD_NAMES = { 'Social Sc': 'Social Science', 'Eng Lang': 'English Language', 'Eng Comm': 'English Communicative' };
+export const isOldSubject = (name) => /^old\s*-\s*/i.test(String(name || ''));
+export const subjectLabel = (name) => {
+  if (!isOldSubject(name)) return name;
+  const base = String(name).replace(/^old\s*-\s*/i, '').trim();
+  return `${OLD_NAMES[base] || base} (previous syllabus)`;
+};
+// Current books first, previous syllabus last; the order inside each group is kept.
+export const currentFirst = (list) => [...list].sort((a, b) => isOldSubject(a.name) - isOldSubject(b.name));
+
 const PALETTE = ['#0F8A5F', '#B0306B', '#D9822B', '#26215C', '#0C8F88', '#5AA84F', '#8A5A2B', '#2F80ED', '#7A6FD0', '#E8703A'];
 export const subjectDisplay = (name) => {
   if (DISPLAY[name]) return DISPLAY[name];
@@ -54,7 +66,7 @@ export const useClassSubjects = (classLevel, enabled = true) => {
     let alive = true;
     setSubjects(null);
     getClassSubjects(classLevel)
-      .then((list) => { if (alive) setSubjects(Array.isArray(list) ? list : []); })
+      .then((list) => { if (alive) setSubjects(Array.isArray(list) ? currentFirst(list) : []); })
       .catch(() => { if (alive) setSubjects([]); });
     return () => { alive = false; };
   }, [classLevel, enabled]);

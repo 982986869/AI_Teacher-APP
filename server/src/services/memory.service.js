@@ -154,11 +154,12 @@ async function getStrongChapters(userId, { limit = 5 } = {}) {
 // The same table also holds 'login' rows (auth.controller's recordLogin, for the admin's
 // sign-in analytics). A sign-in is not learning: left in, it filled the student's Home
 // and the parent's timeline with "Learning activity" rows every time the app was opened.
+// 'practice_time' only carries seconds for the study-time total.
 async function getRecentActivity(userId, { limit = 8 } = {}) {
   const rows = await db.$queryRaw`
     SELECT type, subject, chapter, detail, "createdAt"
     FROM student_events
-    WHERE "userId" = ${userId}::uuid AND type <> 'login'
+    WHERE "userId" = ${userId}::uuid AND type NOT IN ('login', 'practice_time')
     ORDER BY "createdAt" DESC
     LIMIT ${limit}`
   return rows.map((r) => ({

@@ -3,8 +3,9 @@
 // daily "Streak N day" card, then it auto-returns to the practice wheel.
 import React, { useEffect, useRef, useState } from 'react';
 import {
-  View, Text, StyleSheet, StatusBar, Platform, Animated, Easing, Dimensions,
+  View, Text, StyleSheet, Platform, Animated, Easing, Dimensions,
 } from 'react-native';
+import StatusBar from '../../components/FocusStatusBar';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Circle } from 'react-native-svg';
 import { useAuth } from '../../context/AuthContext';
@@ -57,7 +58,7 @@ const CountText = ({ to, style, prefix = '' }) => {
   return <Text style={style}>{prefix}{n}</Text>;
 };
 
-export default function PracticeReward({ points = 5, onDone, onTabPress, activeTab = 'practice' }) {
+export default function PracticeReward({ stats = null, points = 5, onDone, onTabPress, activeTab = 'practice' }) {
   const { user } = useAuth();
   const [phase, setPhase] = useState('points'); // points | streak
   const [streak, setStreak] = useState(1);
@@ -104,11 +105,10 @@ export default function PracticeReward({ points = 5, onDone, onTabPress, activeT
           <View style={st.avatar}><Text style={{ fontSize: 20 }}>😎</Text></View>
           <View>
             <Text style={st.name}>{user?.name || 'Player'}<Text style={st.grade}> {user?.grade || 'G11'}</Text></Text>
-            <Text style={st.xp}>+{75}</Text>
+            {!!stats && <Text style={st.xp}>{stats.xp} XP</Text>}
           </View>
         </View>
         <View style={st.stats}>
-          <View style={st.boltPill}><Text style={{ fontSize: 12 }}>⚡⚡</Text></View>
           <View style={st.badge}><Text style={{ fontSize: 13 }}>🏆</Text></View>
           <View style={[st.badge, st.badgeRed]}><Text style={st.badgeRedTxt}>{streak}</Text></View>
         </View>

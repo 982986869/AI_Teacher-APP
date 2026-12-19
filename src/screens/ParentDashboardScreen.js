@@ -3,8 +3,9 @@
 // dashboard or attempt content. If no child is linked yet, prompts to link one.
 import React, { useEffect, useState, useCallback } from 'react';
 import {
-  View, Text, StyleSheet, StatusBar, Platform, ScrollView, TextInput, TouchableOpacity, ActivityIndicator, RefreshControl, Alert,
+  View, Text, StyleSheet, Platform, ScrollView, TextInput, TouchableOpacity, ActivityIndicator, RefreshControl, Alert,
 } from 'react-native';
+import StatusBar from '../components/FocusStatusBar';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '../context/AuthContext';
 import { linkChild, getParentReport } from '../api/parentApi';

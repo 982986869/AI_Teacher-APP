@@ -3,8 +3,9 @@
 
 import React from 'react';
 import {
-  View, Text, ScrollView, Pressable, StyleSheet, StatusBar,
+  View, Text, ScrollView, Pressable, StyleSheet, 
 } from 'react-native';
+import StatusBar from '../components/FocusStatusBar';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { S } from '../theme/studentUI';
 import { FONT } from '../constants/fonts';

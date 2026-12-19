@@ -32,7 +32,7 @@ export default function ForceUpdateScreen() {
         <View style={styles.iconWrap}><ArrowUpCircle size={36} color={C.indigo} strokeWidth={2} /></View>
         <Text style={styles.title}>Update required</Text>
         <Text style={styles.msg}>
-          A newer version of Ailernova is required to continue. You're on {installedVersion}; version {platformMin} or later is needed.
+          A newer version of AiLernova is required to continue. You're on {installedVersion}; version {platformMin} or later is needed.
         </Text>
         {!!config.releaseNotes && (
           <View style={styles.notes}>

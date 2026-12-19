@@ -87,7 +87,7 @@ export default function HelpFab({
             scaleTo={0.9}
             accessibilityRole="button"
             accessibilityLabel="Chat with support"
-            accessibilityHint="Pick a topic and reach the Ailernova team"
+            accessibilityHint="Pick a topic and reach the AiLernova team"
           >
             <MessageCircle size={24} color="#FFFFFF" strokeWidth={2.3} />
           </PressableScale>

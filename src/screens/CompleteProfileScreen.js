@@ -24,9 +24,10 @@
 // saveProfileExtras() — see the note there.
 import React, { useMemo, useState, useEffect } from 'react';
 import {
-  View, Text, TextInput, Pressable, StyleSheet, StatusBar, ScrollView,
+  View, Text, TextInput, Pressable, StyleSheet, ScrollView,
   Image, Modal, ActivityIndicator, Alert, KeyboardAvoidingView, Platform,
 } from 'react-native';
+import StatusBar from '../components/FocusStatusBar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as ImagePicker from 'expo-image-picker';
@@ -242,7 +243,7 @@ export default function CompleteProfileScreen() {
 
   return (
     <View style={s.root}>
-      <StatusBar barStyle="light-content" backgroundColor={N.bgTop} translucent={false} />
+      <StatusBar barStyle="dark-content" backgroundColor={N.bgTop} translucent={false} />
       <NightBg id="cp" />
 
       <KeyboardAvoidingView style={s.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>

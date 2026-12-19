@@ -144,7 +144,7 @@ test('Sessions: the class session for everyone, a 1:1 lesson only for its own st
   const { forStudent } = require('../src/controllers/sessions.controller')
   const sessionsOf = async (userId) => {
     let body = null
-    await forStudent({ user: { id: userId }, scope: { classNum: 10 } }, { status() { return this }, json(b) { body = b; return this } }, (e) => { throw e })
+    await forStudent({ user: { id: userId }, scope: { classNum: 10 }, get: () => 'test' }, { status() { return this }, json(b) { body = b; return this } }, (e) => { throw e })
     return body.data.sessions
   }
   const s1 = await sessionsOf(S1)
@@ -268,6 +268,9 @@ test('photos: teacher attaches, student hands in work, teacher checks — each o
   assert.equal(checked.teacherComment, 'Good. Redo Q3.')
   const seen = (await psvc.studentHomework(S1)).find((h) => h.id === hw.id)
   assert.ok(seen.checkedAt && seen.teacherComment === 'Good. Redo Q3.')
+
+  // STU-049: checked homework cannot be un-ticked by the student
+  await assert.rejects(psvc.markHomework(S1, hw.id, false), { statusCode: 409 })
 
   // handing in again clears the check (the teacher looks again)
   const again = await psvc.submitHomework(S1, hw.id, { note: 'Redid Q3', images: [] })

@@ -489,13 +489,17 @@ function createTeachingService(db, { uploadsPrefix } = {}) {
   // The student ticks their own homework done (or un-ticks it).
   async function markHomework(studentId, id, done, now = new Date()) {
     if (!isUuid(id)) throw new AppError('Homework not found.', 404)
+    // STU-049: a checked homework cannot be un-ticked (submitting again still clears the check).
     const n = await db.$executeRawUnsafe(
       `UPDATE homework h SET status = $3, done_at = CASE WHEN $3 = 'done' THEN now() ELSE NULL END,
               submitted_at = CASE WHEN $3 = 'done' THEN submitted_at ELSE NULL END, updated_at = now()
-        WHERE h.id = $1::uuid AND h.student_id = $2::uuid AND h.deleted_at IS NULL`,
+        WHERE h.id = $1::uuid AND h.student_id = $2::uuid AND h.deleted_at IS NULL
+          AND ($3 = 'done' OR h.checked_at IS NULL)`,
       id, studentId, done ? 'done' : 'assigned')
-    if (!n) throw new AppError('Homework not found.', 404)
-    return (await studentHomework(studentId, now)).find((h) => h.id === id)
+    const hw = (await studentHomework(studentId, now)).find((h) => h.id === id)
+    if (!hw) throw new AppError('Homework not found.', 404)
+    if (!n) throw new AppError('Your teacher has already checked this homework.', 409)
+    return hw
   }
 
   return {

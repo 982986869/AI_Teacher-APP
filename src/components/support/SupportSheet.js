@@ -6,7 +6,8 @@
 // The two screens live in TopicSelect.js and ChatScreen.js; this file owns only the
 // modal, the step state and the per-conversation ticket ref.
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Modal, StatusBar, View } from 'react-native';
+import { Modal, View } from 'react-native';
+import StatusBar from '../FocusStatusBar';
 
 import TicketList from './TicketList';
 import TopicSelect from './TopicSelect';

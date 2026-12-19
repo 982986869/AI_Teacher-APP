@@ -15,8 +15,9 @@
 // with no palette in them. The dark `D`, the Poppins `F` and SERIF are gone.
 import React, { useState, useEffect, useCallback } from 'react';
 import {
-  View, Text, StyleSheet, Modal, ScrollView, ActivityIndicator, TextInput, StatusBar,
+  View, Text, StyleSheet, Modal, ScrollView, ActivityIndicator, TextInput, 
 } from 'react-native';
+import StatusBar from '../FocusStatusBar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { X, Brain, TrendingUp, RotateCcw, Sparkles, Flame, SlidersHorizontal } from 'lucide-react-native';
 

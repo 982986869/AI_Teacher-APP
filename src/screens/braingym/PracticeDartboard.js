@@ -4,8 +4,9 @@
 // math-tile game.
 import React, { useEffect, useRef, useState } from 'react';
 import {
-  View, Text, StyleSheet, StatusBar, Platform, TouchableOpacity, Animated, Easing, Dimensions,
+  View, Text, StyleSheet, Platform, TouchableOpacity, Animated, Easing, Dimensions,
 } from 'react-native';
+import StatusBar from '../../components/FocusStatusBar';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Path, Circle, Text as SvgText, Defs, LinearGradient, Stop, G } from 'react-native-svg';
 import ArcTabs from './ArcTabs';
@@ -56,7 +57,7 @@ const PressBtn = ({ style, wrapStyle, onPress, activeOpacity = 0.9, accessibilit
   );
 };
 
-export default function PracticeDartboard({ activeTab = 'practice', onTabPress, onBack, onPlay }) {
+export default function PracticeDartboard({ stats = null, activeTab = 'practice', onTabPress, onBack, onPlay }) {
   const [loading, setLoading] = useState(false);
   const pulse = useRef(new Animated.Value(0)).current;
   const enter = useRef(new Animated.Value(0)).current;
@@ -115,7 +116,7 @@ export default function PracticeDartboard({ activeTab = 'practice', onTabPress, 
         </PressBtn>
         <Text style={st.title}>Practice</Text>
         <View style={st.stats}>
-          <View style={st.boltPill}><Text style={{ fontSize: 11 }}>⚡⚡⚡</Text></View>
+          {!!stats && <View style={st.boltPill} accessibilityLabel={`${stats.streak} day streak`}><Text style={{ fontSize: 12, color: '#FDE68A' }}>🔥 {stats.streak}</Text></View>}
           <View style={st.badge}><Text style={{ fontSize: 13 }}>🏆</Text></View>
         </View>
       </Animated.View>

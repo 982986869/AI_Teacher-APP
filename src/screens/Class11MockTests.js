@@ -11,11 +11,13 @@
 //   onStart(subjectName, test, att)   — launch a mock test (parent runs it)
 
 import React, { useState, useEffect } from 'react';
-import { View, Text, ScrollView, StatusBar, ActivityIndicator, Pressable } from 'react-native';
+import { View, Text, ScrollView, ActivityIndicator, Pressable } from 'react-native';
+import StatusBar from '../components/FocusStatusBar';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { FONT } from '../constants/fonts';
 import { listMockTests, listMockAttempts } from '../api/mockTestsApi';
 import { TK, ScreenHeader, FilterTabs, SubjectRow, TestCard } from '../components/testCardKit';
+import { subjectLabel } from '../utils/classSubjects';
 
 // Soft subject tints (match the Online Tests screen); unknown subjects fall back
 // to the accent tint inside SubjectRow.
@@ -75,7 +77,7 @@ export default function MockTestsCards({ subjects = [], classLevel = 11, onBack,
               key={subj.name}
               emoji={subj.emoji}
               tile={TILE[subj.name]}
-              name={subj.name}
+              name={subjectLabel(subj.name)}
               sub="Full-syllabus mock tests"
               onPress={() => setSubject(subj)}
             />
@@ -95,7 +97,7 @@ export default function MockTestsCards({ subjects = [], classLevel = 11, onBack,
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: TK.bg }}>
       <StatusBar barStyle="dark-content" backgroundColor={TK.card} />
-      <ScreenHeader inset title={subject.name} subtitle="Full-syllabus mock tests" onBack={() => setSubject(null)} />
+      <ScreenHeader inset title={subjectLabel(subject.name)} subtitle="Full-syllabus mock tests" onBack={() => setSubject(null)} />
       <FilterTabs
         tab={tab}
         onChange={setTab}

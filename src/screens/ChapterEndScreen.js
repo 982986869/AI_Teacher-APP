@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import {
-  View, Text, Image, StyleSheet, ScrollView, TouchableOpacity, StatusBar, Platform, Dimensions,
+  View, Text, Image, StyleSheet, ScrollView, TouchableOpacity, Platform, Dimensions,
 } from 'react-native';
+import StatusBar from '../components/FocusStatusBar';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { S } from '../theme/studentUI';
 import { FONT } from '../constants/fonts';

@@ -12,18 +12,21 @@
 
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import {
-  View, Text, StyleSheet, StatusBar, Platform, TouchableOpacity, Animated, Easing, ScrollView, Dimensions, Vibration,
+  View, Text, StyleSheet, Platform, TouchableOpacity, Animated, Easing, ScrollView, Dimensions, Vibration, BackHandler,
 } from 'react-native';
+import StatusBar from '../../components/FocusStatusBar';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { initSounds, playLoop, playSound, stopSound } from '../../utils/sound';
 import { bumpPracticeStreak } from '../../utils/storage';
 import { submitBrainGymResult, getBrainGymQuestions, submitBrainGymAttempts } from '../../api/brainGymApi';
 import { pickQuestions } from '../../data/brainGymQuestions';
 import { pressSpring, PRESS_SCALE } from './motion';
+import QuitConfirm from './QuitConfirm';
+import { useImmersiveScreen } from '../../navigation/DockVisibility';
 
 const { width: SCREEN_W } = Dimensions.get('window');
-const DURATION = 60;
 const NUM_QUESTIONS = 5;
+const DURATION = 20 * NUM_QUESTIONS; // STU-039: 20s a question, so a word problem can be read
 const XP_PER_CORRECT = 10;
 const EASE = Easing.bezier(0.22, 1, 0.36, 1);
 
@@ -99,6 +102,7 @@ const CIRCLE = Math.min(54, Math.floor((SCREEN_W - KP_PAD * 2 - KP_GAP * 4) / 5)
 const TimedNumericQuizScreen = ({ level = 1, skill = 'reasoning', onComplete, onExit, onViewArena }) => {
   const lvl = [1, 2, 3].includes(level) ? level : 1;
   const meta = SKILL_META[skill] || SKILL_META.reasoning;
+  useImmersiveScreen(true, { hideDock: true }); // STU-038: no dock or help bubble over the quiz
 
   // Questions: start from the LOCAL seed bank immediately (offline-safe), then try
   // to upgrade to adaptive backend questions during the countdown. The student
@@ -120,6 +124,9 @@ const TimedNumericQuizScreen = ({ level = 1, skill = 'reasoning', onComplete, on
     (async () => {
       const data = await getBrainGymQuestions({ skill, count: NUM_QUESTIONS });
       if (cancelled || startedRef.current || !data || !Array.isArray(data.questions) || !data.questions.length) return;
+      // STU-037: easy first, so a round ramps up instead of jumping about.
+      const rank = { easy: 0, medium: 1, hard: 2 };
+      data.questions.sort((x, y) => (rank[String(x?.difficulty).toLowerCase()] ?? 1) - (rank[String(y?.difficulty).toLowerCase()] ?? 1));
       let nextQs = data.questions
         .filter((x) => x && x.q != null && Number.isFinite(Number(x.answer)))
         .map((x) => ({ q: x.q, answer: Number(x.answer) }));
@@ -148,6 +155,7 @@ const TimedNumericQuizScreen = ({ level = 1, skill = 'reasoning', onComplete, on
   const [timeLeft, setTimeLeft] = useState(DURATION);
   const [feedback, setFeedback] = useState(null); // 'correct' | 'wrong' | null
   const [done, setDone]         = useState(false);
+  const [quit, setQuit]         = useState(false); // STU-040: "Quit workout?" sheet; pauses the clock
   const [score, setScore]       = useState(0);
   const [answered, setAnswered] = useState(0);
   const [xpEarned, setXpEarned] = useState(0);
@@ -278,11 +286,18 @@ const TimedNumericQuizScreen = ({ level = 1, skill = 'reasoning', onComplete, on
 
   // Start the countdown timer once the quiz begins (preload sounds up front).
   useEffect(() => {
-    if (phase !== 'quiz') return undefined;
+    if (phase !== 'quiz' || quit) return undefined;
     initSounds();
     const id = setInterval(() => setTimeLeft((t) => (t > 0 ? t - 1 : 0)), 1000);
     return () => { clearInterval(id); stopSound('tick'); };
-  }, [phase]);
+  }, [phase, quit]);
+
+  // Hardware Back mid-workout asks too. Mounted later than Home's own Back listener, so it wins.
+  useEffect(() => {
+    if (phase !== 'quiz' || finishing || done) return undefined;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => { setQuit((v) => !v); return true; });
+    return () => sub.remove();
+  }, [phase, finishing, done]);
 
   // Soft tick ONLY in the final 5 seconds — one per second, automatically.
   useEffect(() => {
@@ -337,7 +352,7 @@ const TimedNumericQuizScreen = ({ level = 1, skill = 'reasoning', onComplete, on
     if (correct) { setScore((n) => n + 1); playSound('correct'); }
     else { playSound('wrong'); }
 
-    const delay = correct ? 550 : 1000;
+    const delay = correct ? 550 : 2000; // long enough to read the correct answer (STU-036)
     setTimeout(() => {
       if (!mountedRef.current) return;
       setFeedback(null);
@@ -372,7 +387,7 @@ const TimedNumericQuizScreen = ({ level = 1, skill = 'reasoning', onComplete, on
           <Animated.Text style={[st.countNum, { opacity: cd, transform: [{ scale: cd.interpolate({ inputRange: [0, 1], outputRange: [0.3, 1] }) }] }]}>
             {countdown > 0 ? countdown : 'Go!'}
           </Animated.Text>
-          <Text style={st.introMsg}>You have 60 seconds!{'\n'}Be quick and accurate to clear the challenge.</Text>
+          <Text style={st.introMsg}>You have {DURATION} seconds!{'\n'}Be quick and accurate to clear the challenge.</Text>
         </View>
       </SafeAreaView>
     );
@@ -405,8 +420,8 @@ const TimedNumericQuizScreen = ({ level = 1, skill = 'reasoning', onComplete, on
     const line = pct >= 80 ? 'Awesome!' : pct >= 50 ? 'Great work!' : pct > 0 ? 'Good try!' : 'Keep practising!';
     const rows = [
       { icon: '⭐', label: 'Score',      value: `${score} / ${total}`,            color: '#FDE047' },
-      { icon: '🎯', label: 'Accuracy',   value: `${pct}%`,                        color: '#34D399' },
-      { icon: '⏱', label: 'Time Taken',  value: `${timeTakenSec}s`,               color: '#60A5FA' },
+      { icon: '🎯', label: 'Accuracy',   value: `${pct}%`,                        color: pct >= 70 ? '#34D399' : pct >= 40 ? '#FBBF24' : '#F87171' },
+      { icon: '⏳', label: 'Time Taken',  value: `${timeTakenSec}s`,               color: '#60A5FA' },
       { icon: '⚡', label: 'XP Earned',   value: `+${xpEarned} XP`,                color: meta.glow },
       { icon: meta.emoji, label: 'Skill', value: meta.label,                      color: meta.glow },
       { icon: '🛡', label: 'Level',       value: `${lvl} (${LEVEL_NAME[lvl] || ''})`, color: '#A855F7' },
@@ -449,6 +464,23 @@ const TimedNumericQuizScreen = ({ level = 1, skill = 'reasoning', onComplete, on
             ))}
           </View>
 
+          {/* STU-036: what each question was, what you said, what it should have been. */}
+          <View style={st.review}>
+            <Text style={st.reviewHead}>Review answers</Text>
+            {qs.map((item, i) => {
+              const a = attemptsRef.current.find((x) => x.index === i);
+              return (
+                <View key={i} style={[st.reviewRow, i < qs.length - 1 && st.statDiv]}>
+                  <Text style={st.reviewQ}>{i + 1}. {item.q}</Text>
+                  <Text style={[st.reviewA, { color: a && a.isCorrect ? '#34D399' : '#F87171' }]}>
+                    {!a ? 'Not answered' : `Your answer: ${a.answerGiven} ${a.isCorrect ? '✓' : '✕'}`}
+                  </Text>
+                  {!(a && a.isCorrect) && <Text style={[st.reviewA, { color: '#34D399' }]}>Correct answer: {item.answer}</Text>}
+                </View>
+              );
+            })}
+          </View>
+
           {saveState === 'failed' && (
             <View style={st.saveFail}>
               <Text style={st.saveFailTxt}>Progress couldn't be saved. Please try again.</Text>
@@ -487,10 +519,10 @@ const TimedNumericQuizScreen = ({ level = 1, skill = 'reasoning', onComplete, on
 
       {/* Top bar: close + timer */}
       <View style={st.top}>
-        <TouchableOpacity style={st.exitBtn} onPress={exit}><Text style={st.exitTxt}>✕</Text></TouchableOpacity>
+        <TouchableOpacity style={st.exitBtn} onPress={() => setQuit(true)} accessibilityRole="button" accessibilityLabel="Quit workout"><Text style={st.exitTxt}>✕</Text></TouchableOpacity>
         <View style={{ flex: 1 }} />
         <Animated.View style={[st.timer, timeLeft <= 10 && st.timerLow, { transform: [{ scale: timerPulse }] }]}>
-          <Text style={st.timerTxt}>⏱ {mmss}</Text>
+          <Text style={st.timerTxt}>⏳ {mmss}</Text>
         </Animated.View>
       </View>
 
@@ -519,6 +551,7 @@ const TimedNumericQuizScreen = ({ level = 1, skill = 'reasoning', onComplete, on
             {input === '' ? 'Enter Answer…' : input}
           </Text>
         </Animated.View>
+        {feedback === 'wrong' && <Text style={st.correctIs} accessibilityLiveRegion="polite">Correct answer: {q.answer}</Text>}
       </View>
 
       <View style={{ flex: 1 }} />
@@ -560,6 +593,7 @@ const TimedNumericQuizScreen = ({ level = 1, skill = 'reasoning', onComplete, on
       >
         <Text style={[st.submitTxt, (locked || input === '' || input === '-') && st.submitDim]}>SUBMIT</Text>
       </TouchableOpacity>
+      <QuitConfirm visible={quit} onQuit={exit} onCancel={() => setQuit(false)} title="Quit workout?" message="You’ll lose your progress in this workout." />
     </SafeAreaView>
   );
 };
@@ -642,6 +676,13 @@ const st = StyleSheet.create({
   perfOk: { backgroundColor: 'rgba(14,42,22,0.7)', borderWidth: 1.5, borderColor: '#22C55E' },
   perfBad: { backgroundColor: 'rgba(42,14,18,0.7)', borderWidth: 1.5, borderColor: '#F43F5E' },
   perfDotTxt: { color: '#fff', fontSize: 14, fontWeight: '900' },
+
+  correctIs: { color: '#9BE6B8', fontSize: 17, fontWeight: '800', marginTop: 14 },
+  review: { width: '100%', backgroundColor: 'rgba(0,0,0,0.35)', borderRadius: 20, borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.10)', marginTop: 20, paddingHorizontal: 16, paddingTop: 14 },
+  reviewHead: { color: '#fff', fontSize: 15, fontWeight: '900' },
+  reviewRow: { paddingVertical: 12 },
+  reviewQ: { color: '#E7E0CC', fontSize: 14, fontWeight: '700', lineHeight: 20 },
+  reviewA: { fontSize: 13, fontWeight: '800', marginTop: 4 },
 
   saveFail: { alignItems: 'center', marginTop: 18, paddingHorizontal: 8 },
   saveFailTxt: { color: '#FECACA', fontSize: 13, fontWeight: '800', textAlign: 'center' },

@@ -5,8 +5,9 @@
 // reward. A small round button bottom-right resets the board. "?" shows the goal.
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import {
-  View, Text, StyleSheet, StatusBar, Platform, TouchableOpacity, Dimensions, Animated, Easing,
+  View, Text, StyleSheet, Platform, TouchableOpacity, Dimensions, Animated, Easing,
 } from 'react-native';
+import StatusBar from '../../components/FocusStatusBar';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FLIP_N, flipAt, allUp, scrambleFlip, hintCellFor } from './arenaLogic';
 import { initSounds, playSound } from '../../utils/sound';

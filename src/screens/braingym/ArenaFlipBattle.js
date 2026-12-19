@@ -3,8 +3,9 @@
 // game (solve 3 boards) → +points → streak → back to the Arena wheel.
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import {
-  View, Text, StyleSheet, StatusBar, Platform, TouchableOpacity, Dimensions, Animated, Easing,
+  View, Text, StyleSheet, Platform, TouchableOpacity, Dimensions, Animated, Easing,
 } from 'react-native';
+import StatusBar from '../../components/FocusStatusBar';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { scrambleFlip, solveFlip, flipAt, FLIP_N } from './arenaLogic';
 import { play } from '../../utils/sound';

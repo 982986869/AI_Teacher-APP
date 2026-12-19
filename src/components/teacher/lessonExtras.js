@@ -11,7 +11,8 @@
 // player wires them via small props: onPick(question) → its existing doubt flow,
 // onJump(index) → goTeach, and card/question arrays it derives from `scenes`.
 import React, { useState, useEffect, useMemo } from 'react';
-import { View, Text, StyleSheet, Modal, ScrollView, Pressable, Share, ActivityIndicator, TextInput, StatusBar } from 'react-native';
+import { View, Text, StyleSheet, Modal, ScrollView, Pressable, Share, ActivityIndicator, TextInput, } from 'react-native';
+import StatusBar from '../FocusStatusBar';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   X, Check, Bookmark, BookmarkCheck, ListTree, RotateCcw, ChevronRight,

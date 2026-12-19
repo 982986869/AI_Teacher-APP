@@ -20,7 +20,8 @@
 //   onClose()    -> Back to Practice
 
 import React from 'react';
-import { View, Text, ScrollView, Pressable, StyleSheet, StatusBar } from 'react-native';
+import { View, Text, ScrollView, Pressable, StyleSheet, } from 'react-native';
+import StatusBar from '../components/FocusStatusBar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { TT, TTF } from '../components/timedTestDark';
@@ -78,7 +79,7 @@ function Meter({ label, value, total, color }) {
 
 function SectionRow({ s }) {
   const total = Math.max(1, s.total);
-  const w = (n) => `${(n / total) * 100}%`;
+  const w = (n) => (n > 0 ? `${Math.max(1.5, (n / total) * 100)}%` : 0);
   return (
     <View style={styles.secRow}>
       <View style={styles.meterHead}>

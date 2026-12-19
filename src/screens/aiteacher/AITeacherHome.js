@@ -25,9 +25,10 @@
 // the scroll reserves a comfortable tail so the last row is never jammed to the edge.
 import React from 'react';
 import {
-  View, StyleSheet, ScrollView, StatusBar, Image, Pressable, TextInput,
+  View, StyleSheet, ScrollView, Image, Pressable, TextInput,
   ActivityIndicator, KeyboardAvoidingView, Platform,
 } from 'react-native';
+import StatusBar from '../../components/FocusStatusBar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   ArrowLeft, Settings, Search, Sparkles, FileText, CircleAlert, VolumeX,

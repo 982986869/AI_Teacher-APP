@@ -38,8 +38,9 @@
 //   onBack()
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  View, Text, ScrollView, Pressable, StyleSheet, StatusBar, ActivityIndicator, Animated, Easing,
+  View, Text, ScrollView, Pressable, StyleSheet, ActivityIndicator, Animated, Easing,
 } from 'react-native';
+import StatusBar from '../components/FocusStatusBar';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import Svg, { Circle } from 'react-native-svg';

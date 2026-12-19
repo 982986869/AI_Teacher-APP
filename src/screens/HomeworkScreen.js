@@ -10,8 +10,9 @@
 
 import React, { useCallback, useState } from 'react';
 import {
-  View, Text, ScrollView, Pressable, StyleSheet, StatusBar, Platform, ActivityIndicator, RefreshControl, Alert,
+  View, Text, ScrollView, Pressable, StyleSheet, Platform, ActivityIndicator, RefreshControl, Alert,
 } from 'react-native';
+import StatusBar from '../components/FocusStatusBar';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import { FONT } from '../constants/fonts';
@@ -39,15 +40,15 @@ const due = (dueOn) => {
 };
 
 export default function HomeworkScreen({ onBack }) {
-  const [state, setState] = useState({ loading: true, error: null, items: [] });
+  const [state, setState] = useState({ loading: true, error: null, items: [], hasTeacher: false });
   const [refreshing, setRefreshing] = useState(false);
   const [busy, setBusy] = useState(null);
 
   const load = useCallback(async (quiet) => {
     if (!quiet) setState((s) => ({ ...s, loading: true, error: null }));
     try {
-      const items = await api.getMyHomework();
-      setState({ loading: false, error: null, items: items || [] });
+      const [items, classes] = await Promise.all([api.getMyHomework(), api.getMyClasses().catch(() => [])]);
+      setState({ loading: false, error: null, items: items || [], hasTeacher: classes.length > 0 });
     } catch (e) {
       setState({ loading: false, items: [], error: e?.response?.data?.error || e?.message || 'Could not load your homework' });
     }
@@ -92,9 +93,11 @@ export default function HomeworkScreen({ onBack }) {
         </View>
       ) : !state.items.length ? (
         <View style={s.center}>
-          <Text style={s.emptyTitle}>Nothing set</Text>
+          <Text style={s.emptyTitle}>No homework yet</Text>
           <Text style={s.emptyBody}>
-            When a teacher adds you to their class and sets work, it appears here.
+            {state.hasTeacher
+              ? 'Your teacher has not set any work. It will appear here when they do.'
+              : 'When a teacher adds you to their class and sets work, it appears here.'}
           </Text>
         </View>
       ) : (

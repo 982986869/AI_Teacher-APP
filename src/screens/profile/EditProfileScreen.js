@@ -13,11 +13,12 @@
 // developer and every build would need a new dev client for one field.
 //
 // Values marked "Figma" are lifted verbatim from the design's property panels.
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  View, StyleSheet, ScrollView, Pressable, StatusBar, Image, TextInput, Modal,
-  Alert, ActivityIndicator, KeyboardAvoidingView, Platform,
+  View, StyleSheet, ScrollView, Pressable, Image, TextInput, Modal,
+  Alert, ActivityIndicator, KeyboardAvoidingView, Platform, BackHandler,
 } from 'react-native';
+import StatusBar from '../../components/FocusStatusBar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ChevronDown, Camera, X } from 'lucide-react-native';
 import * as ImagePicker from 'expo-image-picker';
@@ -239,6 +240,21 @@ export default function EditProfileScreen({ user, scope, onBack, onSave, onPickP
     || (dob !== (user?.dateOfBirth || ''))
     || (parentEmail.trim() !== (user?.parentEmail || ''));
 
+  // STU-084: leaving with edits asks first (header back and hardware Back alike).
+  const leave = () => {
+    if (!dirty || saving) { onBack(); return; }
+    Alert.alert('Discard changes?', 'Your changes have not been saved.', [
+      { text: 'Keep editing', style: 'cancel' },
+      { text: 'Discard', style: 'destructive', onPress: onBack },
+    ]);
+  };
+  const leaveRef = useRef(leave);
+  leaveRef.current = leave;
+  useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => { leaveRef.current(); return true; });
+    return () => sub.remove();
+  }, []);
+
   const changePhoto = async () => {
     if (photoBusy) return;
     setPhotoBusy(true);
@@ -285,7 +301,7 @@ export default function EditProfileScreen({ user, scope, onBack, onSave, onPickP
       <ScreenHeader
         title="Edit Profile"
         subtitle="Update your personal details."
-        onBack={onBack}
+        onBack={leave}
       />
 
       {/* The footer rides INSIDE this, not below it: with the CTA outside, an open

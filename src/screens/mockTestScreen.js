@@ -13,7 +13,8 @@
 //   subjects (optional)              -> [{ key, name, emoji, color, mockCount }]
 
 import React, { useState } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, StyleSheet, StatusBar, Modal } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, StyleSheet, Modal } from 'react-native';
+import StatusBar from '../components/FocusStatusBar';
 
 const DEFAULT_SUBJECTS = [
   { key: 'physics',   name: 'Physics',   emoji: '\u269B\uFE0F', color: '#EEF0FF', mockCount: 10 },

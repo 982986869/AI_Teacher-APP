@@ -26,8 +26,9 @@
 //        startQuestionId; onBack()
 import React, { useEffect, useMemo, useState } from 'react';
 import {
-  View, Text, ScrollView, Pressable, StyleSheet, StatusBar, ActivityIndicator,
+  View, Text, ScrollView, Pressable, StyleSheet, ActivityIndicator,
 } from 'react-native';
+import StatusBar from '../components/FocusStatusBar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ChevronLeft, Lightbulb, Info } from 'lucide-react-native';
 import { TT, TTF, Rich } from '../components/timedTestDark';

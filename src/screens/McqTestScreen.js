@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { View, Text, Image, StyleSheet, ScrollView, TouchableOpacity, StatusBar, Platform, Modal, BackHandler } from 'react-native';
+import { View, Text, Image, StyleSheet, ScrollView, TouchableOpacity, Platform, Modal, BackHandler } from 'react-native';
+import StatusBar from '../components/FocusStatusBar';
 import { S } from '../theme/studentUI';
 import { FONT } from '../constants/fonts';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';

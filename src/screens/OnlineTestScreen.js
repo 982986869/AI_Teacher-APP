@@ -10,9 +10,10 @@
 
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import {
-  View, Text, Image, StyleSheet, ScrollView, TouchableOpacity, StatusBar, Platform, ActivityIndicator, Animated, Easing, Pressable,
+  View, Text, Image, StyleSheet, ScrollView, TouchableOpacity, Platform, ActivityIndicator, Animated, Easing, Pressable,
   Alert, BackHandler,
 } from 'react-native';
+import StatusBar from '../components/FocusStatusBar';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { S } from '../theme/studentUI';
 import { FONT } from '../constants/fonts';
@@ -27,7 +28,7 @@ import {
 import { useAuth } from '../context/AuthContext';
 import { isAllowedSubject } from '../utils/personalization';
 import { getOnlineTestChapters, getOnlineTests, getOnlineTest, submitOnlineTest } from '../api/onlineTestApi';
-import { useClassSubjects, toTile } from '../utils/classSubjects';
+import { useClassSubjects, toTile, subjectLabel, currentFirst } from '../utils/classSubjects';
 import { getOnlineTestAttempts, saveOnlineTestAttempt, getTestProgress, saveTestProgress, clearTestProgress } from '../utils/storage';
 import { getClassSubjects } from '../api/resourcesApi';
 import { useImmersiveScreen } from '../navigation/DockVisibility';
@@ -208,7 +209,7 @@ export default function OnlineTestScreen({ onExit = () => {} }) {
   const dynSubs = subsRetry || hookSubs;
   const subsFailed = isDyn && Array.isArray(dynSubs) && dynSubs.length === 0;
   const retrySubs = () => getClassSubjects(classLevel)
-    .then((l) => { if (Array.isArray(l) && l.length) setSubsRetry(l); }).catch(() => {});
+    .then((l) => { if (Array.isArray(l) && l.length) setSubsRetry(currentFirst(l)); }).catch(() => {});
   // Senior classes: same stream filter as the Resources grid / server assertSubjectAllowed.
   const subjectList = isDyn
     ? (dynSubs || []).filter((s) => s.online && (classLevel >= 11 ? isAllowedSubject(s.name, classLevel, scope?.stream) : true)).map((s) => toTile(s))
@@ -334,7 +335,7 @@ export default function OnlineTestScreen({ onExit = () => {} }) {
             {subsFailed && <LoadError onRetry={retrySubs} />}
             {subjectList.length === 0 && !subsFailed && dynSubs != null && <Empty title="No subjects yet" sub="No online-test subjects for this class yet." />}
             {subjectList.map((sub, i) => (
-              <SubjectRow key={sub.name} emoji={sub.emoji} tile={TILES[i % TILES.length]} name={sub.name} sub="Chapter-wise timed tests" onPress={() => openSubject(sub)} />
+              <SubjectRow key={sub.name} emoji={sub.emoji} tile={TILES[i % TILES.length]} name={subjectLabel(sub.name)} sub="Chapter-wise timed tests" onPress={() => openSubject(sub)} />
             ))}
             <View style={{ height: 24 }} />
           </ScrollView>
@@ -343,12 +344,12 @@ export default function OnlineTestScreen({ onExit = () => {} }) {
 
       {view === 'chapters' && (
         <>
-          <ScreenHeader inset title={subject?.name || 'Chapters'} subtitle="Pick a chapter to see its tests" onBack={back} titleLines={2} />
+          <ScreenHeader inset title={subjectLabel(subject?.name) || 'Chapters'} subtitle="Pick a chapter to see its tests" onBack={back} titleLines={2} />
           {loadErr ? <LoadError onRetry={loadErr.retry} /> : chapters == null ? <Center><ActivityIndicator color={TK.mint} /></Center> : (
             <ScrollView contentContainerStyle={{ padding: 16 }} showsVerticalScrollIndicator={false}>
               {chapters.length === 0 && <Empty title="No online tests" sub="No tests have been added for this subject yet." />}
               {chapters.map((ch, i) => (
-                <ChapterRow key={ch.slug} index={i + 1} name={ch.name} sub={`${ch.testCount} test${ch.testCount > 1 ? 's' : ''}`} onPress={() => openChapter(ch)} />
+                <ChapterRow key={ch.slug} index={ch.number || i + 1} name={ch.name} sub={`${ch.testCount} test${ch.testCount > 1 ? 's' : ''}`} onPress={() => openChapter(ch)} />
               ))}
               <View style={{ height: 24 }} />
             </ScrollView>
@@ -363,7 +364,7 @@ export default function OnlineTestScreen({ onExit = () => {} }) {
         const shown = list.filter((t) => tab !== 'attempted' || attemptFor(t));
         return (
           <>
-            <ScreenHeader inset title={chapter?.name || 'Tests'} subtitle={subject?.name} onBack={back} titleLines={2} />
+            <ScreenHeader inset title={chapter?.name || 'Tests'} subtitle={subjectLabel(subject?.name)} onBack={back} titleLines={2} />
             {tests != null && (
               <FilterTabs tab={tab} onChange={setTab} tabs={[{ id: 'all', label: 'All', count: list.length }, { id: 'attempted', label: 'Attempted', count: attemptedCount }]} />
             )}
@@ -583,16 +584,17 @@ function Instruction({ test, onBack, onStart }) {
 
         {/* title block — the orb sits behind/right of it */}
         <View style={st.titleRow}>
+          {/* First child, so the title paints over it (STU-057). */}
+          <View style={st.orbWrap} pointerEvents="none"><HeroOrb /></View>
           <View style={{ flex: 1, minWidth: 0 }}>
             <Rise delay={70}><Text style={st.eyebrow}>ONLINE TEST · MCQ</Text></Rise>
             <Rise delay={130} y={18}><Text style={st.briefTitle}>{test.name}</Text></Rise>
             <Rise delay={210}>
               <Text style={st.briefSub}>
-                {[test.subjectName, test.chapterName].filter(Boolean).join(' · ')}
+                {[subjectLabel(test.subjectName), test.chapterName].filter(Boolean).join(' · ')}
               </Text>
             </Rise>
           </View>
-          <View style={st.orbWrap} pointerEvents="none"><HeroOrb /></View>
         </View>
 
         {/* facts */}
@@ -605,7 +607,7 @@ function Instruction({ test, onBack, onStart }) {
         <Rise delay={480}>
           <Text style={st.markingLine}>
             Marking:  <Text style={st.markPos}>✓ +1 per correct</Text>
-            <Text style={st.markNeg}>   ✗ –0 per wrong</Text>
+            <Text>   ·   No negative marking</Text>
           </Text>
         </Rise>
 
@@ -747,7 +749,7 @@ function Runner({ test, subject, chapter, onBack, onFinish }) {
   // `context-banner` — "Physics • Units and Measurements — Test 1". The frame's
   // trailing "• attempt the questions" is instruction copy, not data, so it is
   // dropped rather than hard-coded under a real subject and chapter.
-  const context = [subject && subject.name, chapter && chapter.name]
+  const context = [subject && subjectLabel(subject.name), chapter && chapter.name]
     .filter(Boolean).join(' • ') + (test.name ? ` — ${test.name}` : '');
 
   const clear = () => setAnswers((a) => { const next = { ...a }; delete next[q.id]; return next; });
@@ -958,7 +960,7 @@ const st = StyleSheet.create({
   briefTitle: { fontSize: 38, lineHeight: 44, fontFamily: FONT.black, color: TT.ink, letterSpacing: -1.2 },
   briefSub: { fontSize: 16, lineHeight: 23, color: TT.sub, fontFamily: FONT.semibold, marginTop: 12 },
   // Pulled up and out so the bloom bleeds off the right edge, as in the frame.
-  orbWrap: { position: 'absolute', right: -46, top: -34 },
+  orbWrap: { position: 'absolute', right: -70, top: -60, opacity: 0.55 },
 
   statRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 26 },
   statPill: {

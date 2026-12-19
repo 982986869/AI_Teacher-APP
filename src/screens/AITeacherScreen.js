@@ -17,7 +17,9 @@
 // `percent` per lesson (written by updateLessonProgress on a 15s timer while a lesson is
 // open), so a ring is the student's actual position, not a guess.
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { View, StyleSheet, StatusBar, Platform, Animated, Easing } from 'react-native';
+import { View, StyleSheet, Platform, Animated, Easing } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import StatusBar from '../components/FocusStatusBar';
 import { useAuth } from '../context/AuthContext';
 import {
   generateLesson, askAgent, askAgentStream, getResumeContext, getLesson,
@@ -63,6 +65,7 @@ const fmtShort = (d)   => d.toLocaleDateString('en-IN', { day: 'numeric', month:
 
 // STU-010: no subject unless one was picked — a 'Physics' default mislabelled other lessons.
 const AITeacherScreen = ({ initialSubject = null, initialTopic = '', onBack }) => {
+  const insets = useSafeAreaInsets();
   const teacher = useTeacherIdentity();
   const { user, scope, selectedClass } = useAuth();
   // The class whose textbooks are shown: the student's own, always. Only a tester
@@ -719,7 +722,7 @@ const AITeacherScreen = ({ initialSubject = null, initialTopic = '', onBack }) =
   return (
     <View style={ns.safeRoom}>
       <StatusBar barStyle="light-content" backgroundColor="#14103F" />
-      {Platform.OS === 'android' && <View style={{ height: 24, backgroundColor: '#14103F' }} />}
+      {Platform.OS === 'android' && <View style={{ height: Math.max(insets.top, 24), backgroundColor: '#14103F' }} />}
       <LiveTeachingPlayer
         lesson={lessonObj}
         subject={activeSubject}

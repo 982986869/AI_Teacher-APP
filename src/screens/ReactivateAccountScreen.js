@@ -16,10 +16,11 @@
 // a way back to a deactivated account — so this ends by sending them to Sign In.
 import React, { useState, useRef } from 'react';
 import {
-  View, Text, TextInput, Pressable, StyleSheet, StatusBar,
+  View, Text, TextInput, Pressable, StyleSheet, 
   ScrollView, Animated, KeyboardAvoidingView, Platform,
   ActivityIndicator, Keyboard,
 } from 'react-native';
+import StatusBar from '../components/FocusStatusBar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { ChevronLeft, ShieldCheck, MailCheck, CircleCheck } from 'lucide-react-native';
@@ -150,7 +151,7 @@ const ReactivateAccountScreen = ({ navigation, route }) => {
 
   return (
     <View style={styles.root}>
-      <StatusBar barStyle="light-content" backgroundColor={N.bgTop} translucent={false} />
+      <StatusBar barStyle="dark-content" backgroundColor={N.bgTop} translucent={false} />
       <NightBg id="reactivate" />
 
       <KeyboardAvoidingView

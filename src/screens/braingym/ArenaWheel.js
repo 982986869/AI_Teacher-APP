@@ -4,8 +4,9 @@
 // (it turns white), then START launches that game. Each segment → a different game.
 import React, { useState, useRef, useEffect } from 'react';
 import {
-  View, Text, StyleSheet, StatusBar, Platform, TouchableOpacity, Dimensions, Animated, Easing,
+  View, Text, StyleSheet, Platform, TouchableOpacity, Dimensions, Animated, Easing,
 } from 'react-native';
+import StatusBar from '../../components/FocusStatusBar';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { BG } from './palette';
 import Svg, { Path, Circle, Rect, Line, Polygon, G, Text as SvgText, TextPath, Defs } from 'react-native-svg';
@@ -79,7 +80,7 @@ function Icon({ k, x, y, selected }) {
   );
 }
 
-export default function ArenaWheel({ onStartGame, onTabPress, onBack }) {
+export default function ArenaWheel({ stats = null, onStartGame, onTabPress, onBack }) {
   const { user } = useAuth();
   const name = user?.name || 'Player';
   const grade = user?.grade || 'G11';
@@ -137,13 +138,12 @@ export default function ArenaWheel({ onStartGame, onTabPress, onBack }) {
           <View style={st.avatar}><Text style={{ fontSize: 20 }}>😎</Text></View>
           <View>
             <Text style={st.name}>{name}<Text style={st.grade}> {grade}</Text></Text>
-            <Text style={st.xp}>+100</Text>
+            {!!stats && <Text style={st.xp}>{stats.xp} XP</Text>}
           </View>
         </View>
         <View style={st.stats}>
-          <View style={st.boltPill}><Text style={{ fontSize: 12 }}>⚡⚡</Text></View>
+          {!!stats && <View style={st.boltPill} accessibilityLabel={`${stats.streak} day streak`}><Text style={{ fontSize: 12, color: '#FDE68A' }}>🔥 {stats.streak}</Text></View>}
           <View style={st.badge}><Text style={{ fontSize: 13 }}>🏆</Text></View>
-          <View style={[st.badge, st.badgeRed]}><Text style={st.badgeRedTxt}>2</Text></View>
         </View>
       </View>
 

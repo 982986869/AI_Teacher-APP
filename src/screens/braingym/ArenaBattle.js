@@ -5,8 +5,9 @@
 // match if the backend is unreachable — so a battle always plays through.
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import {
-  View, Text, StyleSheet, StatusBar, TouchableOpacity, Animated, ActivityIndicator, Easing,
+  View, Text, StyleSheet, TouchableOpacity, Animated, ActivityIndicator, Easing,
 } from 'react-native';
+import StatusBar from '../../components/FocusStatusBar';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { matchmakeArena, submitArenaResult, fetchActiveMatch, abandonMatch } from '../../api/arenaApi';
 import { localMatch, localDuelResult } from './arenaLogic';

@@ -22,7 +22,9 @@ export default function WelcomeHero() {
       {/* `cover`, not `stretch`: the image is a photograph, so it has to keep its
           aspect ratio on screens that aren't 390x844. The bottom third of the art
           is flat navy, so cropping never eats into the area behind the headline. */}
-      <Image source={HERO_IMAGE} style={StyleSheet.absoluteFill} resizeMode="cover" />
+      {/* STU-055: explicit 100% — with only absoluteFill, Android kept the file's own
+          390dp width and the navy root showed as a strip on wider phones. */}
+      <Image source={HERO_IMAGE} style={[StyleSheet.absoluteFill, { width: '100%', height: '100%' }]} resizeMode="cover" />
     </View>
   );
 }

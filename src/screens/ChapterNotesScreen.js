@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
 import {
   View, Text, StyleSheet,
-  TouchableOpacity, StatusBar,
+  TouchableOpacity, 
   ActivityIndicator,
 } from 'react-native';
+import StatusBar from '../components/FocusStatusBar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ChevronLeft, Download } from 'lucide-react-native';
 import { COLORS } from '../theme/designSystem';
@@ -371,7 +372,7 @@ const ChapterNotesScreen = ({ chapterName, notes, onBack, onDownload, downloadin
 
   return (
     <View style={s.safe}>
-      <StatusBar barStyle="light-content" backgroundColor={DK.canvas} />
+      <StatusBar barStyle="dark-content" backgroundColor={DK.canvas} />
 
       {/* Header */}
       <View style={[s.header, { paddingTop: insets.top + 12 }]}>

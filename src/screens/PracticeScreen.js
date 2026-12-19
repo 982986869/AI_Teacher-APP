@@ -1,13 +1,15 @@
 ﻿import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, StatusBar, Platform, ActivityIndicator, Modal, BackHandler } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Platform, ActivityIndicator, Modal, BackHandler } from 'react-native';
+import StatusBar from '../components/FocusStatusBar';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { WebView } from 'react-native-webview';
 import { getQuestionsByPath, getChapters } from '../api/resourcesApi';
 import { buildFragmentFromQuestions, buildPyqDocument } from '../utils/pyqDocument';
-import { useClassSubjects, toTile } from '../utils/classSubjects';
+import { useClassSubjects, toTile, subjectLabel } from '../utils/classSubjects';
 import { isAllowedSubject } from '../utils/personalization';
+import { getMyHomework } from '../api/teachingApi';
 import { getMcqChapterTest, getMcqSubtopicTest, submitMcqTest } from '../api/mcqPracticeApi';
 // Class 12 Chemistry & Mathematics are DB/API-backed. We only keep the bundled
 // chapter-name lists (their slugs match the DB) to drive the menus; all PYQ /
@@ -549,7 +551,7 @@ const ChapterList = ({
   return (
     <View style={d.safe}>
       <StatusBar barStyle="dark-content" backgroundColor={D.canvas} />
-      <DarkPageHeader title={subject.name} subtitle={subtitle} onBack={onBack} />
+      <DarkPageHeader title={subjectLabel(subject.name)} subtitle={subtitle} onBack={onBack} />
       {/* Only show chapters that actually have data for this section; hide the rest
           (no more "Coming soon" rows). `available` is null while loading. */}
       {chapters === null ? (
@@ -564,7 +566,7 @@ const ChapterList = ({
             <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 28 }}>
               <Text style={{ fontSize: 16, fontFamily: FONT.black, color: D.ink, marginBottom: 8 }}>Coming soon</Text>
               <Text style={{ fontSize: 13, color: D.muted, fontFamily: FONT.semibold, textAlign: 'center', lineHeight: 19 }}>
-                {subject.name} content for this section hasn't been added for this class yet.
+                {subjectLabel(subject.name)} content for this section hasn't been added for this class yet.
               </Text>
             </View>
           );
@@ -647,7 +649,7 @@ const McqLoader = ({ subject, chapter, subtopicId, onExit }) => {
       subtopicName={state.subtopicName}
       questions={state.questions}
       onExit={onExit}
-      onComplete={({ correct, total, answers }) => {
+      onComplete={({ correct, total, answers, secs }) => {
         // Record the practice attempt locally so the Class-11 Practice cards can
         // mark this test "Completed" and power its "Attempted" filter.
         if (!total) return;
@@ -661,7 +663,7 @@ const McqLoader = ({ subject, chapter, subtopicId, onExit }) => {
         // STU-006: chapter-wide tests (no subtopic) sync too; the server takes a null
         // subtopicId with question ids. Still fire-and-forget, but no longer silent.
         if (answers && Object.keys(answers).length) {
-          submitMcqTest(subtopicId ?? null, answers).catch((e) => console.warn('submitMcqTest failed', e?.message || e));
+          submitMcqTest(subtopicId ?? null, answers, secs).catch((e) => console.warn('submitMcqTest failed', e?.message || e));
         }
       }}
     />
@@ -749,6 +751,16 @@ const PracticeScreen = () => {
     });
     return unsub;
   }, [navigation]);
+
+  // STU-058: how much homework is waiting, shown on the Homework row. Re-read on focus and
+  // after leaving the homework list. Best-effort: offline simply shows no count.
+  const [hwPending, setHwPending] = useState(0);
+  useFocusEffect(useCallback(() => {
+    if (hwOpen) return undefined;
+    let alive = true;
+    getMyHomework().then((l) => { if (alive) setHwPending(l.filter((h) => h.status !== 'done').length); }).catch(() => {});
+    return () => { alive = false; };
+  }, [hwOpen]));
 
   // Mock lists/attempts are keyed by subject only, but differ by class. Clear the
   // cache and collapse any open section when the class changes so the right rows
@@ -880,7 +892,7 @@ const PracticeScreen = () => {
         <BackHeader onBack={() => setPyqChapter(null)} />
         <View style={s.pageTitleWrap}>
           <Text style={s.pageTitle}>{pyqChapter}</Text>
-          <Text style={s.pageSub}>{pyqSubject.name}  •  Previous Year Questions</Text>
+          <Text style={s.pageSub}>{subjectLabel(pyqSubject.name)}  •  Previous Year Questions</Text>
         </View>
         <PyqWebView
           subject={pyqSubject.name}
@@ -929,7 +941,7 @@ const PracticeScreen = () => {
                 <Text style={{ fontSize: 26 }}>{subject.emoji}</Text>
               </View>
               <View style={{ flex: 1 }}>
-                <Text style={d.subjectName}>{subject.name}</Text>
+                <Text style={d.subjectName}>{subjectLabel(subject.name)}</Text>
                 <Text style={d.subjectSub}>
                   {subject.comingSoon ? 'Coming soon' : (subject.chapters?.length ? `${subject.chapters.length} chapters` : 'View chapters')}
                 </Text>
@@ -1013,7 +1025,7 @@ const PracticeScreen = () => {
                 <Text style={{ fontSize: 26 }}>{subject.emoji}</Text>
               </View>
               <View style={{ flex: 1 }}>
-                <Text style={d.subjectName}>{subject.name}</Text>
+                <Text style={d.subjectName}>{subjectLabel(subject.name)}</Text>
                 <Text style={d.subjectSub}>
                   {subject.comingSoon ? 'Coming soon' : (subject.chapters?.length ? `${subject.chapters.length} chapters` : 'View chapters')}
                 </Text>
@@ -1254,7 +1266,7 @@ const PracticeScreen = () => {
     // Set by a teacher, so it leads: everything else on this tab is what the student
     // chooses to do, this is what somebody is waiting on. No content flag — homework
     // exists because a teacher set it, not because this class has a question bank.
-    { Icon: NotebookPen, tint: D.purple, soft: D.purpleSoft, label: 'Homework', sub: 'Work set by your teacher', flag: null, onPress: () => setHwOpen(true) },
+    { Icon: NotebookPen, tint: D.purple, soft: D.purpleSoft, label: 'Homework', sub: 'Work set by your teacher', badge: hwPending, flag: null, onPress: () => setHwOpen(true) },
     { Icon: ListChecks, tint: D.indigo, soft: D.indigoSoft, label: 'Chapter practice',    sub: 'Multiple-choice questions, chapter by chapter', flag: 'practice',           onPress: () => setMcqOpen(true) },
     { Icon: Star,       tint: D.cyan,   soft: D.cyanSoft,   label: 'Important questions', sub: 'Hand-picked must-do questions',                 flag: 'importantQuestions', onPress: () => setImpOpen(true) },
   ].filter((t) => t.flag === null || hasContent(t.flag));
@@ -1278,6 +1290,9 @@ const PracticeScreen = () => {
         <Text style={d.typeTitle}>{t.label}</Text>
         <Text style={d.typeSub}>{t.sub}</Text>
       </View>
+      {t.badge > 0 && (
+        <View style={d.typeBadge} accessibilityLabel={`${t.badge} to do`}><Text style={d.typeBadgeTxt}>{t.badge}</Text></View>
+      )}
       <ChevronRight size={19} color={D.faint} strokeWidth={2.2} />
     </TouchableOpacity>
   );
@@ -1308,7 +1323,7 @@ const PracticeScreen = () => {
       <ScrollView ref={scrollRef} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 32 }}>
         {PRACTICE_GROUP.length > 0 && (
           <>
-            <Text style={d.listLabel}>Practise</Text>
+            <Text style={d.listLabel}>Practice</Text>
             <View style={d.typeList}>{PRACTICE_GROUP.map(renderType)}</View>
           </>
         )}
@@ -1466,6 +1481,8 @@ const d = StyleSheet.create({
   typeIcon:      { width: 48, height: 48, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   typeTitle:     { fontSize: 16.5, fontFamily: FONT.extrabold, color: D.ink, letterSpacing: -0.3 },
   typeSub:       { fontSize: 13, fontFamily: FONT.semibold, color: D.muted, marginTop: 3 },
+  typeBadge:     { minWidth: 24, height: 24, borderRadius: 12, paddingHorizontal: 7, backgroundColor: '#D92D20', alignItems: 'center', justifyContent: 'center' },
+  typeBadgeTxt:  { fontSize: 12.5, fontFamily: FONT.extrabold, color: '#FFFFFF' },
 
   // Sub-screen header (PYQ / Important Questions subject + chapter lists) — a
   // back-badge + title/subtitle row, distinct from the landing header above.

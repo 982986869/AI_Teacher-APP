@@ -2,8 +2,9 @@
 // AILERNOVA — dark "radar" Brain Gym workout wheel (react-native-svg).
 import React, { useEffect, useRef, useState, useMemo } from 'react';
 import {
-  View, Text, StyleSheet, StatusBar, Platform, TouchableOpacity, Animated, Dimensions, Easing, PanResponder,
+  View, Text, StyleSheet, Platform, TouchableOpacity, Animated, Dimensions, Easing, PanResponder,
 } from 'react-native';
+import StatusBar from '../components/FocusStatusBar';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Path, Circle, G, Rect, Line, Defs, TextPath, LinearGradient, Stop, Text as SvgText } from 'react-native-svg';
 import { Brain, Target, BookOpen, Zap } from 'lucide-react-native';
@@ -192,10 +193,10 @@ const PressBtn = ({ style, onPress, disabled, activeOpacity = 0.9, children }) =
 };
 
 const WorkoutWheel = ({
-  topic = 'Exponents Basics & Evaluation',
+  topic = 'Mixed workout',
   user = {},
   skills,
-  xp = 40,
+  stats = null, // { xp, streak } from the server, or null while unknown
   defaultActiveKey = 'fluency',
   spinOnStart = true,
   onStart,
@@ -209,7 +210,6 @@ const WorkoutWheel = ({
   const u = user || {};
   const uName  = u.name ?? authUser?.name ?? 'Learner';
   const uGrade = u.grade ?? '';
-  const uXp    = u.xp ?? xp;
 
   const data = useMemo(() => {
     const provided = {};
@@ -471,16 +471,15 @@ const WorkoutWheel = ({
               <Text style={s.userName}>{uName}</Text>
               {!!uGrade && <Text style={s.userGrade}>{uGrade}</Text>}
             </View>
-            <Text style={s.userSub}>+{uXp}</Text>
+            {!!stats && <Text style={s.userSub}>{stats.xp} XP</Text>}
           </View>
         </View>
         <View style={s.statsRow}>
-          <View style={s.boltPill}><Text style={s.boltTxt}>⚡⚡⚡</Text></View>
+          {!!stats && <View style={s.boltPill} accessibilityLabel={`${stats.streak} day streak`}><Text style={[s.boltTxt, { color: '#FDE68A' }]}>🔥 {stats.streak}</Text></View>}
           <TouchableOpacity style={s.circleBadge} onPress={onLeaderboard} activeOpacity={0.85}
             accessibilityRole="button" accessibilityLabel="Leaderboard">
             <Text style={{ fontSize: 14 }}>🏆</Text>
           </TouchableOpacity>
-          <View style={[s.circleBadge, s.streakBadge]}><Text style={s.streakNum}>0</Text></View>
         </View>
       </View>
 
@@ -555,7 +554,7 @@ const WorkoutWheel = ({
                 accessibilityLabel={sk.label}
               >
                 <Icon size={26} strokeWidth={2} color={meta.tint} />
-                <Text style={[s.tileLbl, on && { color: COL.white }]}>{sk.label}</Text>
+                <Text style={[s.tileLbl, on && { color: COL.white }]} numberOfLines={1} adjustsFontSizeToFit>{sk.label}</Text>
                 <View style={[s.tileRule, { backgroundColor: meta.tint, opacity: on ? 1 : 0.5 }]} />
               </TouchableOpacity>
             );
@@ -673,7 +672,7 @@ const s = StyleSheet.create({
 
   // First-run coach mark
   coachOverlay: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.55)', justifyContent: 'flex-end', padding: 22, paddingBottom: 110 },
-  coachCard: { alignItems: 'center', gap: 18 },
+  coachCard: { alignItems: 'center', gap: 18, backgroundColor: '#1B1B24', borderRadius: 22, padding: 20 } /* STU-035: solid, so the tip is not read through the topic chip */,
   coachTxt: { color: '#fff', fontSize: 16, fontFamily: FONT.bold, textAlign: 'center', lineHeight: 23 },
   coachRow: { flexDirection: 'row', alignItems: 'center', gap: 14, alignSelf: 'stretch', justifyContent: 'center' },
   coachBack: { width: 46, height: 46, borderRadius: 23, borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.4)', alignItems: 'center', justifyContent: 'center' },

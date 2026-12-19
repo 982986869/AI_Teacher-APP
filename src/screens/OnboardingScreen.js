@@ -1,46 +1,40 @@
 import React, { useState, useRef, useEffect } from 'react';
 import {
-  View, Text, StyleSheet, TouchableOpacity, Dimensions, StatusBar, ScrollView, Animated, BackHandler,
+  View, Text, StyleSheet, TouchableOpacity, Dimensions, ScrollView, Animated, BackHandler,
 } from 'react-native';
+import StatusBar from '../components/FocusStatusBar';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '../context/AuthContext';
 import { COLORS } from '../theme/designSystem';
+import { GOALS, STYLES, SUBJECTS } from './profile/LearningPreferencesScreen';
+import { reportWarn } from '../utils/errorLog';
 
 const { width } = Dimensions.get('window');
 
+// STU-054/063: the class is not asked again (Complete Profile already did, and nobody gets
+// here without one), and the options are Learning Preferences' own lists, so the answers
+// given here are what that screen shows later.
 const QUESTIONS = [
   {
-    id: 1,
-    emoji: '🎓',
-    question: "What grade are you in?",
-    subtitle: "We'll personalise your content to match your level.",
-    type: 'grid',
-    options: ['K','1','2','3','4','5','6','7','8','9','10','11','12'],
-  },
-  {
-    id: 2,
+    id: 'subjects',
     emoji: '📚',
     question: "Which subjects do you love?",
     subtitle: "Pick all that apply — we'll focus on what excites you.",
     type: 'chips',
     multi: true,
-    options: ['Mathematics','Science','English','History','Geography','Physics','Chemistry','Biology','Computer Science','Economics','Art','Music'],
+    options: SUBJECTS.map((x) => x.label),
   },
   {
-    id: 3,
+    id: 'goals',
     emoji: '🎯',
-    question: "What's your main goal?",
-    subtitle: "This helps us build the right learning path for you.",
-    type: 'cards',
-    options: [
-      { label: 'Score better in exams',       icon: '📝' },
-      { label: 'Build strong concepts',        icon: '🧠' },
-      { label: 'Prepare for entrance tests',   icon: '🏆' },
-      { label: 'Learn out of curiosity',       icon: '🔍' },
-    ],
+    question: "What are your goals?",
+    subtitle: "Pick all that apply — this helps us build the right learning path for you.",
+    type: 'chips',
+    multi: true,
+    options: GOALS.map((x) => x.label),
   },
   {
-    id: 4,
+    id: 'time',
     emoji: '⏱',
     question: "How much time can you give daily?",
     subtitle: "Even 15 minutes a day creates a powerful habit.",
@@ -53,18 +47,19 @@ const QUESTIONS = [
     ],
   },
   {
-    id: 5,
+    id: 'style',
     emoji: '📱',
     question: "How do you learn best?",
-    subtitle: "We'll mix in your favourite formats to keep it fun.",
-    type: 'chips',
-    multi: true,
-    options: ['Short Videos','Practice Tests','Flashcards','Story-based','Diagrams & Charts','Live Quizzes','Reading Notes','Mind Maps'],
+    subtitle: "You can change this any time in Profile → Learning Preferences.",
+    type: 'cards',
+    options: STYLES.map((x) => ({ label: x.label, icon: x.emoji })),
   },
 ];
 
+const keyOf = (list, label) => list.find((x) => x.label === label)?.key;
+
 const OnboardingScreen = ({ navigation }) => {
-  const { completeOnboarding } = useAuth();
+  const { user, completeOnboarding, updateProfile } = useAuth();
   const [currentIndex, setCurrentIndex] = useState(0);
   const [answers, setAnswers] = useState({});
   const slideAnim = useRef(new Animated.Value(0)).current;
@@ -104,10 +99,16 @@ const OnboardingScreen = ({ navigation }) => {
   const handleNext = () => {
     if (!canProceed()) return;
     if (isLast) {
-      // Onboarding is the FINAL step before Home in this flow.
-      // Flipping hasOnboarded (via completeOnboarding) makes AppNavigator show Home.
-      // completeOnboarding ignores extra args, so answers are not persisted here —
-      // see notes if you want to store them.
+      // Onboarding is the FINAL step before Home in this flow: flipping hasOnboarded makes
+      // AppNavigator show Home. Saving the answers is best-effort and never holds that up.
+      updateProfile({
+        learningPrefs: {
+          goals: (answers.goals || []).map((l) => keyOf(GOALS, l)),
+          subjects: (answers.subjects || []).map((l) => keyOf(SUBJECTS, l)),
+          style: keyOf(STYLES, answers.style) || null,
+          difficulty: user?.learningPrefs?.difficulty || null,
+        },
+      }).catch((e) => reportWarn('screens/OnboardingScreen.js:savePrefs', e));
       completeOnboarding();
     } else {
       animateSlide();

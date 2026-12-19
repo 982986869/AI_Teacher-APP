@@ -8,10 +8,11 @@
 // version; only the presentation moved.
 import React, { useState, useRef, useEffect } from 'react';
 import {
-  View, Text, TextInput, Pressable, StyleSheet, StatusBar,
+  View, Text, TextInput, Pressable, StyleSheet, 
   ScrollView, Animated, Dimensions, KeyboardAvoidingView, Platform,
   ActivityIndicator,
 } from 'react-native';
+import StatusBar from '../components/FocusStatusBar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { ChevronLeft, ShieldUser } from 'lucide-react-native';
@@ -155,7 +156,7 @@ const OTPScreen = ({ navigation, route }) => {
 
   return (
     <View style={styles.root}>
-      <StatusBar barStyle="light-content" backgroundColor={N.bgTop} translucent={false} />
+      <StatusBar barStyle="dark-content" backgroundColor={N.bgTop} translucent={false} />
       <NightBg id="otp" />
 
       <KeyboardAvoidingView

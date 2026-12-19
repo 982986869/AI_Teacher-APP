@@ -23,9 +23,10 @@
 // under the New Architecture.
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import {
-  View, Text, Pressable, StyleSheet, StatusBar, ScrollView,
+  View, Text, Pressable, StyleSheet, ScrollView,
   ActivityIndicator, Dimensions, Animated, Easing,
 } from 'react-native';
+import StatusBar from '../components/FocusStatusBar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   ChevronLeft, ChevronRight, ChevronDown, NotebookPen, ListChecks, PencilRuler, Library,
