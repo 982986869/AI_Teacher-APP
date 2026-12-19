@@ -395,7 +395,7 @@ export default function SessionsScreen() {
   // STU-070: titles and names are typed by hand. Tidy them for display only.
   const rows = useMemo(() => (sessions || []).map((s) => ({
     ...s,
-    title: capFirst(s.title),
+    title: s.private && s.teacherName ? capFirst(s.title).replace(s.teacherName, capWords(s.teacherName)) : capFirst(s.title),
     teacherName: /^teacher$/i.test(String(s.teacherName || '').trim()) ? null : capWords(s.teacherName),
   })), [sessions]);
   const isLive = (s) =>

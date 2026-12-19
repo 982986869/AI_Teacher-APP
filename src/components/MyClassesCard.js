@@ -107,7 +107,7 @@ const mc = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', gap: 14, marginBottom: 6 },
   icon: { width: 44, height: 44, borderRadius: 12, backgroundColor: DAY.greenSoft, alignItems: 'center', justifyContent: 'center' },
   eyebrow: { fontFamily: F.bold, fontSize: 11, color: DAY.green, letterSpacing: 1.1 },
-  title: { fontFamily: F.xbold, fontSize: 15, color: DAY.ink, marginTop: 3 },
+  title: { textTransform: 'capitalize', fontFamily: F.xbold, fontSize: 15, color: DAY.ink, marginTop: 3 },
   // The hairline moved to the wrapper so the link row sits INSIDE the same class block
   // rather than being separated from the class it belongs to.
   rowWrap: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: DAY.cardEdge, paddingVertical: 12 },
@@ -118,7 +118,7 @@ const mc = StyleSheet.create({
   linkText: { flex: 1, fontFamily: F.reg, fontSize: 11, color: DAY.inkDim, fontVariant: ['tabular-nums'] },
   linkBtn: { padding: 4 },
   subject: { fontFamily: F.bold, fontSize: 14, color: DAY.ink },
-  teacher: { fontFamily: F.reg, color: DAY.inkSoft },
+  teacher: { textTransform: 'capitalize', fontFamily: F.reg, color: DAY.inkSoft },
   when: { fontFamily: F.semi, fontSize: 12, color: DAY.inkSoft, marginTop: 3 },
   time: { fontFamily: F.reg, fontSize: 12, color: DAY.inkSoft, marginTop: 1 },
   join: { flexDirection: 'row', alignItems: 'center', gap: 5, height: 36, paddingHorizontal: 14, borderRadius: 999 },

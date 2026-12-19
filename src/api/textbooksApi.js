@@ -16,9 +16,7 @@ export const getBookChapters = async (bookId) => (await axiosInstance.get(`/api/
 // GET /api/textbooks/chapters/:chapterId → { book, chapter:{id,number,title}, topics:[{ id, number, title, charCount }] }
 export const getBookChapter = async (chapterId) => (await axiosInstance.get(`/api/textbooks/chapters/${chapterId}`)).data.data;
 
-// Cover images are served statically from the API host (server/public/books).
 const HOST = String(API_BASE_URL || '').replace(/\/+$/, '').replace(/\/api$/i, '');
-export const coverUri = (coverUrl) => (coverUrl ? `${HOST}${coverUrl}` : null);
 
 // The picture on a lesson board: a textbook figure (by id) or a diagram the server drew
 // (by its key). Lessons carry only that id / key; the one place an address is built is

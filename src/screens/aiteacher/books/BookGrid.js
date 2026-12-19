@@ -1,15 +1,18 @@
 // src/screens/aiteacher/books/BookGrid.js
 // Books for the student's class: subject chips + a 2-column cover grid.
+// STU-041: the covers are our own. The NCERT ones carry "not to be republished".
 import React, { useMemo, useState } from 'react';
-import { View, ScrollView, Pressable, Image, StyleSheet, ActivityIndicator, useWindowDimensions } from 'react-native';
+import { View, ScrollView, Pressable, StyleSheet, ActivityIndicator, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AIT } from '../../../theme/aiTeacherTheme';
+import { BookOpen } from 'lucide-react-native';
 import { T, PAD, cardSurface } from '../sections/ui';
-import { coverUri } from '../../../api/textbooksApi';
 import BookHeader from './BookHeader';
 
 const GAP = 12;
+// White text passes contrast on each of these.
+const COVERS = ['#5B3FD6', '#0B6E64', '#B4431F', '#1F5FA8', '#8A2F6B', '#4B5A1E'];
 
 export default function BookGrid({ books, loading, error, classLabel, onOpenBook, onBack, onRetry }) {
   const insets = useSafeAreaInsets();
@@ -54,7 +57,6 @@ export default function BookGrid({ books, loading, error, classLabel, onOpenBook
       {!loading && !error && (
         <ScrollView contentContainerStyle={[s.grid, { paddingBottom: insets.bottom + 40 }]} showsVerticalScrollIndicator={false}>
           {shown.map((b) => {
-            const uri = coverUri(b.coverUrl);
             return (
               <Pressable
                 key={b.id}
@@ -63,10 +65,12 @@ export default function BookGrid({ books, loading, error, classLabel, onOpenBook
                 accessibilityRole="button"
                 accessibilityLabel={`${b.title}, ${b.chapterCount} chapters`}
               >
-                <View style={[s.cover, { height: Math.round(cardW * 1.3) }]}>
-                  {uri
-                    ? <Image source={{ uri }} style={StyleSheet.absoluteFill} resizeMode="cover" />
-                    : <T w="bold" s={16} c={AIT.inkMuted}>{b.title}</T>}
+                <View style={[s.cover, { height: Math.round(cardW * 1.3), backgroundColor: COVERS[(subjects.indexOf(b.subject) - 1) % COVERS.length] }]}>
+                  <BookOpen size={28} color="#FFFFFF" strokeWidth={1.8} />
+                  <View>
+                    <T w="bold" s={17} c="#FFFFFF" numberOfLines={5}>{b.title}</T>
+                    {!!classLabel && <T w="med" s={12} c="#FFFFFF" style={{ marginTop: 4 }}>{classLabel}</T>}
+                  </View>
                 </View>
                 <T w="bold" s={14} numberOfLines={2}>{b.title}</T>
                 <T w="reg" s={12} c={AIT.inkSoft}>{b.chapterCount} chapters</T>
@@ -88,6 +92,6 @@ const s = StyleSheet.create({
   chipOn: { backgroundColor: AIT.ink, borderColor: AIT.ink },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: GAP, paddingHorizontal: PAD, paddingTop: 8 },
   card: { ...cardSurface, padding: 10, gap: 4 },
-  cover: { borderRadius: 10, overflow: 'hidden', backgroundColor: AIT.field, alignItems: 'center', justifyContent: 'center', marginBottom: 6 },
+  cover: { borderRadius: 10, overflow: 'hidden', justifyContent: 'space-between', padding: 14, marginBottom: 6 },
   empty: { alignItems: 'center', gap: 10, padding: PAD * 2 },
 });

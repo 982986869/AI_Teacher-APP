@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "ailernova",
+    "name": "AiLernova",
     "slug": "ailernova",
     "scheme": "ailernova",
     "owner": "ailernova_ai",
@@ -39,7 +39,7 @@
       [
         "expo-calendar",
         {
-          "calendarPermission": "Ailernova adds your booked demo class to your calendar so you get a reminder before it starts."
+          "calendarPermission": "AiLernova adds your booked demo class to your calendar so you get a reminder before it starts."
         }
       ],
       [
@@ -51,15 +51,15 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Ailernova needs access to your photos so you can add images to questions and upload study material.",
-          "cameraPermission": "Ailernova needs camera access so you can photograph notes or textbook pages to upload as study material."
+          "photosPermission": "AiLernova needs access to your photos so you can add images to questions and upload study material.",
+          "cameraPermission": "AiLernova needs camera access so you can photograph notes or textbook pages to upload as study material."
         }
       ],
       [
         "expo-speech-recognition",
         {
-          "microphonePermission": "Ailernova uses your microphone so you can talk to your AI teacher and ask doubts by voice.",
-          "speechRecognitionPermission": "Ailernova uses speech recognition so your AI teacher can understand your spoken questions."
+          "microphonePermission": "AiLernova uses your microphone so you can talk to your AI teacher and ask doubts by voice.",
+          "speechRecognitionPermission": "AiLernova uses speech recognition so your AI teacher can understand your spoken questions."
         }
       ],
       "expo-video"
