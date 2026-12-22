@@ -266,8 +266,9 @@ const AITeacherScreen = ({ initialSubject = null, initialTopic = '', onBack }) =
   }, [slides.length, refreshUsage]);
 
   // Player position → ref (persisted on a timer below, not on every scene change).
-  const handleProgress = ({ slideIndex, total }) => {
-    posRef.current = { slideIndex: Number(slideIndex) || 0, total: Number(total) || 0 };
+  const handleProgress = ({ slideIndex, total, completed }) => {
+    posRef.current = { slideIndex: Number(slideIndex) || 0, total: Number(total) || 0, completed: !!completed };
+    if (completed) clearActiveLesson(); // STU-090: a finished lesson is not one to continue
   };
 
   // While a lesson is open, persist progress + study time every 15s (and a final
@@ -279,7 +280,7 @@ const AITeacherScreen = ({ initialSubject = null, initialTopic = '', onBack }) =
       const { slideIndex, total } = posRef.current;
       updateLessonProgress(lessonId, { slideIndex, total, studyTimeSeconds: secs, concept: lessonTitle }).catch(() => {});
       // Don't revive the resume pointer if the lesson is being intentionally cleared.
-      if (!clearingRef.current) saveActiveLesson({ lessonId, title: lessonTitle, subject: activeSubject, slideIndex });
+      if (!clearingRef.current && !posRef.current.completed) saveActiveLesson({ lessonId, title: lessonTitle, subject: activeSubject, slideIndex });
     };
     const id = setInterval(() => flush(15), 15000);
     return () => { clearInterval(id); flush(3); };

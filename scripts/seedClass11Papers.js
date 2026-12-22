@@ -11,7 +11,7 @@
 //   part 16 = Last Year Papers       chapter = paper (HTML snapshot: question + answers)
 //
 // PDF buttons link to /pdfs/class11/… (relative; Ncert2Screen's WebView has the API
-// as baseUrl and hands .pdf links to the phone's PDF viewer).
+// as baseUrl and opens .pdf links in the in-app viewer, STU-023).
 //
 //   node scripts/seedClass11Papers.js          # dry
 //   node scripts/seedClass11Papers.js --live
@@ -37,7 +37,7 @@ const btn = (href, label, primary) =>
 function pdfCard(it, i) {
   const buttons = [it.file && btn(it.file, 'Open question paper (PDF)', true), it.solutionFile && btn(it.solutionFile, 'Open solutions (PDF)', false)].filter(Boolean).join('')
   if (!buttons) return ''
-  return `<div class="question-card"><div class="question-header"><span class="q-number">${esc(it.title || `Paper ${i + 1}`)}</span></div><div class="question-body">${buttons}<div style="font-size:12px;color:#777;margin-top:4px;">Opens in your phone's PDF viewer.</div></div></div>`
+  return `<div class="question-card"><div class="question-header"><span class="q-number">${esc(it.title || `Paper ${i + 1}`)}</span></div><div class="question-body">${buttons}<div style="font-size:12px;color:#777;margin-top:4px;">Opens here in the app.</div></div></div>`
 }
 const rows = []
 const add = (subject, part, label, chapter, chapterPos, sectionLabel, html, position) =>

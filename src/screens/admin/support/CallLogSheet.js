@@ -2,11 +2,12 @@
 // Recording an outbound call against a ticket. Same container as ui/ActionSheet — dim
 // backdrop, rounded sheet, grab handle — but a form rather than a list of actions.
 import React, { useState } from 'react';
-import { Modal, View, Pressable, TextInput, KeyboardAvoidingView, Platform } from 'react-native';
+import { Modal, View, Pressable, TextInput } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { T } from '../../parent/ParentApp/constants';
 import { PressableScale } from '../../parent/ParentApp/anim';
 import { S } from '../../../theme/studentUI';
+import { useKeyboardInset } from '../../../theme/layout';
 
 const OUTCOMES = [
   { k: 'talked', l: 'Talked' },
@@ -16,6 +17,7 @@ const OUTCOMES = [
 
 export function CallLogSheet({ visible, onClose, onSubmit }) {
   const insets = useSafeAreaInsets();
+  const keyboard = useKeyboardInset(); // STU-087: Android does not lift a Modal for the keyboard
   const [outcome, setOutcome] = useState('talked');
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
@@ -36,7 +38,7 @@ export function CallLogSheet({ visible, onClose, onSubmit }) {
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
+      <View style={[{ flex: 1 }, { paddingBottom: keyboard.inset }]} onLayout={keyboard.onLayout}>
         <Pressable
           style={{ flex: 1, backgroundColor: 'rgba(21,24,41,0.42)', justifyContent: 'flex-end' }}
           onPress={onClose}
@@ -105,7 +107,7 @@ export function CallLogSheet({ visible, onClose, onSubmit }) {
             </PressableScale>
           </Pressable>
         </Pressable>
-      </KeyboardAvoidingView>
+      </View>
     </Modal>
   );
 }

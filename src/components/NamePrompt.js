@@ -3,14 +3,16 @@
 // iOS-only Alert.prompt, so create/rename flows are a consistent bottom-sheet on every OS.
 // Keeps forms off separate pages for simple single-field entry.
 import React, { useEffect, useState } from 'react';
-import { Modal, View, Text, Pressable, TextInput, ActivityIndicator, KeyboardAvoidingView, Platform } from 'react-native';
+import { Modal, View, Text, Pressable, TextInput, ActivityIndicator } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { S, shadowSm } from '../theme/studentUI';
 import { FONT } from '../constants/fonts';
 import { T } from '../screens/parent/ParentApp/constants';
+import { useKeyboardInset } from '../theme/layout';
 
 export default function NamePrompt({ visible, title, message, placeholder = 'Name', initialValue = '', saveLabel = 'Save', onSubmit, onClose }) {
   const insets = useSafeAreaInsets();
+  const keyboard = useKeyboardInset(); // STU-087: Android does not lift a Modal for the keyboard
   const [value, setValue] = useState(initialValue);
   const [saving, setSaving] = useState(false);
 
@@ -25,7 +27,7 @@ export default function NamePrompt({ visible, title, message, placeholder = 'Nam
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
+      <View style={[{ flex: 1 }, { paddingBottom: keyboard.inset }]} onLayout={keyboard.onLayout}>
         <Pressable style={{ flex: 1, backgroundColor: 'rgba(21,24,41,0.42)', justifyContent: 'flex-end' }} onPress={onClose} accessibilityLabel="Dismiss">
           <Pressable style={{ backgroundColor: S.canvas, borderTopLeftRadius: 26, borderTopRightRadius: 26, paddingHorizontal: 18, paddingTop: 10, paddingBottom: insets.bottom + 16 }} onPress={() => {}}>
             <View style={{ width: 40, height: 4, borderRadius: 2, backgroundColor: S.border, alignSelf: 'center', marginBottom: 14 }} />
@@ -51,7 +53,7 @@ export default function NamePrompt({ visible, title, message, placeholder = 'Nam
             </View>
           </Pressable>
         </Pressable>
-      </KeyboardAvoidingView>
+      </View>
     </Modal>
   );
 }

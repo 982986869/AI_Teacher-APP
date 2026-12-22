@@ -6,7 +6,7 @@
 // Alert is an empty stub, so a confirm there would silently never happen.
 import React, { useEffect, useState } from 'react';
 import {
-  View, Text, StyleSheet, Modal, Pressable, TextInput, ScrollView, KeyboardAvoidingView, Platform, ActivityIndicator,
+  View, Text, StyleSheet, Modal, Pressable, TextInput, ScrollView, ActivityIndicator,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { X, ChevronLeft, ChevronRight, Trash2, CircleCheck } from 'lucide-react-native';
@@ -15,6 +15,7 @@ import { PhotoPicker, PhotoRow } from '../../components/HomeworkPhotos';
 import { SPACING, RADIUS } from '../../theme/designSystem';
 import { T, F, CARD, EYEBROW } from './teacherTheme';
 import { istKey, addDaysKey, shortDateKey } from './teacherTime';
+import { useKeyboardInset } from '../../theme/layout';
 
 const TITLE_MAX = 120;
 const DETAILS_MAX = 2000;
@@ -25,6 +26,7 @@ const QUICK = [['Today', 0], ['Tomorrow', 1], ['In 3 days', 3], ['In a week', 7]
 // presetAssignmentId: start a new item on this student
 export default function HomeworkSheet({ visible, onClose, onSaved, students = [], item = null, presetAssignmentId = null }) {
   const insets = useSafeAreaInsets();
+  const keyboard = useKeyboardInset(); // STU-087: Android does not lift a Modal for the keyboard
   const today = istKey(Date.now());
   const [assignmentId, setAssignmentId] = useState(null);
   const [title, setTitle] = useState('');
@@ -100,9 +102,9 @@ export default function HomeworkSheet({ visible, onClose, onSaved, students = []
 
   return (
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose} statusBarTranslucent>
-      <View style={sh.backdrop}>
+      <View style={[sh.backdrop, { paddingBottom: keyboard.inset }]} onLayout={keyboard.onLayout}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="Close" />
-        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={sh.kav}>
+        <View style={sh.kav}>
           <View style={[sh.sheet, { paddingBottom: Math.max(insets.bottom, SPACING.md) }]}>
             <View style={sh.head}>
               <Text style={sh.title}>{editing ? 'Edit homework' : 'Give homework'}</Text>
@@ -229,7 +231,7 @@ export default function HomeworkSheet({ visible, onClose, onSaved, students = []
               </Pressable>
             </View>
           </View>
-        </KeyboardAvoidingView>
+        </View>
       </View>
     </Modal>
   );

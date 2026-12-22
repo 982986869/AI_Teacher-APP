@@ -901,7 +901,8 @@ export default function LiveTeachingPlayer({ lesson, subject, ttsOk = true, star
   };
   useEffect(() => {
     const id = setInterval(() => {
-      if (!sheetRef.current && Date.now() - lastTouchRef.current > 4000) setControlsOn(false);
+      // STU-089: 8 s, not 4 — at 4 s the bar was often gone before a student reached End.
+      if (!sheetRef.current && Date.now() - lastTouchRef.current > 8000) setControlsOn(false);
     }, 1000);
     return () => clearInterval(id);
   }, []);
@@ -1184,6 +1185,11 @@ export default function LiveTeachingPlayer({ lesson, subject, ttsOk = true, star
     observeTeach({ type: 'progress', index: idx });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [idx, N]);
+  // STU-090: say when the lesson is finished, so the screen stops offering to "Continue" it.
+  useEffect(() => {
+    if (mode === M.COMPLETED && onProgress) onProgress({ slideIndex: idx, total: N, completed: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode]);
 
   // ── THE BEAT EXECUTOR: the Director owns the choreography; this just plays the
   // CURRENT beat and hands off to the next. Her voice is still the clock — the
@@ -1462,16 +1468,17 @@ export default function LiveTeachingPlayer({ lesson, subject, ttsOk = true, star
     return () => sub.remove();
   }, []);
   // "Math Tutor" / "Science Tutor" — falls back to a neutral label when the lesson
-  // carries no subject. `sessionLabel` names the class in the header ("Math Session")
+  // carries no subject. `sessionLabel` names the class in the header ("Math")
   // so the header stays stable while the whiteboard title carries the live concept.
   const subjectName = subject ? `${String(subject).charAt(0).toUpperCase()}${String(subject).slice(1)}` : '';
   const tutorLabel = subjectName ? `${subjectName} Tutor` : 'Your Tutor';
-  // A textbook lesson names its book and chapter instead ("Maths · NCERT Ch. 7"), so the
+  // A textbook lesson names its book and chapter instead ("Maths · Ch. 7"), so the
   // student can see which book the teacher is reading from.
   const bookSource = lesson && lesson.source && lesson.source.chapter ? lesson.source : null;
   const sessionLabel = bookSource
-    ? `${subjectName || 'NCERT'} · NCERT Ch. ${bookSource.chapter.number}${bookSource.kind === 'topics' && bookSource.topicLabel ? ` · ${bookSource.topicLabel}` : ''}`
-    : (subjectName ? `${subjectName} Session` : 'Live Session');
+    ? `${subjectName || 'NCERT'} · Ch. ${bookSource.chapter.number}${bookSource.kind === 'topics' && bookSource.topicLabel ? ` · ${bookSource.topicLabel}` : ''}`
+    // STU-091: short, so it fits beside the clock, minutes and Show controls on a phone.
+    : (subjectName || 'Live');
 
   const toggleHandsFree = () => {
     setHandsFree((v) => {

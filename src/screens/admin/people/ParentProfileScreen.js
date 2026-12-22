@@ -2,7 +2,7 @@
 // Full parent profile — real /api/admin/parents/:id. Identity, details, the linked child +
 // their snapshot and recent activity, and link/unlink. Uses the shared profile sections.
 import React, { useCallback, useState } from 'react';
-import { ScrollView, RefreshControl, Alert, Modal, TextInput, View, KeyboardAvoidingView, Platform } from 'react-native';
+import { ScrollView, RefreshControl, Alert, Modal, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Flame, Target, BookOpen, TriangleAlert, Link2, Unlink, UserRoundPlus, X } from 'lucide-react-native';
 import { getAdminParent, linkAdminParent, unlinkAdminParent } from '../../../api/adminApi';
@@ -13,9 +13,11 @@ import { fmtDate } from '../ui/format';
 import { T } from '../../parent/ParentApp/constants';
 import { PressableScale, Stagger } from '../../parent/ParentApp/anim';
 import { StudentPrimaryButton } from '../../../theme/studentUI';
+import { useKeyboardInset } from '../../../theme/layout';
 
 export default function ParentProfileScreen({ route, navigation }) {
   const insets = useSafeAreaInsets();
+  const keyboard = useKeyboardInset(); // STU-087: Android does not lift a Modal for the keyboard
   const { id, name } = route.params || {};
   const { data, loading, error, reload } = useAdminResource(useCallback(() => getAdminParent(id), [id]));
   const [busy, setBusy] = useState(false);
@@ -125,7 +127,7 @@ export default function ParentProfileScreen({ route, navigation }) {
 
       {/* Link modal */}
       <Modal visible={linkOpen} transparent animationType="fade" onRequestClose={() => setLinkOpen(false)}>
-        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
+        <View style={[{ flex: 1 }, { paddingBottom: keyboard.inset }]} onLayout={keyboard.onLayout}>
           <View style={{ flex: 1, backgroundColor: 'rgba(21,24,41,0.42)', justifyContent: 'center', paddingHorizontal: 24 }}>
             <View style={{ backgroundColor: S.card, borderRadius: 22, padding: 20 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 }}>
@@ -144,7 +146,7 @@ export default function ParentProfileScreen({ route, navigation }) {
               </View>
             </View>
           </View>
-        </KeyboardAvoidingView>
+        </View>
       </Modal>
     </AdminScreen>
   );

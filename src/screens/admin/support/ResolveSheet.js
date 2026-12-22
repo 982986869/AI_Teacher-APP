@@ -2,14 +2,16 @@
 // Proposing a resolution. Staff never close a ticket outright — this moves it to
 // pending_confirmation and the summary typed here is what the user reads.
 import React, { useState } from 'react';
-import { Modal, View, Pressable, TextInput, KeyboardAvoidingView, Platform } from 'react-native';
+import { Modal, View, Pressable, TextInput } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { T } from '../../parent/ParentApp/constants';
 import { PressableScale } from '../../parent/ParentApp/anim';
 import { S } from '../../../theme/studentUI';
+import { useKeyboardInset } from '../../../theme/layout';
 
 export function ResolveSheet({ visible, onClose, onSubmit }) {
   const insets = useSafeAreaInsets();
+  const keyboard = useKeyboardInset(); // STU-087: Android does not lift a Modal sheet for the keyboard
   const [summary, setSummary] = useState('');
   const [busy, setBusy] = useState(false);
   const ready = !!summary.trim();
@@ -32,7 +34,7 @@ export function ResolveSheet({ visible, onClose, onSubmit }) {
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
+      <View style={{ flex: 1, paddingBottom: keyboard.inset }} onLayout={keyboard.onLayout}>
         <Pressable
           style={{ flex: 1, backgroundColor: 'rgba(21,24,41,0.42)', justifyContent: 'flex-end' }}
           onPress={onClose}
@@ -80,7 +82,7 @@ export function ResolveSheet({ visible, onClose, onSubmit }) {
             </PressableScale>
           </Pressable>
         </Pressable>
-      </KeyboardAvoidingView>
+      </View>
     </Modal>
   );
 }

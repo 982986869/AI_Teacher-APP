@@ -20,7 +20,8 @@ function progressDetail(p) {
   if (!p) return '';
   switch (p.phase) {
     case 'thinking': return 'Planning the lesson…';
-    case 'writing':  return p.slide ? `Writing slide ${p.slide} of about ${p.slidesExpected || 9}…` : 'Writing the slides…';
+    // STU-071: no "of about 9" — the slide count is not known until the lesson is written.
+    case 'writing':  return p.slide ? `Writing slide ${p.slide}…` : 'Writing the slides…';
     case 'saving':   return 'Putting it all together…';
     case 'done':     return 'Ready!';
     default:         return 'Getting started…';
