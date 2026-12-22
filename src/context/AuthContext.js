@@ -11,10 +11,13 @@ import ParentPinModal from '../components/ParentPinModal';
 
 // STU-018: onboarding is remembered per account, and survives logout. The old global
 // key is honoured once (handed to whoever is signed in) so existing users don't repeat it.
+// On a new phone the account's saved survey answers (learningPrefs) say it was done.
 const LEGACY_ONBOARDED = '@ailernova_onboarded';
 const onboardedKey = (id) => `${LEGACY_ONBOARDED}:${id}`;
-async function readOnboarded(id) {
+async function readOnboarded(u) {
+  const id = u && u.id;
   if (!id) return false;
+  if (u.learningPrefs && Array.isArray(u.learningPrefs.goals)) return true;
   if ((await AsyncStorage.getItem(onboardedKey(id))) === 'true') return true;
   if ((await AsyncStorage.getItem(LEGACY_ONBOARDED)) !== 'true') return false;
   await AsyncStorage.setItem(onboardedKey(id), 'true');
@@ -88,7 +91,7 @@ export const AuthProvider = ({ children }) => {
             }
           }).catch(() => {});
         }
-        setHasOnboarded(storedToken && storedUser ? await readOnboarded(storedUser.id) : false); // STU-018
+        setHasOnboarded(storedToken && storedUser ? await readOnboarded(storedUser) : false); // STU-018
         if (storedClass) setSelClass(storedClass);
       } catch (_) {
       } finally {
@@ -142,7 +145,7 @@ export const AuthProvider = ({ children }) => {
     await Promise.all([saveToken(t), saveUser(u), savePermissions(p || [])]);
     // STU-018: re-read the flag for THIS account (a different user may have logged in).
     // Before setToken so the navigator never renders with the previous account's flag.
-    setHasOnboarded(await readOnboarded(u && u.id).catch(() => false));
+    setHasOnboarded(await readOnboarded(u).catch(() => false));
     setToken(t);
     setUser(u);
     setPermissions(p || []);

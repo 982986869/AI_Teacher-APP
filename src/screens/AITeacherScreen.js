@@ -16,8 +16,9 @@
 // The library's progress rings are REAL: GET /api/ai/lessons/progress returns a stored
 // `percent` per lesson (written by updateLessonProgress on a 15s timer while a lesson is
 // open), so a ring is the student's actual position, not a guess.
-import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { View, StyleSheet, Platform, Animated, Easing } from 'react-native';
+import React, { useCallback, useState, useEffect, useMemo, useRef } from 'react';
+import { View, StyleSheet, Platform, Animated, Easing, BackHandler } from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import StatusBar from '../components/FocusStatusBar';
 import { useAuth } from '../context/AuthContext';
@@ -177,6 +178,18 @@ const AITeacherScreen = ({ initialSubject = null, initialTopic = '', onBack }) =
   // mount: this screen stays mounted inside the Home tab, so a one-time load left the
   // old class's books — and an open chapter list from them — on screen after the change.
   useEffect(() => { setBookView('home'); setBookSel(null); setChapterSel(null); loadBooks(); }, [browseClass]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Phone Back inside the textbooks: one step (chapter → chapters → books → home), not
+  // straight to the app's Home. While a lesson is open or being made, Back is not ours.
+  useFocusEffect(useCallback(() => {
+    if (bookView === 'home' || slides.length || loading) return undefined;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      setError('');
+      setBookView({ chapter: 'chapters', chapters: 'books' }[bookView] || 'home');
+      return true;
+    });
+    return () => sub.remove();
+  }, [bookView, slides.length, loading]));
 
   const openBook = async (book) => {
     setBookBusy(true); setBookErr(''); setBookView('chapters'); setBookSel({ book, chapters: [] });

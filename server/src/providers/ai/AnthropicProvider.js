@@ -865,6 +865,9 @@ function parseAndValidateTeaching(raw) {
   }
 }
 
+// What a student reads when only we can fix it; the real cause goes to the server log.
+const AI_DOWN = 'Your AI Teacher is not available right now. Please try again later.'
+
 // Map an Anthropic SDK error into a clean operational AppError. The API key is
 // never included in the message, so nothing sensitive leaks to the client.
 function translateProviderError(err, context) {
@@ -874,15 +877,14 @@ function translateProviderError(err, context) {
   const apiMessage = String(err?.error?.error?.message || err?.error?.message || err?.message || '')
 
   if (status === 401 || status === 403) {
-    return new AppError('AI provider authentication failed. Check ANTHROPIC_API_KEY.', 502)
+    console.error(`[ai] ${context}: key rejected (${status}). Check ANTHROPIC_API_KEY.`)
+    return new AppError(AI_DOWN, 503)
   }
   // Billing/credit exhaustion comes back as a 400 invalid_request_error. Retrying
   // will NOT help, so surface it clearly instead of a generic "try again".
   if (/credit balance is too low|billing|purchase credits|insufficient/i.test(apiMessage)) {
-    return new AppError(
-      'AI is temporarily unavailable: the Anthropic account is out of credits. An admin needs to add credits at console.anthropic.com → Plans & Billing.',
-      503,
-    )
+    console.error(`[ai] ${context}: Anthropic account is out of credits.`)
+    return new AppError(AI_DOWN, 503)
   }
   if (status === 429) {
     return new AppError('AI provider rate limit reached. Please try again shortly.', 503)

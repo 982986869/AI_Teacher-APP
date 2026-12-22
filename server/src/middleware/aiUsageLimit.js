@@ -63,6 +63,11 @@ function aiUsageLimit(kind = 'chat') {
       // mid-question to save the last few seconds would read as a bug, and the
       // overage is bounded by one request.
       req.aiUsage = await usage.charge(req.user.id, kind)
+      // Our failure is not the student's time: a 5xx answer gives the seconds back.
+      const spent = req.aiUsage.usedSeconds - before.usedSeconds
+      res.on('finish', () => {
+        if (res.statusCode >= 500) usage.refund(req.user.id, spent).catch((e) => console.error('[aiUsageLimit] refund failed: ' + e.message))
+      })
       res.set('X-AI-Minutes-Remaining', String(Math.floor(req.aiUsage.remainingSeconds / 60)))
       return next()
     } catch (e) {

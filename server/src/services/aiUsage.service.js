@@ -132,6 +132,16 @@ async function charge(userId, kind) {
   return out
 }
 
+// Give back what a failed request was charged (see middleware/aiUsageLimit).
+async function refund(userId, seconds) {
+  if (!(seconds > 0)) return
+  await db.$executeRawUnsafe(
+    `UPDATE ai_usage_daily
+        SET seconds_used = GREATEST(0, seconds_used - $3::int), requests = GREATEST(0, requests - 1), limit_hit_at = NULL
+      WHERE user_id = $1::uuid AND day = (now() AT TIME ZONE $2)::date`,
+    userId, ai().timezone, seconds)
+}
+
 // For the admin screen: who is actually running out, and who never comes close.
 // The question behind it is whether 20 minutes is the right number.
 async function dayReport(day) {
@@ -146,4 +156,4 @@ async function dayReport(day) {
     day || null, ai().timezone)
 }
 
-module.exports = { status, charge, dayReport, minimumFor }
+module.exports = { status, charge, refund, dayReport, minimumFor }
