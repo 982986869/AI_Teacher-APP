@@ -16,7 +16,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   View, StyleSheet, ScrollView, Pressable, Image, TextInput, Modal,
-  Alert, ActivityIndicator, KeyboardAvoidingView, Platform, BackHandler,
+  Alert, ActivityIndicator, BackHandler,
 } from 'react-native';
 import StatusBar from '../../components/FocusStatusBar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -26,6 +26,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { useRuntimeConfig } from '../../context/RuntimeConfigContext';
 import { P, PAD, TRACK } from './theme';
 import { T, ScreenHeader, StickyFooter } from './ui';
+import { useKeyboardInset } from '../../theme/layout';
 
 const CLASSES = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12'];
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June',
@@ -213,6 +214,7 @@ function DateSheet({ visible, value, onPick, onClose }) {
 // ── the screen ───────────────────────────────────────────────────────────────
 export default function EditProfileScreen({ user, scope, onBack, onSave, onPickPhoto }) {
   const insets = useSafeAreaInsets();
+  const keyboard = useKeyboardInset();
   const { supportedClasses } = useRuntimeConfig();
 
   const [name, setName]           = useState(user?.name || '');
@@ -307,11 +309,9 @@ export default function EditProfileScreen({ user, scope, onBack, onSave, onPickP
       {/* The footer rides INSIDE this, not below it: with the CTA outside, an open
           keyboard on iOS sits over "Save Changes" and the only way to reach it is to
           dismiss the keyboard first. */}
-      <KeyboardAvoidingView
-        style={{ flex: 1 }}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        keyboardVerticalOffset={0}
-      >
+      {/* STU-097: KeyboardAvoidingView did nothing on Android, so the keyboard hid the
+          lower fields; the shared inset shrinks the form so the focused field stays visible. */}
+      <View style={{ flex: 1, paddingBottom: keyboard.inset }} onLayout={keyboard.onLayout}>
         <ScrollView
           style={{ flex: 1 }}
           contentContainerStyle={s.body}
@@ -401,7 +401,7 @@ export default function EditProfileScreen({ user, scope, onBack, onSave, onPickP
           disabled={!dirty}
           bottomInset={insets.bottom}
         />
-      </KeyboardAvoidingView>
+      </View>
 
       <OptionSheet
         visible={sheet === 'class'}

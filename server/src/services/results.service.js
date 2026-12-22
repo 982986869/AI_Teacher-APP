@@ -27,13 +27,21 @@ const MONTH = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'O
 
 const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x }
 
+// STU-094: a "day" is an India day, whatever zone the server clock runs in (EC2 = UTC).
+// Window maths runs on IST wall-clock Dates; SQL gets the real instants back.
+const IST_MS = 330 * 60000
+const toWall = (d) => new Date(d.getTime() + IST_MS + d.getTimezoneOffset() * 60000)
+const fromWall = (w) => (w ? new Date(w.getTime() - IST_MS - w.getTimezoneOffset() * 60000) : w)
+// SQL: the IST calendar date of a timestamp column (works with and without time zone).
+const istDate = (col) => `timezone('Asia/Kolkata', ${col}::timestamptz)::date`
+
 function fmtRange(a, b) {
   return `${a.getDate()} ${MONTH[a.getMonth()]} – ${b.getDate()} ${MONTH[b.getMonth()]} ${b.getFullYear()}`
 }
 
 // Resolve the concrete window (date bounds + chart bucketing) for period/offset.
 function computeWindow(period, offset) {
-  const now = new Date()
+  const now = toWall(new Date())
   const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate())
 
   if (period === 'month') {
@@ -69,7 +77,7 @@ function buildBuckets(events, win) {
 
   for (const ev of events) {
     const d = new Date(ev.date)
-    const day = new Date(d.getFullYear(), d.getMonth(), d.getDate())
+    const day = new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate())
     let idx
     if (win.unit === 'day') idx = Math.floor((day - cs) / 86400000)
     else if (win.unit === 'week') idx = Math.floor((day - cs) / (86400000 * 7))
@@ -81,7 +89,7 @@ function buildBuckets(events, win) {
 
 async function getResults(userId, classLevel = null, period = 'week', offset = 0) {
   const win = computeWindow(period, offset)
-  const { start, endEx, chartStart, chartEnd } = win
+  const [start, endEx, chartStart, chartEnd] = [win.start, win.endEx, win.chartStart, win.chartEnd].map(fromWall)
 
   const [overviewRows, chartRows, mockSubjectRows, mcqSubjectRows, recentRows, classSubjectRows, streakRows] = await Promise.all([
     // ── Overview totals (within window) ───────────────────────────────────────
@@ -147,22 +155,22 @@ async function getResults(userId, classLevel = null, period = 'week', offset = 0
 
     // ── Chart events (mock + quiz + lesson study), within the chart window ─────
     db.$queryRawUnsafe(
-      `SELECT created_at::date AS "date", time_taken_sec AS "secs"
+      `SELECT ${istDate('created_at')} AS "date", time_taken_sec AS "secs"
          FROM mock_test_attempts WHERE user_id = $1::uuid AND created_at >= $2::timestamptz AND created_at < $3::timestamptz
        UNION ALL
-       SELECT "createdAt"::date AS "date", "timeTakenSec" AS "secs"
+       SELECT ${istDate('"createdAt"')} AS "date", "timeTakenSec" AS "secs"
          FROM brain_gym_sessions WHERE "userId" = $1::uuid AND "createdAt" >= $2::timestamptz AND "createdAt" < $3::timestamptz
        UNION ALL
-       SELECT created_at::date AS "date", time_taken_sec AS "secs"
+       SELECT ${istDate('created_at')} AS "date", time_taken_sec AS "secs"
          FROM ot_attempts WHERE user_id = $1::uuid AND created_at >= $2::timestamptz AND created_at < $3::timestamptz
        UNION ALL
-       SELECT created_at::date AS "date", time_taken_sec AS "secs"
+       SELECT ${istDate('created_at')} AS "date", time_taken_sec AS "secs"
          FROM offline_test_attempts WHERE user_id = $1::uuid AND created_at >= $2::timestamptz AND created_at < $3::timestamptz
        UNION ALL
-       SELECT "updatedAt"::date AS "date", "studyTimeSeconds" AS "secs"
+       SELECT ${istDate('"updatedAt"')} AS "date", "studyTimeSeconds" AS "secs"
          FROM lesson_progress WHERE "userId" = $1::uuid AND "updatedAt" >= $2::timestamptz AND "updatedAt" < $3::timestamptz
        UNION ALL
-       SELECT "createdAt"::date AS "date", (detail->>'secs')::int AS "secs"
+       SELECT ${istDate('"createdAt"')} AS "date", (detail->>'secs')::int AS "secs"
          FROM student_events WHERE "userId" = $1::uuid AND type = 'practice_time' AND "createdAt" >= $2::timestamptz AND "createdAt" < $3::timestamptz`,
       userId, chartStart, chartEnd,
     ),
@@ -308,9 +316,9 @@ async function getResults(userId, classLevel = null, period = 'week', offset = 0
     // ── Distinct activity days (last 45d) for the study streak — period-independent ──
     db.$queryRawUnsafe(
       `SELECT DISTINCT d FROM (
-         SELECT created_at::date d FROM mock_test_attempts WHERE user_id = $1::uuid AND created_at >= now() - interval '45 days'
-         UNION SELECT "createdAt"::date FROM brain_gym_sessions WHERE "userId" = $1::uuid AND "createdAt" >= now() - interval '45 days'
-         UNION SELECT "updatedAt"::date FROM lesson_progress WHERE "userId" = $1::uuid AND "updatedAt" >= now() - interval '45 days'
+         SELECT ${istDate('created_at')} d FROM mock_test_attempts WHERE user_id = $1::uuid AND created_at >= now() - interval '45 days'
+         UNION SELECT ${istDate('"createdAt"')} FROM brain_gym_sessions WHERE "userId" = $1::uuid AND "createdAt" >= now() - interval '45 days'
+         UNION SELECT ${istDate('"updatedAt"')} FROM lesson_progress WHERE "userId" = $1::uuid AND "updatedAt" >= now() - interval '45 days'
        ) x`,
       userId,
     ),
@@ -319,8 +327,9 @@ async function getResults(userId, classLevel = null, period = 'week', offset = 0
   // Study streak: consecutive days (ending today, or yesterday if today is idle)
   // with any activity, plus the last 7 days' active/idle flags for the dots.
   const dayKey = (d) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`
-  const activeSet = new Set(streakRows.map((r) => dayKey(new Date(r.d))))
-  const nowD = new Date()
+  const dbKey = (d) => `${d.getUTCFullYear()}-${d.getUTCMonth()}-${d.getUTCDate()}`
+  const activeSet = new Set(streakRows.map((r) => dbKey(new Date(r.d))))
+  const nowD = toWall(new Date())
   const t0 = new Date(nowD.getFullYear(), nowD.getMonth(), nowD.getDate())
   const todayActive = activeSet.has(dayKey(t0))
   let streak = 0
@@ -445,4 +454,4 @@ async function getAttemptSections(userId, attemptId) {
   })
 }
 
-module.exports = { getResults, getAttemptSections }
+module.exports = { getResults, getAttemptSections, computeWindow }

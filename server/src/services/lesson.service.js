@@ -189,10 +189,13 @@ async function getLessonById(lessonId, userId) {
 
 async function getUserLessons(userId, { page, limit }) {
   const skip = (page - 1) * limit
+  // STU-093: a lesson whose generation failed (or is still running) has no slides and
+  // cannot be opened, so it is not listed.
+  const where = { userId, status: 'READY', slides: { some: {} } }
 
   const [lessons, total] = await Promise.all([
     db.lesson.findMany({
-      where: { userId },
+      where,
       orderBy: { createdAt: 'desc' },
       skip,
       take: limit,
@@ -207,7 +210,7 @@ async function getUserLessons(userId, { page, limit }) {
         createdAt: true,
       },
     }),
-    db.lesson.count({ where: { userId } }),
+    db.lesson.count({ where }),
   ])
 
   return {

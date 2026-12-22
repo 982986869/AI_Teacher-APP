@@ -1472,11 +1472,11 @@ export default function LiveTeachingPlayer({ lesson, subject, ttsOk = true, star
   // so the header stays stable while the whiteboard title carries the live concept.
   const subjectName = subject ? `${String(subject).charAt(0).toUpperCase()}${String(subject).slice(1)}` : '';
   const tutorLabel = subjectName ? `${subjectName} Tutor` : 'Your Tutor';
-  // A textbook lesson names its book and chapter instead ("Maths · Ch. 7"), so the
-  // student can see which book the teacher is reading from.
+  // A textbook lesson names its chapter instead ("Ch. 7").
   const bookSource = lesson && lesson.source && lesson.source.chapter ? lesson.source : null;
   const sessionLabel = bookSource
-    ? `${subjectName || 'NCERT'} · Ch. ${bookSource.chapter.number}${bookSource.kind === 'topics' && bookSource.topicLabel ? ` · ${bookSource.topicLabel}` : ''}`
+    // STU-096: just the chapter; subject + topic made it "Scie…" (the topic is the slide title).
+    ? `Ch. ${bookSource.chapter.number}`
     // STU-091: short, so it fits beside the clock, minutes and Show controls on a phone.
     : (subjectName || 'Live');
 
