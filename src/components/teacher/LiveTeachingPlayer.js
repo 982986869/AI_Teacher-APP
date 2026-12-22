@@ -1468,8 +1468,8 @@ export default function LiveTeachingPlayer({ lesson, subject, ttsOk = true, star
     return () => sub.remove();
   }, []);
   // "Math Tutor" / "Science Tutor" — falls back to a neutral label when the lesson
-  // carries no subject. `sessionLabel` names the class in the header ("Math")
-  // so the header stays stable while the whiteboard title carries the live concept.
+  // carries no subject. The header (`sessionLabel`) stays short and stable while the
+  // whiteboard title carries the live concept.
   const subjectName = subject ? `${String(subject).charAt(0).toUpperCase()}${String(subject).slice(1)}` : '';
   const tutorLabel = subjectName ? `${subjectName} Tutor` : 'Your Tutor';
   // A textbook lesson names its chapter instead ("Ch. 7").
@@ -1477,8 +1477,9 @@ export default function LiveTeachingPlayer({ lesson, subject, ttsOk = true, star
   const sessionLabel = bookSource
     // STU-096: just the chapter; subject + topic made it "Scie…" (the topic is the slide title).
     ? `Ch. ${bookSource.chapter.number}`
-    // STU-091: short, so it fits beside the clock, minutes and Show controls on a phone.
-    : (subjectName || 'Live');
+    // STU-091/096: a subject name ("Science") is already too wide beside the clock,
+    // minutes and Show controls on a phone, so the header says "Live".
+    : 'Live';
 
   const toggleHandsFree = () => {
     setHandsFree((v) => {
