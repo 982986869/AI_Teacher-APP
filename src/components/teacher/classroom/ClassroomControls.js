@@ -69,30 +69,22 @@ export function SessionChip({ label, live, right }) {
   );
 }
 
-// What is left of today's AI Teacher budget (server/src/services/aiUsage.service.js),
-// sitting beside the session clock in the classroom's top bar.
+// What is left of this month's AI points (server/src/services/aiUsage.service.js),
+// sitting beside the session clock in the classroom's top bar. "pts" so it
+// cannot be read as part of the clock.
 //
-// The two are easy to mistake for each other and measure different things: the clock
-// counts UP from the moment this lesson was opened, and this counts what remains of the
-// day's allowance across every lesson and every doubt. Hence "left" in the label — a
-// bare "12m" next to a running clock would read as part of it.
-//
-// It does NOT tick. The budget moves only when a request is charged, and the screen is
-// told the new figure by the response; a pill counting itself down would drift from the
-// server inside a minute, and it would drift in the student's favour.
-//
-// `seconds` null/undefined ⇒ nothing to report (the cap is off, the account is exempt,
-// or the read failed) and the pill renders nothing at all. Under five minutes it turns
-// amber: the one warning in the classroom, so a lesson cannot end mid-sentence with no
-// notice at all.
-export function BudgetPill({ seconds }) {
-  if (seconds === null || seconds === undefined) return null;
-  const secs = Math.max(0, Math.floor(Number(seconds) || 0));
-  const low = secs < 300;
-  const label = secs >= 60 ? `${Math.floor(secs / 60)}m left` : (secs > 0 ? `${secs}s left` : 'no time left');
+// It does NOT tick: the figure moves only when the server charges a request.
+// `points` null/undefined ⇒ nothing to report (cap off, exempt, or the read failed)
+// and the pill renders nothing. Under 100 points (about two lessons) it turns amber.
+export function BudgetPill({ points }) {
+  if (points === null || points === undefined) return null;
+  const p = Math.max(0, Math.floor(Number(points) || 0));
+  const low = p < 100;
+  // Short on purpose: a longer pill squeezes the Live chip beside it to "L..".
+  const label = p > 0 ? `${p.toLocaleString('en-IN')} pts` : '0 pts';
   return (
     <View style={[s_budget.pill, low && s_budget.pillLow]}
-      accessibilityLabel={`${label} of today's AI Teacher time`}>
+      accessibilityLabel={`${label} of this month's AI points`}>
       <Text style={[s_budget.txt, low && s_budget.txtLow]} numberOfLines={1}>{label}</Text>
     </View>
   );

@@ -199,8 +199,23 @@ const config = {
   // because that block is about WHICH model answers and this one is about HOW
   // MUCH anyone may ask — different question, different people changing it.
   aiUsage: {
-    // 0 turns the cap off entirely, which is what a load test or a demo wants.
-    limitSeconds: Math.max(0, (parseInt(process.env.AI_DAILY_LIMIT_MIN || '20', 10) || 0) * 60),
+    // The cap is money: what one student's Claude calls may cost per calendar month
+    // (IST). This is only the fallback — Admin > Settings key 'ai_monthly_budget'
+    // overrides it, and a per-student limit overrides both. 0 turns the cap off.
+    monthlyLimitUsd: Math.max(0, parseFloat(process.env.AI_MONTHLY_LIMIT_USD || '2') || 0),
+    // USD per million tokens, from https://platform.claude.com/docs/en/about-claude/pricing
+    // (checked 2026-12-25). Matched by model-id prefix. A model not listed is priced
+    // at `default` (Sonnet 4.6 rates): over-charging a student a little is safer than
+    // letting an unknown model run free. AI_PRICES_JSON can replace the table.
+    prices: (() => {
+      try { if (process.env.AI_PRICES_JSON) return JSON.parse(process.env.AI_PRICES_JSON) } catch (e) { console.warn('[env] AI_PRICES_JSON is not valid JSON, using built-in prices') }
+      return {
+        'claude-haiku-4-5': { in: 1, out: 5, cacheWrite: 1.25, cacheRead: 0.1 },
+        'claude-sonnet-4-6': { in: 3, out: 15, cacheWrite: 3.75, cacheRead: 0.3 },
+        'claude-sonnet-5': { in: 2, out: 10, cacheWrite: 2.5, cacheRead: 0.2 },
+        default: { in: 3, out: 15, cacheWrite: 3.75, cacheRead: 0.3 },
+      }
+    })(),
     // The calendar day the cap resets on. The EC2 server runs in UTC, so leaving
     // this to the server's own clock would roll the day over at 5:30am IST and
     // hand a child a fresh 20 minutes in the middle of the night.

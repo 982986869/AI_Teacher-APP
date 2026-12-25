@@ -6,6 +6,7 @@ const { AppError } = require('../../middleware/errorHandler')
 const { config } = require('../../config/env')
 const audit = require('../../services/admin/audit.service')
 const configCache = require('../config.controller')
+const aiUsage = require('../../services/aiUsage.service')
 
 function shape(r) {
   return { key: r.key, value: r.value, category: r.category, label: r.label, description: r.description, version: r.version, updatedAt: r.updated_at }
@@ -36,6 +37,13 @@ function validateSetting(key, value) {
   }
   if (key === 'app_version' && value.version !== undefined && (typeof value.version !== 'string' || value.version.length > 30)) {
     throw new AppError('version must be a string ≤ 30 characters', 422)
+  }
+  if (key === 'ai_monthly_budget') {
+    const usd = Number(value.usd)
+    if (value.usd === '' || !Number.isFinite(usd) || usd < 0 || usd > 1000) throw new AppError('usd must be a number from 0 to 1000', 422)
+    // The editor sends text. Whole points only ($0.001); a tiny value must not become 0 (= no limit).
+    value.usd = Math.round(usd * 1000) / 1000
+    if (usd > 0 && value.usd === 0) throw new AppError('The smallest budget is $0.001 (1 point)', 422)
   }
   if (key === 'mobile_release') {
     const semver = /^\d+\.\d+\.\d+$/
@@ -106,6 +114,7 @@ async function update(req, res, next) {
       )
     }
     configCache.invalidate() // propagate to /api/config immediately
+    if (key === 'ai_monthly_budget') aiUsage.clearDefaultCache()
     await audit.record(req, {
       module: 'settings', action: 'update', targetType: 'setting', targetId: key, targetLabel: key,
       before: cur ? cur.value : null, after: req.body.value,

@@ -1,7 +1,7 @@
 'use strict'
 
 // ─────────────────────────────────────────────────────────────────────────────
-// The gate on the daily AI Teacher budget.
+// The gate on the monthly AI Teacher budget (AI points, see aiUsage.service).
 //
 //   router.post('/ask', aiUsageLimit('chat'), askRules, ask)
 //   router.post('/lesson/generate', aiUsageLimit('lesson'), generateRules, generateLesson)
@@ -26,7 +26,6 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 const usage = require('../services/aiUsage.service')
-const { config } = require('../config/env')
 
 function isExempt(req) {
   const authRole = String((req.user && req.user.role) || '').toUpperCase()
@@ -34,42 +33,13 @@ function isExempt(req) {
   return authRole === 'ADMIN' || scopeRole === 'ADMIN' || scopeRole === 'TEACHER'
 }
 
-const minutes = (s) => Math.max(1, Math.round(s / 60))
-
 function aiUsageLimit(kind = 'chat') {
   return async function (req, res, next) {
-    // limitSeconds = 0 means the cap is switched off (AI_DAILY_LIMIT_MIN=0).
-    if (!config.aiUsage.limitSeconds) return next()
     if (!req.user || isExempt(req)) return next()
 
+    let before = null
     try {
-      const before = await usage.status(req.user.id)
-      if (before.exhausted) {
-        // Answered here rather than through AppError because the app needs the
-        // NUMBERS — how long the limit is, when it comes back — to say anything
-        // useful to a child, and the error handler only carries a message and a
-        // code. Same envelope as ApiResponse.error, plus that data.
-        return res.status(429).json({
-          success: false,
-          error: 'You have used all ' + minutes(before.limitSeconds) +
-                 ' minutes of AI Teacher time for today. It comes back tomorrow.',
-          code: 'AI_DAILY_LIMIT_REACHED',
-          data: before,
-        })
-      }
-
-      // Spend the time, then let the request through. The student is allowed to
-      // FINISH the request that takes them over the line: cutting someone off
-      // mid-question to save the last few seconds would read as a bug, and the
-      // overage is bounded by one request.
-      req.aiUsage = await usage.charge(req.user.id, kind)
-      // Our failure is not the student's time: a 5xx answer gives the seconds back.
-      const spent = req.aiUsage.usedSeconds - before.usedSeconds
-      res.on('finish', () => {
-        if (res.statusCode >= 500) usage.refund(req.user.id, spent).catch((e) => console.error('[aiUsageLimit] refund failed: ' + e.message))
-      })
-      res.set('X-AI-Minutes-Remaining', String(Math.floor(req.aiUsage.remainingSeconds / 60)))
-      return next()
+      before = await usage.status(req.user.id)
     } catch (e) {
       // A broken ledger must not take the AI Teacher down with it. Failing OPEN
       // is the deliberate choice: the cost of an uncapped afternoon is money,
@@ -77,8 +47,38 @@ function aiUsageLimit(kind = 'chat') {
       // a bug in the accounting. Loud, because silent uncapping is how a bill
       // becomes a surprise.
       console.error('[aiUsageLimit] budget check failed, allowing the request: ' + (e && e.message))
-      return next()
     }
+
+    if (before && before.exhausted) {
+      // Answered here rather than through AppError because the app needs the
+      // NUMBERS — the limit, when it comes back — to say anything useful to a
+      // child. Same envelope as ApiResponse.error, plus that data.
+      return res.status(429).json({
+        success: false,
+        error: 'You have used all ' + before.limitPoints.toLocaleString('en-IN') +
+               ' AI points for this month. They come back on the 1st.',
+        code: 'AI_DAILY_LIMIT_REACHED', // name kept: the app already understands it
+        data: before,
+      })
+    }
+
+    // Every model call made while serving this request is charged to this student
+    // (services/aiUsage.service recordUsage). The student may FINISH the request
+    // that takes them over the line: the overage is bounded by one request.
+    return usage.runAs(req.user.id, (store) => {
+      let seconds = 0
+      usage.charge(req.user.id, kind)
+        .then((s) => { seconds = s })
+        .catch((e) => console.error('[aiUsageLimit] could not count time: ' + e.message))
+      // Our failure is not the student's budget: a 5xx gives back the money and time.
+      res.on('close', () => {
+        if (res.statusCode < 500) return
+        usage.refundStore(store).catch((e) => console.error('[aiUsageLimit] refund failed: ' + e.message))
+        if (seconds) usage.refund(req.user.id, seconds).catch((e) => console.error('[aiUsageLimit] time refund failed: ' + e.message))
+      })
+      if (before) res.set('X-AI-Points-Remaining', String(before.remainingPoints))
+      return next()
+    })
   }
 }
 

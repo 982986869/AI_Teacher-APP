@@ -443,7 +443,7 @@ const AITeacherScreen = ({ initialSubject = null, initialTopic = '', onBack }) =
     } catch (e) {
       // A refused request carries the budget with it, and it is the freshest reading
       // there is — so the meter is corrected from the failure rather than by asking
-      // again. The server's own wording ("You have used all 20 minutes…") is what the
+      // again. The server's own wording ("You have used all 2,000 AI points…") is what the
       // student reads; it names the number and when it comes back, which a generic
       // "could not generate" would not.
       const spent = aiUsageFromError(e);
@@ -782,11 +782,11 @@ const AITeacherScreen = ({ initialSubject = null, initialTopic = '', onBack }) =
         lesson={lessonObj}
         building={building}
         subject={activeSubject}
-        // Minutes left in today's budget, for the pill beside the session clock. null
+        // AI points left this month, for the pill beside the session clock. null
         // whenever there is no budget to report (cap off, exempt, or the read failed) —
         // the player then draws nothing rather than a zero.
-        budgetLeftSeconds={usage && usage.enabled !== false && !usage.exempt && usage.limitSeconds
-          ? Math.max(0, Number(usage.remainingSeconds) || 0)
+        budgetLeftPoints={usage && usage.enabled !== false && !usage.exempt && usage.limitPoints
+          ? Math.max(0, Number(usage.remainingPoints) || 0)
           : null}
         ttsOk={SPEECH_OK}
         startIndex={startIndex}

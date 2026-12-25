@@ -19,6 +19,7 @@ const META: Record<string, { icon: LucideIcon; tone: AccentKey }> = {
   app_version: { icon: Smartphone, tone: 'emerald' },
   platform_config: { icon: ShieldCheck, tone: 'blue' },
   mobile_release: { icon: Smartphone, tone: 'indigo' },
+  ai_monthly_budget: { icon: Layers, tone: 'purple' },
 }
 
 /** Hex per tone, so a card's colour survives outside the Card/IconChip system. */
@@ -128,7 +129,7 @@ function renderEditor(key: string, value: any, set: (p: Record<string, any>) => 
   const entries = value && typeof value === 'object' ? Object.entries(value) : []
   return entries.map(([k, v]) => (
     <div key={k} className="row between gap-12" style={{ padding: '4px 0' }}>
-      <label htmlFor={`${key}-${k}`} style={{ fontWeight: 700, fontSize: 13, textTransform: 'capitalize' }}>{k.replace(/([A-Z])/g, ' $1')}</label>
+      <label htmlFor={`${key}-${k}`} style={{ fontWeight: 700, fontSize: 13, textTransform: k === 'usd' ? 'none' : 'capitalize' }}>{k === 'usd' ? 'Monthly budget (US $)' : k.replace(/([A-Z])/g, ' $1')}</label>
       {typeof v === 'boolean'
         ? <Toggle on={!!v} disabled={!editable} onChange={(nv) => set({ [k]: nv })} />
         : k === 'message'

@@ -90,6 +90,7 @@ router.get('/reports', requirePermission('reports.view'), reportsCtrl.analytics)
 const studentReportsCtrl = require('../controllers/admin/studentReports.controller')
 router.get('/student-reports', requirePermission('reports.view'), studentReportsCtrl.list)
 router.get('/student-reports/:id', requirePermission('reports.view'), studentReportsCtrl.detail)
+router.put('/student-reports/:id/ai-budget', requirePermission('users.edit'), studentReportsCtrl.setAiBudget)
 
 // ─── Analytics (filterable SaaS dashboard, built on analytics.service) ──────────
 router.get('/analytics/facets', requirePermission('reports.view'), analyticsCtrl.facets)

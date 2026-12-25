@@ -106,12 +106,10 @@ export const askAgent = async ({ text, subject, gradeLevel, lessonId, slideIndex
   return res.data.data;
 };
 
-// GET /api/ai/usage → today's AI Teacher budget, as the server counts it.
-//   { enabled, exempt, limitSeconds, usedSeconds, remainingSeconds, requests,
-//     exhausted, resetsAt }
-// `enabled:false` means the cap is switched off server-side (AI_DAILY_LIMIT_MIN=0) and
-// `exempt:true` means this account is not subject to it (teacher/admin) — in both cases
-// the server sends NO numbers, so the app must hide the meter rather than draw zeros.
+// GET /api/ai/usage → this month's AI points, as the server counts them.
+//   { enabled, exempt, custom, limitPoints, usedPoints, remainingPoints, exhausted, resetsAt }
+// 1 point = $0.001 of AI cost. `enabled:false` means no cap (limit 0) and `exempt:true`
+// means a teacher/admin — in both cases the app hides the meter rather than draw zeros.
 //
 // Deliberately short-timeout and never retried: this is a label on a screen, and a
 // student should not wait on it. A failure resolves to null and the meter stays hidden.

@@ -21,6 +21,8 @@
 const db = require('../../config/database')
 const ApiResponse = require('../../utils/ApiResponse')
 const { AppError } = require('../../middleware/errorHandler')
+const aiUsage = require('../../services/aiUsage.service')
+const audit = require('../../services/admin/audit.service')
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const int = (v) => (v === '' || v == null || Number.isNaN(Number(v)) ? null : parseInt(v, 10))
@@ -329,12 +331,42 @@ async function detail(req, res, next) {
       items: items.filter((i) => i.day === d).sort((a, b) => new Date(b.at) - new Date(a.at)),
     }))
 
+    const aiBudget = await aiUsage.status(id).catch(() => null)
+
     return ApiResponse.success(res, {
-      days, student, totals,
+      days, student, totals, aiBudget,
       practiceBySubject: bySubject.map((r) => ({ subject: r.subject, total: num(r.n), correct: num(r.correct), accuracy: pct(num(r.correct), num(r.n)) })),
       timeline,
     })
   } catch (e) { next(e) }
 }
 
-module.exports = { list, detail, collect, windowStart, IS_STUDENT }
+// PUT /api/admin/student-reports/:id/ai-budget  { usd: number | null }  (users.edit)
+// null = back to the default from Settings. Audited.
+async function setAiBudget(req, res, next) {
+  try {
+    const id = String(req.params.id || '')
+    if (!UUID.test(id)) throw new AppError('Student not found', 404)
+    const raw = req.body ? req.body.usd : undefined
+    const usd = raw === null ? null : Number(raw)
+    if (usd !== null && (raw === '' || raw === undefined || !Number.isFinite(usd) || usd < 0 || usd > 1000)) {
+      throw new AppError('usd must be a number from 0 to 1000, or null for the default', 422)
+    }
+    const [student] = await db.$queryRawUnsafe(
+      `SELECT u.id::text AS id, u.name FROM "users" u WHERE u.id = $1::uuid AND ${IS_STUDENT} LIMIT 1`, id)
+    if (!student) throw new AppError('Student not found', 404)
+    // Whole points only ($0.001). A tiny value must not round down to 0, which means "no limit".
+    const rounded = usd === null ? null : Math.round(usd * 1000) / 1000
+    if (usd !== null && usd > 0 && rounded === 0) throw new AppError('The smallest limit is $0.001 (1 point)', 422)
+    const before = await aiUsage.status(id)
+    await aiUsage.setStudentLimit(id, rounded, req.admin.id)
+    const after = await aiUsage.status(id)
+    await audit.record(req, {
+      module: 'users', action: 'ai_budget', targetType: 'user', targetId: id, targetLabel: student.name,
+      before: { usd: before.limitUsd, custom: before.custom }, after: { usd: after.limitUsd, custom: after.custom },
+    })
+    return ApiResponse.success(res, { aiBudget: after }, 'AI budget saved')
+  } catch (e) { next(e) }
+}
+
+module.exports = { list, detail, setAiBudget, collect, windowStart, IS_STUDENT }

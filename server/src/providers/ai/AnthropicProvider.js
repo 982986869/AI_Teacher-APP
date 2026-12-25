@@ -4,6 +4,7 @@ const Anthropic = require('@anthropic-ai/sdk')
 const AIProvider = require('./AIProvider')
 const { config } = require('../../config/env')
 const { AppError } = require('../../middleware/errorHandler')
+const aiUsage = require('../../services/aiUsage.service')
 const {
   buildLessonSystemPrompt,
   buildLessonUserPrompt,
@@ -119,6 +120,28 @@ const EXTRACT_MAX_TOKENS = 8000
 // Image mime types Claude vision accepts. PDFs use the `document` content block.
 const VISION_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif']
 
+// Every reply's token counts go to the student's AI budget (aiUsage.recordUsage
+// knows which student from the request context; outside one it does nothing).
+// Wrapping the one client means no call site can forget to report.
+function meterUsage(client) {
+  const { create, stream } = client.messages
+  client.messages.create = function (params, opts) {
+    const p = create.call(this, params, opts)
+    // Leave the SDK's own promise to the caller; watch a copy.
+    Promise.resolve(p).then(
+      (msg) => { if (msg && msg.usage) aiUsage.recordUsage(msg.model || params.model, msg.usage) },
+      () => {},
+    )
+    return p
+  }
+  client.messages.stream = function (params, opts) {
+    const s = stream.call(this, params, opts)
+    s.on('finalMessage', (msg) => { if (msg && msg.usage) aiUsage.recordUsage(msg.model || params.model, msg.usage) })
+    return s
+  }
+  return client
+}
+
 class AnthropicProvider extends AIProvider {
   constructor() {
     super()
@@ -161,7 +184,7 @@ class AnthropicProvider extends AIProvider {
           503
         )
       }
-      this._client = new Anthropic({ apiKey: config.ai.anthropicApiKey })
+      this._client = meterUsage(new Anthropic({ apiKey: config.ai.anthropicApiKey }))
     }
     return this._client
   }

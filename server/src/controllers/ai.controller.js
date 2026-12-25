@@ -446,11 +446,9 @@ async function getResume(req, res, next) {
 // limit that will never apply.
 async function getUsage(req, res, next) {
   try {
-    if (!config.aiUsage.limitSeconds || aiUsageLimitMw.isExempt(req)) {
-      return ApiResponse.success(res, { enabled: !!config.aiUsage.limitSeconds, exempt: true })
-    }
+    if (aiUsageLimitMw.isExempt(req)) return ApiResponse.success(res, { enabled: false, exempt: true })
     const status = await aiUsage.status(req.user.id)
-    return ApiResponse.success(res, { enabled: true, exempt: false, ...status })
+    return ApiResponse.success(res, { exempt: false, ...status })
   } catch (err) {
     next(err)
   }

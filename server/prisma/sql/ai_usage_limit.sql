@@ -41,3 +41,27 @@ CREATE TABLE IF NOT EXISTS ai_usage_daily (
 -- For the admin view: everyone who hit the cap on a given day.
 CREATE INDEX IF NOT EXISTS ai_usage_daily_day_idx ON ai_usage_daily (day);
 CREATE INDEX IF NOT EXISTS ai_usage_daily_hit_idx ON ai_usage_daily (day) WHERE limit_hit_at IS NOT NULL;
+
+-- ─────────────────────────────────────────────────────────────────────────────
+-- 2026-12-25: the cap is now MONEY, not minutes.
+-- cost_micros = what this student's Claude calls cost that day, in millionths of
+-- a US dollar, priced from each reply's token counts. The monthly budget is the
+-- SUM over the current IST month. seconds_used keeps counting for Student Reports
+-- but no longer limits anyone.
+-- ─────────────────────────────────────────────────────────────────────────────
+ALTER TABLE ai_usage_daily ADD COLUMN IF NOT EXISTS cost_micros bigint NOT NULL DEFAULT 0;
+
+-- A per-student monthly limit set by an admin. No row = the default from
+-- app_settings key 'ai_monthly_budget' (falls back to AI_MONTHLY_LIMIT_USD).
+CREATE TABLE IF NOT EXISTS ai_budget_override (
+  user_id              uuid        PRIMARY KEY REFERENCES "users"(id) ON DELETE CASCADE,
+  monthly_limit_micros bigint      NOT NULL CHECK (monthly_limit_micros >= 0),
+  updated_by           uuid,
+  updated_at           timestamptz NOT NULL DEFAULT now()
+);
+
+-- The default every student gets, editable in Admin > Settings > System.
+INSERT INTO "app_settings" (key, value, category, label, description)
+VALUES ('ai_monthly_budget', '{"usd": 2}'::jsonb, 'system', 'AI budget per student',
+        'Monthly AI Teacher budget for each student, in US dollars (1 point = $0.001, so $2 = 2,000 points). A student-specific limit set on their Student Report overrides it. 0 = no limit.')
+ON CONFLICT (key) DO NOTHING;

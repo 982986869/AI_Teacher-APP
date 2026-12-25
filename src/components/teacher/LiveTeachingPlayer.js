@@ -700,7 +700,7 @@ function DoubtMeta({ meta, onLearnPrereq }) {
 }
 
 // ══════════════════════════════════════════════════════════════════════════════
-export default function LiveTeachingPlayer({ lesson, subject, ttsOk = true, startIndex = 0, priorModel = null, building = false, budgetLeftSeconds = null, onProgress, onOutcome, onAsk, onAskStream, onExit, onNewLesson }) {
+export default function LiveTeachingPlayer({ lesson, subject, ttsOk = true, startIndex = 0, priorModel = null, building = false, budgetLeftPoints = null, onProgress, onOutcome, onAsk, onAskStream, onExit, onNewLesson }) {
   // On edge-to-edge Android, nothing insets the screen from the system nav bar —
   // without this the End Session action row sits directly under the phone's own
   // back/home/recent buttons instead of clearing them.
@@ -1867,7 +1867,7 @@ export default function LiveTeachingPlayer({ lesson, subject, ttsOk = true, star
       {/* ── top: what class this is · Hide/Show controls ── */}
       <View style={[cs.topBar, { left: insets.left + 16, right: insets.right + 16 }]} pointerEvents="box-none">
         <SessionChip label={sessionLabel} live={ttsActive} right={<SessionClock since={openedAtRef.current} style={chipClockStyle} />} />
-        <BudgetPill seconds={budgetLeftSeconds} />
+        <BudgetPill points={budgetLeftPoints} />
         <ControlsToggle shown={controlsOn} onPress={toggleControls} />
       </View>
       {hintShown && !!hint && (

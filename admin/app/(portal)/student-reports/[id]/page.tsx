@@ -13,6 +13,9 @@ import {
   Dumbbell, NotebookPen, FolderOpen, Bot, BookMarked, UserRound, type LucideIcon,
 } from 'lucide-react'
 import { useApi } from '@/components/useApi'
+import { api, ApiError } from '@/lib/api'
+import { useAuth } from '@/lib/auth'
+import { useToast } from '@/lib/toast'
 import { Badge, Card, EmptyState, ErrorState, MiniStat, SectionHead, Skel } from '@/components/ui'
 import { BarList } from '@/components/charts'
 import { Segmented } from '@/components/people/parts'
@@ -29,8 +32,78 @@ interface Detail {
   days: number
   student: { id: string; name: string | null; email: string | null; phone: string | null; grade: string | null; school: string | null; board: string | null; stream: string | null }
   totals: ReportTotals
+  aiBudget: AiBudget | null
   practiceBySubject: { subject: string; total: number; correct: number; accuracy: number | null }[]
   timeline: { date: string; ai: { minutes: number; requests: number } | null; items: Item[] }[]
+}
+
+interface AiBudget {
+  enabled: boolean; custom: boolean; limitPoints: number; usedPoints: number; remainingPoints: number
+  limitUsd: number; usedUsd: number; exhausted: boolean; resetsAt: string | null
+}
+
+const n = (v: number) => Math.max(0, Math.floor(v || 0)).toLocaleString('en-IN')
+
+// This month's AI points (1 point = $0.001) and, for users.edit, the student's own limit.
+// Server: aiUsage.service.status + PUT /student-reports/:id/ai-budget.
+function AiBudgetCard({ id, budget, onSaved }: { id: string; budget: AiBudget | null | undefined; onSaved: () => void }) {
+  const { can } = useAuth()
+  const toast = useToast()
+  const [editing, setEditing] = useState(false)
+  const [usd, setUsd] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  async function save(value: number | null) {
+    setBusy(true)
+    try {
+      await api(`/student-reports/${id}/ai-budget`, { method: 'PUT', body: { usd: value } })
+      toast('AI budget saved', 'ok'); setEditing(false); onSaved()
+    } catch (e) {
+      toast(e instanceof ApiError ? e.message : 'Could not save', 'err')
+    } finally { setBusy(false) }
+  }
+
+  if (!budget) return <Card><SectionHead title="AI points · this month" tone="purple" /><Skel h={60} /></Card>
+  const pct = budget.limitPoints > 0 ? Math.min(100, Math.round((budget.usedPoints / budget.limitPoints) * 100)) : 0
+  const reset = budget.resetsAt ? new Date(budget.resetsAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' }) : null
+  return (
+    <Card>
+      <SectionHead title="AI points · this month" tone="purple"
+        right={<Badge tone={budget.custom ? 'orange' : 'indigo'}>{budget.custom ? 'Custom limit' : 'Default limit'}</Badge>} />
+      <div className="col gap-12">
+        <div className="row between gap-12 wrap">
+          <div style={{ fontSize: 22, fontWeight: 850 }}>
+            {budget.enabled ? `${n(budget.usedPoints)} / ${n(budget.limitPoints)} points` : 'No limit'}
+          </div>
+          <div className="sub">
+            ${budget.usedUsd.toFixed(2)} of ${budget.limitUsd.toFixed(2)} used{reset ? `  ·  resets ${reset}` : ''}
+          </div>
+        </div>
+        {budget.enabled && (
+          <div style={{ height: 10, borderRadius: 6, background: 'var(--hair)', overflow: 'hidden' }}
+            role="progressbar" aria-valuemin={0} aria-valuemax={budget.limitPoints} aria-valuenow={budget.usedPoints}>
+            <div style={{ width: `${pct}%`, height: '100%', borderRadius: 6, background: budget.exhausted ? '#e5484d' : accent('purple').color }} />
+          </div>
+        )}
+        {budget.exhausted && <div style={{ color: '#e5484d', fontWeight: 700, fontSize: 13 }}>Out of points: AI Teacher is paused for this student until the reset.</div>}
+        {can('users.edit') && (editing ? (
+          <div className="row gap-8 wrap" style={{ alignItems: 'center' }}>
+            <label htmlFor="ai-usd" style={{ fontWeight: 700, fontSize: 13 }}>Monthly limit (US $)</label>
+            <input id="ai-usd" className="input" type="number" min={0} max={1000} step={0.5} style={{ maxWidth: 120 }}
+              value={usd} onChange={(e) => setUsd(e.target.value)} />
+            <span className="sub">= {usd === '' ? '–' : n(Number(usd) * 1000)} points · 0 = no limit</span>
+            <button className="btn btn-primary sm" disabled={busy || usd === ''} onClick={() => save(Number(usd))}>Save</button>
+            <button className="btn btn-ghost sm" disabled={busy} onClick={() => setEditing(false)}>Cancel</button>
+          </div>
+        ) : (
+          <div className="row gap-8 wrap">
+            <button className="btn btn-soft sm" onClick={() => { setUsd(String(budget.limitUsd)); setEditing(true) }}>Edit limit</button>
+            {budget.custom && <button className="btn btn-ghost sm" disabled={busy} onClick={() => save(null)}>Use default</button>}
+          </div>
+        ))}
+      </div>
+    </Card>
+  )
 }
 
 const TYPE: Record<Item['type'], { label: string; icon: LucideIcon; tone: AccentKey }> = {
@@ -126,6 +199,8 @@ export default function StudentReportPage() {
           </div>
         </Card>
       </div>
+
+      <AiBudgetCard id={id} budget={loading && !data ? undefined : data?.aiBudget ?? null} onSaved={reload} />
 
       <Card>
         <SectionHead title="Day by day" tone="indigo" right={data ? <span className="faint" style={{ fontSize: 12 }}>{data.timeline.length} day{data.timeline.length === 1 ? '' : 's'} with work · India time</span> : null} />
