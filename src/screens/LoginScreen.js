@@ -114,7 +114,7 @@ const LoginScreen = ({ navigation }) => {
       await sendOTP({ phone: `+91${phone}` });
       navigation.navigate('OTPScreen', { phone: `+91${phone}`, mode: 'login' });
     } catch (e) {
-      setError(e?.response?.data?.message || 'Failed to send OTP. Try again.');
+      setError(e?.response?.data?.error || e?.response?.data?.message || 'Failed to send OTP. Try again.');
     } finally {
       setLoading(false);
     }

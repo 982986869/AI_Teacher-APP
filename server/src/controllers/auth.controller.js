@@ -528,4 +528,85 @@ async function deleteAccount(req, res, next) {
   }
 }
 
-module.exports = { register, login, changePassword, googleAuth, me, updateProfile, uploadPhoto, deleteAccount, setParentPin, verifyParentPin }
+// ─── Phone sign-in (code by email) ───────────────────────────────────────────
+//
+// No SMS yet: the code is mailed to the email on the account that owns the number.
+// ponytail: in-memory store, fine for the single pm2 api process; a restart only drops
+// codes in flight (10 min TTL). Move to a table if the api ever runs >1 instance.
+const OTP_TTL_MIN = 10
+const OTP_MAX_ATTEMPTS = 5
+const OTP_MAX_PER_HOUR = 5
+const otpStore = new Map()   // phone10 -> { userId, codeHash, expiresAt, attempts, sends: [ts] }
+const crypto = require('crypto')
+const sha = (s) => crypto.createHash('sha256').update(String(s)).digest('hex')
+const phone10 = (p) => String(p || '').replace(/\D/g, '').slice(-10)
+
+// POST /api/auth/send-otp  { phone }
+// Same answer whether or not the number is registered, so it is not a lookup tool.
+async function sendPhoneOtp(req, res, next) {
+  const generic = 'If this number is registered, a code was sent to the email on that account.'
+  try {
+    const p = phone10(req.body && req.body.phone)
+    if (p.length !== 10) return ApiResponse.error(res, 'Enter a valid 10-digit phone number.', 422)
+
+    const rows = await db.$queryRawUnsafe(
+      `SELECT id::text AS id, name, email FROM "users"
+        WHERE right(regexp_replace(coalesce(phone, ''), '\\D', '', 'g'), 10) = $1
+          AND NOT is_deleted AND email IS NOT NULL AND email <> ''
+        ORDER BY "createdAt" LIMIT 1`, p)
+    const user = rows && rows[0]
+    if (!user) return ApiResponse.success(res, null, generic)
+
+    const now = Date.now()
+    const prev = otpStore.get(p)
+    const sends = (prev && prev.userId === user.id ? prev.sends : []).filter((t) => now - t < 3600e3)
+    if (sends.length >= OTP_MAX_PER_HOUR) {
+      console.warn(`[otp] hourly cap hit for ${user.id}`)
+      return ApiResponse.success(res, null, generic)
+    }
+
+    const code = String(crypto.randomInt(0, 1000000)).padStart(6, '0')
+    otpStore.set(p, {
+      userId: user.id, codeHash: sha(code), expiresAt: now + OTP_TTL_MIN * 60e3,
+      attempts: 0, sends: [...sends, now],
+    })
+    const { subject, html, text } = mailTemplates.loginCode({
+      name: (user.name || '').split(' ')[0], code, minutes: OTP_TTL_MIN,
+    })
+    sendMail({ to: user.email, subject, html, text })
+      .then((r) => { if (!r.ok) console.error(`[otp] mail not sent for ${user.id}: ${r.error}`) })
+      .catch(() => {})
+    return ApiResponse.success(res, null, generic)
+  } catch (err) { return next(err) }
+}
+
+// POST /api/auth/verify-otp  { phone, otp }  → same payload as /login
+async function verifyPhoneOtp(req, res, next) {
+  const bad = 'That code is not right, or it has expired. Request a new one.'
+  try {
+    const p = phone10(req.body && req.body.phone)
+    const code = String((req.body && req.body.otp) || '').trim()
+    const entry = otpStore.get(p)
+    if (!/^\d{6}$/.test(code) || !entry || !entry.codeHash || entry.expiresAt < Date.now()) {
+      return ApiResponse.error(res, bad, 400)
+    }
+    const a = Buffer.from(sha(code)), b = Buffer.from(entry.codeHash)
+    if (!crypto.timingSafeEqual(a, b)) {
+      entry.attempts += 1
+      if (entry.attempts >= OTP_MAX_ATTEMPTS) entry.codeHash = null   // spent
+      return ApiResponse.error(res, bad, 400)
+    }
+    entry.codeHash = null   // single use; keep `sends` for the hourly cap
+
+    if (await isSoftDeleted(entry.userId)) return next(deactivated())
+    const full = await withPinFlag(await ensurePhoto(await fetchScopeUser(entry.userId)))
+    if (!full) return ApiResponse.error(res, bad, 400)
+    recordLogin(entry.userId, 'phone_otp')
+    return ApiResponse.success(res, {
+      token: signToken(entry.userId), user: full, scope: deriveScope(full),
+      permissions: permissionsForUser(full),
+    })
+  } catch (err) { return next(err) }
+}
+
+module.exports = { sendPhoneOtp, verifyPhoneOtp, register, login, changePassword, googleAuth, me, updateProfile, uploadPhoto, deleteAccount, setParentPin, verifyParentPin }

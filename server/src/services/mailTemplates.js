@@ -281,9 +281,36 @@ function parentLinked({ childName, parentName, parentEmail }) {
   return { subject, text, html }
 }
 
+// ─── Phone sign-in code ──────────────────────────────────────────────────────
+//
+// Phone login without SMS: the code goes to the email on the account that owns the
+// number. Swap for MSG91 (config.sms) once a DLT template is registered.
+function loginCode({ name, code, minutes }) {
+  const subject = 'Your Ailernova sign-in code'
+  const text = [
+    hello(name),
+    '',
+    `Your sign-in code is ${code}`,
+    '',
+    `Type it into the app. It works once and expires in ${minutes} minutes.`,
+    '',
+    "If this wasn't you, ignore this email — nobody can sign in without the code.",
+    '',
+    '— Ailernova',
+  ].join('\n')
+  const html = layout([
+    p(hello(name)),
+    p('Use this code to sign in to the Ailernova app with your phone number:'),
+    `    <div style="font-size:28px;font-weight:700;letter-spacing:6px;color:#5b3df5;margin:0 0 20px;">${code}</div>`,
+    p(`It works once and expires in ${minutes} minutes.`),
+    p("If this wasn't you, ignore this email — nobody can sign in without the code."),
+  ].join('\n'))
+  return { subject, text, html }
+}
+
 module.exports = {
   accountDeleted, reactivate, adminDigest, trialBooked, trialBookedTeam,
-  childLinked, parentLinked,
+  childLinked, parentLinked, loginCode,
   // Exported so sessionMailTemplates can reuse the same shell and paragraph style.
   // One layout, one place to change it — mail clients punish inconsistency far more
   // than a slightly wider export surface does.

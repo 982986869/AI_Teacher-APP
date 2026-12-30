@@ -9,9 +9,9 @@
 // member without a bio yet still gets an equally-sized card. `dark` flips the surface
 // for the near-black Teacher workspace.
 import React, { useEffect, useRef, useState } from 'react';
-import { View, Image, StyleSheet, Animated, Easing, Dimensions } from 'react-native';
+import { View, Image, StyleSheet, Animated, Easing, Dimensions, PanResponder } from 'react-native';
 import { T } from '../screens/parent/ParentApp/constants';
-import { PressableScale, Float } from '../screens/parent/ParentApp/anim';
+import { PressableScale } from '../screens/parent/ParentApp/anim';
 import { S, shadow, ACCENTS } from '../theme/studentTheme';
 import { FACULTY, initialsOf } from '../data/faculty';
 
@@ -86,36 +86,57 @@ export default function FacultyCards({ title = 'Our Faculty', dark = false, peop
   const [top, setTop] = useState(0);
   const [restart, setRestart] = useState(0);   // bump to reset the auto-advance timer
   const anim = useRef(new Animated.Value(0)).current;
+  const busy = useRef(false);   // a slide is running; ignore timer ticks and swipes
 
-  // Auto-advance: slide the front card off, then promote the deck.
+  // Slide the front card off, then promote the deck.
+  const advance = useRef(null);
+  advance.current = () => {
+    if (busy.current || N <= 1) return;
+    busy.current = true;
+    Animated.timing(anim, { toValue: 1, duration: SLIDE, easing: EASE, useNativeDriver: true })
+      .start(({ finished }) => {
+        busy.current = false;
+        if (!finished) return;
+        setTop((t) => (t + 1) % N);
+        anim.setValue(0);
+      });
+  };
+
+  // Auto-advance. `restart` resets the timer after a manual swipe/tap.
   useEffect(() => {
     if (N <= 1) return undefined;
-    let alive = true;
-    const id = setInterval(() => {
-      Animated.timing(anim, { toValue: 1, duration: SLIDE, easing: EASE, useNativeDriver: true })
-        .start(({ finished }) => {
-          if (!finished || !alive) return;
-          setTop((t) => (t + 1) % N);
-          anim.setValue(0);
-        });
-    }, INTERVAL);
-    return () => { alive = false; clearInterval(id); anim.stopAnimation(); };
+    const id = setInterval(() => advance.current(), INTERVAL);
+    return () => { clearInterval(id); anim.stopAnimation(); busy.current = false; };
   }, [N, restart, anim]);
 
-  if (!N) return null;
-
   const jump = (i) => {
-    if (i === top) return;
+    if (i === top || busy.current) return;
     anim.setValue(0);
     setTop(i);
     setRestart((r) => r + 1);
   };
+  const prevRef = useRef(null);
+  prevRef.current = () => jump((top - 1 + N) % N);
+
+  // QA TC-04: the deck had no gesture, so a swipe did nothing while the timer kept
+  // flipping. Horizontal swipes only — vertical ones still scroll the page.
+  const pan = useRef(PanResponder.create({
+    onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dx) > 12 && Math.abs(g.dx) > Math.abs(g.dy) * 1.5,
+    onPanResponderTerminationRequest: () => false,
+    onPanResponderRelease: (_, g) => {
+      if (g.dx < -40) { advance.current(); setRestart((r) => r + 1); }
+      else if (g.dx > 40) prevRef.current();
+    },
+  })).current;
+
+  if (!N) return null;
 
   // Render up to three layers, back-to-front, so the front card paints on top.
   const layers = [];
   for (let d = Math.min(2, N - 1); d >= 0; d--) {
-    const person = people[(top + d) % N];
-    const accent = ACCENTS[((top + d) % N) % ACCENTS.length];
+    const idx = (top + d) % N;
+    const person = people[idx];
+    const accent = ACCENTS[idx % ACCENTS.length];
 
     let transform;
     let opacity;
@@ -137,21 +158,20 @@ export default function FacultyCards({ title = 'Our Faculty', dark = false, peop
       opacity = d >= 2 ? anim.interpolate({ inputRange: [0, 1], outputRange: [0, 1] }) : 1;
     }
 
-    const face = <CardFace person={person} accent={accent} dark={dark} />;
+    // Keyed by person and the same tree at every depth, so promoting a card keeps its
+    // mounted Image — keying by depth remounted every photo on each flip (the flash).
     layers.push(
-      <Animated.View key={d} style={[fc.layer, { width: CARD_W, opacity, transform }]}>
-        {d === 0 ? (
-          <Float distance={5} duration={2600}>
-            <PressableScale
-              scaleTo={0.96}
-              onPress={onSelect ? () => onSelect(person) : undefined}
-              accessibilityRole={onSelect ? 'button' : 'image'}
-              accessibilityLabel={person.name ? `${person.name}${person.subject ? `, ${person.subject}` : ''}` : 'Faculty member'}
-            >
-              {face}
-            </PressableScale>
-          </Float>
-        ) : face}
+      <Animated.View key={person.id || idx} pointerEvents={d === 0 ? 'auto' : 'none'}
+        style={[fc.layer, { width: CARD_W, opacity, transform }]}>
+        <PressableScale
+          scaleTo={0.96}
+          disabled={d !== 0 || !onSelect}
+          onPress={onSelect ? () => onSelect(person) : undefined}
+          accessibilityRole={onSelect ? 'button' : 'image'}
+          accessibilityLabel={person.name ? `${person.name}${person.subject ? `, ${person.subject}` : ''}` : 'Faculty member'}
+        >
+          <CardFace person={person} accent={accent} dark={dark} />
+        </PressableScale>
       </Animated.View>
     );
   }
@@ -166,7 +186,7 @@ export default function FacultyCards({ title = 'Our Faculty', dark = false, peop
         </T>
       </View>
 
-      <View style={[fc.deck, { height: DECK_H }]}>{layers}</View>
+      <View style={[fc.deck, { height: DECK_H }]} {...pan.panHandlers}>{layers}</View>
 
       {N > 1 && (
         <View style={fc.dots}>

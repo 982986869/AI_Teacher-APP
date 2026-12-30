@@ -1,15 +1,5 @@
 import axiosInstance, { holdSession } from './axiosInstance';
 
-const MOCK_MODE = true; // Set to false when your backend is running
-
-// Demo user is a COMPLETE Class 11 PCM student. A complete scope (class + stream) makes
-// AppNavigator skip Complete Profile — which can't be saved in a no-backend demo build —
-// so a mock login lands straight in the app.
-const mockResponse = (name, email, phone) => ({
-  token: 'mock-jwt-token-12345',
-  user: { id: '1', name: name || 'Demo User', email: email || '', phone: phone || '', grade: 'Class 11', stream: 'PCM' },
-});
-
 // ─── Email Auth (real backend) ──────────────────────────────────────────────────
 // Backend wraps responses as { success, message, data } — unwrap to { token, user }.
 
@@ -133,25 +123,13 @@ export const loginWithGoogle = async ({ idToken }) => {
 
 // ─── Phone / OTP Auth ─────────────────────────────────────────────────────────
 
+// Phone sign-in: the server emails the code to the account that owns the number.
 export const sendOTP = async ({ phone }) => {
-  if (MOCK_MODE) return { message: 'OTP sent' };
   const res = await axiosInstance.post('/api/auth/send-otp', { phone });
   return res.data;
 };
 
 export const verifyOTP = async ({ phone, otp }) => {
-  if (MOCK_MODE) {
-    if (otp === '123456') return { ...mockResponse('User', '', phone), isNewUser: false };
-    throw new Error('Invalid OTP');
-  }
   const res = await axiosInstance.post('/api/auth/verify-otp', { phone, otp });
-  return res.data;
-};
-
-export const completePhoneSignup = async ({ phone, name, grade, token }) => {
-  if (MOCK_MODE) return mockResponse(name, '', phone);
-  const res = await axiosInstance.post('/api/auth/complete-phone-signup', { phone, name, grade }, {
-    headers: { Authorization: `Bearer ${token}` },
-  });
-  return res.data;
+  return res.data.data;
 };

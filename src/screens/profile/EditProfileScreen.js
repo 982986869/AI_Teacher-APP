@@ -27,6 +27,7 @@ import { useRuntimeConfig } from '../../context/RuntimeConfigContext';
 import { P, PAD, TRACK } from './theme';
 import { T, ScreenHeader, StickyFooter } from './ui';
 import { useKeyboardInset } from '../../theme/layout';
+import { STREAM_OPTIONS } from '../../utils/personalization';
 
 const CLASSES = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12'];
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June',
@@ -219,10 +220,14 @@ export default function EditProfileScreen({ user, scope, onBack, onSave, onPickP
 
   const [name, setName]           = useState(user?.name || '');
   const [klass, setKlass]         = useState(() => String(scope?.classNum || '') || '');
+  // Server requires a stream for Class 11–12, so the field shows only there.
+  const initialStream = STREAM_OPTIONS.find((o) => o.key.toLowerCase() === String(scope?.stream || user?.stream || '').toLowerCase())?.key || '';
+  const [stream, setStream]       = useState(initialStream);
+  const senior = parseInt(klass, 10) >= 11;
   const [school, setSchool]       = useState(user?.school || '');
   const [dob, setDob]             = useState(user?.dateOfBirth || '');
   const [parentEmail, setParentEmail] = useState(user?.parentEmail || '');
-  const [sheet, setSheet]         = useState(null);   // 'class' | 'dob' | null
+  const [sheet, setSheet]         = useState(null);   // 'class' | 'stream' | 'dob' | null
   const [saving, setSaving]       = useState(false);
   const [photoBusy, setPhotoBusy] = useState(false);
 
@@ -238,6 +243,7 @@ export default function EditProfileScreen({ user, scope, onBack, onSave, onPickP
 
   const dirty = (name.trim() !== (user?.name || '').trim())
     || (klass !== (String(scope?.classNum || '') || ''))
+    || (senior && stream !== initialStream)
     || (school.trim() !== (user?.school || ''))
     || (dob !== (user?.dateOfBirth || ''))
     || (parentEmail.trim() !== (user?.parentEmail || ''));
@@ -270,6 +276,7 @@ export default function EditProfileScreen({ user, scope, onBack, onSave, onPickP
   const save = async () => {
     if (saving) return;
     if (!name.trim()) { Alert.alert('Name required', 'Please enter your full name.'); return; }
+    if (senior && !stream) { Alert.alert('Stream required', 'Please select your stream for Class 11–12.'); return; }
     setSaving(true);
     try {
       // Only what changed. `grade` in particular must not be sent unchanged: the server
@@ -277,7 +284,11 @@ export default function EditProfileScreen({ user, scope, onBack, onSave, onPickP
       // unrelated edit (say, the school) fail for a Class 11 student with no stream set.
       const patch = {};
       if (name.trim() !== (user?.name || '').trim()) patch.name = name.trim();
-      if (klass && klass !== (String(scope?.classNum || '') || '')) patch.grade = `Class ${klass}`;
+      const klassChanged = klass && klass !== (String(scope?.classNum || '') || '');
+      if (klassChanged) patch.grade = `Class ${klass}`;
+      // Sent with a class change too, so 10 → 11 validates in one request.
+      if (senior && (klassChanged || stream !== initialStream)) patch.stream = stream;
+      if (!senior && klassChanged && initialStream) patch.stream = '';
       if (school.trim() !== (user?.school || '')) patch.school = school.trim();
       if (dob !== (user?.dateOfBirth || '')) patch.dateOfBirth = dob;
       if (parentEmail.trim() !== (user?.parentEmail || '')) patch.parentEmail = parentEmail.trim();
@@ -362,6 +373,17 @@ export default function EditProfileScreen({ user, scope, onBack, onSave, onPickP
               />
             </Field>
 
+            {senior && (
+              <Field label="Stream">
+                <PickerField
+                  value={STREAM_OPTIONS.find((o) => o.key === stream)?.label || ''}
+                  placeholder="Select your stream"
+                  onPress={() => setSheet('stream')}
+                  a11yLabel="Stream"
+                />
+              </Field>
+            )}
+
             <Field label="School">
               <TextField
                 value={school}
@@ -409,6 +431,14 @@ export default function EditProfileScreen({ user, scope, onBack, onSave, onPickP
         options={classOptions}
         selected={klass}
         onPick={setKlass}
+        onClose={() => setSheet(null)}
+      />
+      <OptionSheet
+        visible={sheet === 'stream'}
+        title="Select your stream"
+        options={STREAM_OPTIONS}
+        selected={stream}
+        onPick={setStream}
         onClose={() => setSheet(null)}
       />
       {/* Keyed on the current value so re-opening the sheet after a change starts from

@@ -4,7 +4,7 @@ const express = require('express')
 const { Router } = require('express')
 const multer = require('multer')
 const { body } = require('express-validator')
-const { register, login, googleAuth, me, updateProfile, uploadPhoto, deleteAccount, setParentPin, verifyParentPin, changePassword } = require('../controllers/auth.controller')
+const { sendPhoneOtp, verifyPhoneOtp, register, login, googleAuth, me, updateProfile, uploadPhoto, deleteAccount, setParentPin, verifyParentPin, changePassword } = require('../controllers/auth.controller')
 const { forgotPassword, resetWithCode } = require('../controllers/passwordReset.controller')
 const { showResetPage, submitReset } = require('../controllers/resetPage.controller')
 const { authenticate } = require('../middleware/auth')
@@ -174,6 +174,11 @@ const changePasswordRules = [
 router.post('/register', registerRules, register)
 router.post('/login',    loginRules,    login)
 router.post('/google',   googleRules,   googleAuth)
+
+// Phone sign-in, code by email (no SMS yet). confirmLimit caps sends per IP; the
+// controller also caps per number and allows 5 wrong guesses per code.
+router.post('/send-otp',   confirmLimit, sendPhoneOtp)
+router.post('/verify-otp', codeLimit,    verifyPhoneOtp)
 
 // Password reset. All three are PUBLIC by necessity — someone who cannot sign in
 // is exactly who needs them. The protection is in the controller: one-time hashed

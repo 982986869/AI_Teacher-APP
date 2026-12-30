@@ -22,7 +22,7 @@ import {
   SpaceGrotesk_600SemiBold, SpaceGrotesk_700Bold,
 } from '@expo-google-fonts/space-grotesk';
 
-import { verifyOTP, sendOTP, completePhoneSignup } from '../api/authApi';
+import { verifyOTP, sendOTP } from '../api/authApi';
 import { useAuth } from '../context/AuthContext';
 import { OTP_RESEND_TIMER } from '../constants/config';
 import { N, NFONT } from '../theme/nightTheme';
@@ -42,7 +42,7 @@ const mmss = (s) => {
 };
 
 const OTPScreen = ({ navigation, route }) => {
-  const { phone, name, grade, mode } = route.params || {}; // mode: 'signup' | 'login'
+  const { phone } = route.params || {};
   const { signIn } = useAuth();
   const [fontsLoaded] = useAuroraFonts({
     SpaceGrotesk_400Regular, SpaceGrotesk_500Medium,
@@ -114,17 +114,11 @@ const OTPScreen = ({ navigation, route }) => {
     try {
       setLoading(true);
       const data = await verifyOTP({ phone, otp: code });
-      // For signup mode with a new user, complete profile if needed
-      if (mode === 'signup' && data.isNewUser && name) {
-        const completed = await completePhoneSignup({ phone, name, grade, token: data.token });
-        await signIn(completed);
-      } else {
-        await signIn(data);
-      }
+      await signIn(data);
       // Do NOT navigate here. signIn() flips isAuthenticated -> AppNavigator
       // automatically swaps the stack to BrainGym -> Onboarding -> Home.
     } catch (e) {
-      setError('Incorrect code. Please check and try again.');
+      setError(e?.response?.data?.error || 'Incorrect code. Please check and try again.');
       setOtp(Array(OTP_LENGTH).fill(''));
       runShake();
       inputs.current[0]?.focus();
@@ -191,7 +185,7 @@ const OTPScreen = ({ navigation, route }) => {
           <Appear delay={110} style={styles.center}>
             <Text style={[styles.heading, { fontFamily: F.bold }]}>Verify Your Account</Text>
             <Text style={[styles.sub, { fontFamily: F.reg }]}>
-              Enter the 6-digit code sent to{'\n'}
+              Enter the 6-digit code we emailed to the{'\n'}account linked to{' '}
               <Text style={{ color: N.ink, fontFamily: F.med }}>{displayPhone}</Text>
             </Text>
           </Appear>
